@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-const root=path.resolve(new URL('../entry/src/main/js/MainAbility/',import.meta.url).pathname);
-const frozen=path.resolve(new URL('./fixtures/regexp-baseline/',import.meta.url).pathname);
+const root=path.resolve(fileURLToPath(new URL('../entry/src/main/js/MainAbility/',import.meta.url)));
+const frozen=path.resolve(fileURLToPath(new URL('./fixtures/regexp-baseline/',import.meta.url)));
 function load(source,imports={},ban=false){
   const code=source.replace(/^import (\w+) from ['"]([^'"]+)['"];?$/gm,(_,name,p)=>'var '+name+'=imports['+JSON.stringify(p)+'];').replace('export default','result=');
   const context=vm.createContext({imports,result:null});

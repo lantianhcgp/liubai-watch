@@ -5,11 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 const ROOT=new URL('../',import.meta.url);
 test('V configured diagnostic buffer retains a 48-event user-path burst before network dispatch',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liubai-v-log-buffer-'));
  try{
-  execFileSync('python3',[new URL('scripts/prepare-logsink.py',ROOT).pathname,'--project',dir]);
+  execFileSync('python3',[fileURLToPath(new URL('scripts/prepare-logsink.py',ROOT)),'--project',dir]);
   const common=path.join(dir,'entry/src/main/js/MainAbility/common');
   let seq=0;const timers=new Map(),sent=[];
   const c={config:null,L:null,console:{},Date,setTimeout(fn,ms){const id=seq++;timers.set(id,{fn,ms});return id;},clearTimeout(id){timers.delete(id);},require(){return {fetch(o){sent.push(...JSON.parse(o.data).logs);o.success({code:200,data:'{"ok":true}'});}}}};

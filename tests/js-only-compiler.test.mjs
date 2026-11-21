@@ -32,8 +32,9 @@ const stubs = {
   './main.product': { deleteFolderRecursive() {}, readManifest() { return { minPlatformVersion: 6 }; },
     loadEntryObj() { return { app: 'app.js' }; }, checkMultiResourceBuild() {} }
 };
+const snapshotSuffix = require('path').sep + require('path').join('lib', 'lite', 'lite-snapshot-plugin.js');
 Module._load = function(request, parent, main) {
-  if (request.endsWith('/lib/lite/lite-snapshot-plugin.js')) return SnapshotPlugin;
+  if (request.endsWith(snapshotSuffix)) return SnapshotPlugin;
   return Object.hasOwn(stubs, request) ? stubs[request] : original.apply(this, arguments);
 };
 require(process.argv[1]);

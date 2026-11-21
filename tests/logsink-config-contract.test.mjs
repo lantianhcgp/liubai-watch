@@ -5,11 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 const repo=new URL('../',import.meta.url);
 test('real generated config enables the pinned logger and queues its first page marker',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'liubai-logger-config-'));
  try{
-  execFileSync('python3',[new URL('scripts/prepare-logsink.py',repo).pathname,'--project',dir]);
+  execFileSync('python3',[fileURLToPath(new URL('scripts/prepare-logsink.py',repo)),'--project',dir]);
   const common=path.join(dir,'entry/src/main/js/MainAbility/common');
   const configContext={config:null};
   vm.runInNewContext(fs.readFileSync(path.join(common,'log-config.js'),'utf8').replace('export default','config='),configContext);
