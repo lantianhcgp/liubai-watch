@@ -89,6 +89,26 @@ test('all reference rows and shifted punctuation select by real scaled coordinat
   // Use a wide *test* device viewport to make every original key reachable.
   const wide={...geom,keyW:620};for(let type=0;type<4;type++){const c=keyboard.create({type});for(let row=0;row<3;row++)for(let col=0;col<rows[type][row].length;col++){const before=c.snapshot(),e=key(row,col);c.touchStart(e,wide);c.touchEnd(e,wide);if(type===0&&!(row===2&&col===7))assert.equal(c.snapshot().pinyin,before.pinyin+rows[type][row][col]);else assert.ok(c.snapshot().text.endsWith(type===0?'\uff0c':rows[type][row][col]));}c.dispose();}
 });
+test('negative: keypad edge and invalid touchEnd coordinates never crash or commit',async()=>{
+  const {keyboard}=await load(),errors=[],c=keyboard.create({onError:e=>errors.push(e)});
+  const edge=event(geom.keyX+10,geom.keysY+141);
+  assert.equal(c.touchStart(edge,geom),false);
+  assert.equal(c.touchEnd(edge,geom),false);
+  assert.equal(c.snapshot().text,'');
+  const start=key(0,0);
+  assert.equal(c.touchStart(start,geom),true);
+  assert.equal(c.touchEnd(undefined,geom),false);
+  assert.equal(c.snapshot().text,'');
+  assert.equal(c.touchEnd(start,geom),false);
+  assert.equal(c.snapshot().text,'');
+  assert.equal(c.touchStart(start,geom),true);
+  assert.equal(c.touchEnd(event(NaN,geom.keysY+10),geom),false);
+  assert.equal(c.snapshot().text,'');
+  assert.ok(errors.length>=2&&errors.every(e=>e==='GEOMETRY'));
+  tap(c,0,0);
+  assert.equal(c.snapshot().pinyin,'q');
+  c.dispose();
+});
 test('negative: pending composition commit is atomic across space/newline/type',async()=>{
   const {keyboard}=await load(),c=keyboard.create({text:'a'.repeat(3071),pinyin:'ni'});assert.equal(c.space(),false);assert.equal(c.newline(),false);assert.equal(c.typeNext(),false);assert.equal(c.snapshot().type,0);assert.equal(c.snapshot().pinyin,'ni');c.backspace();assert.equal(c.snapshot().pinyin,'n');assert.equal(c.space(),true);assert.equal(c.snapshot().text,'a'.repeat(3071)+'n');assert.equal(c.snapshot().pinyin,'');c.dispose();
 });

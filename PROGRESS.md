@@ -392,3 +392,35 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言的缺口：优先 `pages/read/read.js` 字号切换后锚点/进度一致性与 `reader.locate` 边界，`pages/edit/edit.js` 保存失败后“继续编辑→再次保存”与旧正文保留的整合用例（用真实 `common/store.js` + 文件宿主），以及 `common/keyboard.js` 横滑越界/类型切换时拼音提交与 3072 预算边界。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 12 轮（2026-12-19）
+
+### 本轮目标
+修复键盘触摸边界与无效抬手坐标的输入安全缺陷（不崩溃、不误提交），并清理阅读页重试/销毁后的旧几何与计数残留；补 node 回归。
+
+### 本轮完成项
+- `common/keyboard.js`：
+  - `start` 拒绝键盘底边 `y >= keysY+141` 的触点，并校验行号 `r` 在 0..2，避免底边恰好落在整行边界时算出 `row=3` 导致 `touchEnd` 访问未定义行而抛异常。
+  - `key` 增加行表与字符存在性守卫，任何越界 `row/col` 返回 `false` 而非抛错。
+  - `end` 在 `move(e,g)` 失败（缺失/NaN/非有限触点坐标，已报 `GEOMETRY`）时清空 `touch` 并直接返回 `false`，不再沿用旧触点位移/列号提交字符。
+- `pages/read/read.js`：
+  - `onInit` 与 `onDestroy` 清空 `hx/hy/hw/hit/footerY/trackW/trackX`，`onDestroy` 同时清空 `total/revision/date/time/counter/progressW`，避免重试失败或销毁后残留旧设备几何与文案。
+- 测试：
+  - `tests/keyboard.test.mjs` 新增 `negative: keypad edge and invalid touchEnd coordinates never crash or commit`：覆盖底边触点拒绝、`touchEnd` 缺失/NaN 坐标报 `GEOMETRY` 且不插入、随后合法点按仍正常输入。
+  - `tests/lifecycle-guards.test.mjs` 新增 `read retry clears stale geometry and counters when device info fails`：先正常加载验证几何/进度/文案生成，再模拟设备失败重试并断言旧几何与计数全部清空。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，17 个测试文件，`TOTAL tests=142 pass=141 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `keyboard.test.mjs` 22 项（21 pass / 1 skip），`lifecycle-guards.test.mjs` 10 项全过。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 329, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/keyboard.js`、`pages/read/read.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言的缺口：补充应用内剪切板在 edit/menu 真实流程中的复制/粘贴往返（含超限与多行）、草稿恢复含未提交拼音/光标/展开状态的整合断言，以及列表月回看跨年/空月/同日多条的边界断言。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

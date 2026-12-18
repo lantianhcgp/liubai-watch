@@ -80,6 +80,47 @@ test('read retry invalidates stale load and setting callbacks and clears old err
   assert.equal(p.lines.length, 1);
 });
 
+test('read retry clears stale geometry and counters when device info fails', () => {
+  const loads = [], settings = [];
+  let failDevice = false;
+  const shell = {
+    init(p, cb) {
+      if (failDevice) { p.ready = false; p.w = 0; p.h = 0; p.message = 'device failed'; return; }
+      p.ready = true; p.w = 412; p.h = 484; cb({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
+    },
+    ensure(p, cb) { cb(null); },
+    params() { return { id: 'a' }; },
+    focus() {}, clear() {}, nav() {}
+  };
+  const layout = { reader() { return Object.assign({}, geometry); } };
+  const reader = {
+    count() { return 1; },
+    page() { return { start: 0, end: 5, lines: [{ start: 0, end: 5 }] }; }
+  };
+  const store = {
+    load(id, cb) { loads.push(cb); },
+    settingGet(key, cb) { settings.push(cb); },
+    settingPut(key, value, cb) { cb(null); }
+  };
+  const p = loadPage('read', { '../../common/shell': shell, '../../common/layout': layout, '../../common/reader': reader, '../../common/store-page': store });
+  p.onInit();
+  loads.shift()(null, { id: 'a', body: 'hello', date: '2026-11-01', time: '10:00', revision: 1, pinned: false });
+  settings.shift()(null, null);
+  assert.equal(p.loaded, true);
+  assert.equal(p.hw, 300);
+  assert.equal(p.footerY, 400);
+  assert.equal(p.trackW, 111);
+  assert.equal(p.progressW, 111);
+  assert.equal(p.counter, '已读完 · 01 / 01');
+  failDevice = true;
+  p.retry();
+  assert.equal(p.ready, false);
+  assert.equal(p.hx, 0); assert.equal(p.hy, 0); assert.equal(p.hw, 0); assert.equal(p.hit, 46);
+  assert.equal(p.footerY, 0); assert.equal(p.trackW, 0); assert.equal(p.trackX, 0);
+  assert.equal(p.counter, ''); assert.equal(p.progressW, 0);
+  assert.equal(p.date, ''); assert.equal(p.time, '');
+});
+
 test('edit retry invalidates stale record loads and clears old message', () => {
   const loads = [];
   const shell = {
