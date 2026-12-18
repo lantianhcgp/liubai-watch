@@ -235,3 +235,34 @@
 ### 下一阶段
 - 继续核对负向与压力条目：`common/keyboard.js` 连续触摸/长按计时器停止与候选异步清理、`common/reader.js` 锚点与三档字号边界、`common/store.js` 中断恢复/3072 原子拒绝已有测试覆盖情况；对照 `docs/acceptance.md` 补可自动断言的缺口。
 - 检查 `common/session.js` 剪切板容量受控与 emoji/组合边界，以及 menu `onShow` 的设备刷新失败路径；保持小阶段验证与提交。
+
+## 第 8 轮（2026-12-18）
+
+### 本轮目标
+修复键盘字素簇边界与 reader 不一致导致的光标/删除拆分 keycap、Indic 组合符号与 CRLF 的缺陷，并补可自动断言的边界回归。
+
+### 本轮完成项
+- 先实际复现三处缺陷（真实加载 `common/keyboard.js` 运行）：keycap `1\ufe0f\u20e3` 退格后残留 `1\ufe0f`；Indic `\u0915\u093f` 退格只删组合符；`a\r\nb` 的 `setCursor(2)` 允许落在 CRLF 中间、退格拆掉 `\n` 留下 `\r`。
+- `common/keyboard.js`：
+  - `combining()` 补齐 reader 使用的范围：Indic 组合符 `2304..2307`、`2366..2381` 与 keycap `8419`（仍保持纯 ASCII、pre-ES6）。
+  - `endCluster()` 将 CRLF 作为一个字素簇，与 `reader.next()` 保持一致。
+- `tests/keyboard.test.mjs` 新增 2 个用例：
+  - 断言 keycap、Indic 组合、CRLF 在 `setCursor`/`move`/`backspace` 下保持整簇，光标边界夹紧正确。
+  - 对 keycap、Indic、CRLF、ZWJ/国旗/肤色组合等语料，逐索引断言 `setCursor` 与 `Intl.Segmenter` 字素边界一致，`move(1)` 依次经过全部边界。
+
+### 验证结果（真实记录）
+- `node --experimental-vm-modules tests/keyboard.test.mjs`：exit 0，`tests=21 pass=20 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）。
+- `node scripts/run-tests.mjs`：exit 0，14 个测试文件，`TOTAL tests=111 pass=110 fail=0 skipped=1`；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，`PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 267, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 test-logs 的 CRLF 提示，无空白错误）。
+- 工具链：`ohpm` / `hvigorw` / `hdc` 仍不在本机 PATH，`scripts/build.sh` 真实 SDK 构建无法在本机执行。
+
+### 阻塞项
+- **工具链阻塞（延续）**：无 `ohpm` / `hvigorw` / `hdc` 与 SDK/模拟器二进制，无法执行 `scripts/build.sh`、`verify-app.py` 与 hmlwsim 交互/视觉采集；构建与视觉门禁项保持未勾选。
+- **外部参考缺失（延续）**：无 `crabKeyboard` 参考检出，1 个资产逐字节比对用例显式 skip。
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机与签名项维持阻塞。
+
+### 下一阶段
+- 核对 `common/session.js` 剪切板（容量受控、代理对标题切片）与 `pages/menu/menu.js` 的 `onShow` 设备刷新失败/重试路径；核对 `pages/read/read.js` 字号/锚点记忆与 `menu.setFont` 的 revision 一致性。
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口，保持小阶段验证与提交。

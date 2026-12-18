@@ -98,6 +98,34 @@ test('clipboard is application-local, bounded/deduped; paste at Unicode cursor',
 test('snapshot is detached and cursor motion does not drop composition',async()=>{
   const {keyboard}=await load();const c=keyboard.create({text:'AB',pinyin:'ni'});await until(()=>c.snapshot().candidates.length>0);const s=c.snapshot(),word=s.candidates[0].text;s.candidates[0].text='bad';s.candidates.push({text:'bad',matchLength:99});assert.equal(c.snapshot().candidates[0].text,word);c.home();assert.equal(c.snapshot().pinyin,'ni');c.end();assert.equal(c.snapshot().cursor,2);assert.equal(c.choose(99),false);c.dispose();
 });
+test('keycap, Indic marks and CRLF stay whole across cursor, move and backspace',async()=>{
+  const {keyboard}=await load();
+  const keycap='1\ufe0f\u20e3',c=keyboard.create({text:keycap});
+  c.setCursor(1);assert.equal(c.snapshot().cursor,0);c.setCursor(2);assert.equal(c.snapshot().cursor,0);
+  c.end();c.move(-1);assert.equal(c.snapshot().cursor,0);c.move(1);assert.equal(c.snapshot().cursor,3);
+  c.backspace();assert.equal(c.snapshot().text,'');c.dispose();
+  const indic='\u0915\u093f\u0915\u093e',d=keyboard.create({text:indic});
+  d.setCursor(1);assert.equal(d.snapshot().cursor,0);d.end();d.move(-1);assert.equal(d.snapshot().cursor,2);
+  d.backspace();assert.equal(d.snapshot().text,'\u0915\u093e');d.dispose();
+  const crlf='a\r\nb',e=keyboard.create({text:crlf});
+  e.setCursor(2);assert.equal(e.snapshot().cursor,1);e.setCursor(3);e.move(-1);assert.equal(e.snapshot().cursor,1);
+  e.end();e.move(-1);assert.equal(e.snapshot().cursor,3);e.move(-1);assert.equal(e.snapshot().cursor,1);
+  e.setCursor(3);e.backspace();assert.equal(e.snapshot().text,'ab');e.dispose();
+});
+test('cursor boundaries match Unicode grapheme clusters for every index',async()=>{
+  const {keyboard}=await load(),seg=new Intl.Segmenter('en',{granularity:'grapheme'});
+  const corpus=['1\ufe0f\u20e3','\u0915\u093f','\u0915\u093e','a\r\nb','A\ud83d\ude00e\u0301\ud83d\udc69\u200d\ud83d\udcbb\ud83c\udde8\ud83c\uddf3\nZ'];
+  for(const text of corpus){
+    const edges=new Set([0,text.length,...Array.from(seg.segment(text),s=>s.index)]);
+    for(let i=0;i<=text.length;i++){
+      const c=keyboard.create({text});c.setCursor(i);
+      assert.equal(c.snapshot().cursor,Math.max(...[...edges].filter(x=>x<=i)),JSON.stringify(text)+'@'+i);c.dispose();
+    }
+    const c=keyboard.create({text}),seen=[0];c.home();
+    for(let n=0;n<20;n++){const p=c.snapshot().cursor;c.move(1);if(c.snapshot().cursor===p)break;seen.push(c.snapshot().cursor);}
+    c.dispose();assert.deepEqual(seen,[...edges].sort((a,b)=>a-b),JSON.stringify(text));
+  }
+});
 const refRoot = fileURLToPath(new URL('../../crabKeyboard/entry/src/main/', import.meta.url));
 const refAvailable = await fs.access(refRoot).then(() => true, () => false);
 test('flash and keyboard assets match MIT reference copies', { skip: refAvailable ? false : 'external crabKeyboard reference checkout not present' }, async () => {
