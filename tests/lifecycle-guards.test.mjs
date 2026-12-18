@@ -264,8 +264,11 @@ test('read never persists position before load completes or accepts invalid font
   };
   const layout = { reader() { return Object.assign({}, geometry); } };
   const reader = {
-    count() { return 1; },
-    page() { return { start: 0, end: 1, lines: [{ start: 0, end: 1 }] }; }
+    count() { return 5; },
+    page(text, start) {
+      const end = Math.min(text.length, start + 1);
+      return { start, end, lines: [{ start, end, text: text.slice(start, end) }] };
+    }
   };
   const store = {
     load(id, cb) { loads.push(cb); },
@@ -285,7 +288,7 @@ test('read never persists position before load completes or accepts invalid font
   assert.equal(puts.length, 0);
   p.onHide();
   assert.equal(puts.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(puts[0][1])), { revision: 2, font: 'normal', anchor: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(puts[0][1])), { revision: 2, font: 'normal', anchor: 3 });
 });
 
 test('read sanitizes anchors, blocks menu before load, and clears page state on destroy', () => {
@@ -465,4 +468,140 @@ test('edit discard is blocked during save and stale draft clears are ignored', (
   assert.equal(navs.length, 0);
   p.onDestroy();
   assert.equal(p.alive, false);
+});
+
+function readFixture(readerOverrides, params) {
+  const loads = [], settings = [], puts = [], navs = [], focuses = [];
+  const shell = {
+    init(p, cb) { p.ready = true; p.w = 412; p.h = 484; cb({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' }); },
+    ensure(p, cb) { cb(null); },
+    params() { return params || { id: 'a' }; },
+    focus() { focuses.push(1); }, clear() {}, nav(p, n, q) { navs.push([n, q]); }
+  };
+  const layout = { reader() { return Object.assign({}, geometry); } };
+  const reader = Object.assign({
+    count() { return 2; },
+    page(text, start) {
+      const end = Math.min(text.length, start + 4);
+      return { start, end, lines: [{ start, end, text: text.slice(start, end), x: 0, y: 0, width: 10, height: 20, font: 22 }] };
+    }
+  }, readerOverrides);
+  const store = {
+    load(id, cb) { loads.push(cb); },
+    settingGet(key, cb) { settings.push(cb); },
+    settingPut(key, value, cb) { puts.push([key, value]); cb(null); }
+  };
+  const p = loadPage('read', { '../../common/shell': shell, '../../common/layout': layout, '../../common/reader': reader, '../../common/store-page': store });
+  return { p, loads, settings, puts, navs, focuses, reader };
+}
+
+test('read paging failures leave an honest retryable state instead of a half-ready page', () => {
+  const record = { id: 'a', body: '01234567', date: '2026-11-01', time: '10:00', revision: 1, pinned: false };
+  const countFixture = readFixture({ count() { throw new Error('glyph cannot fit without clipping'); } });
+  const p = countFixture.p;
+  p.onInit();
+  countFixture.loads.shift()(null, record);
+  countFixture.settings.shift()(null, null);
+  assert.equal(p.ready, false);
+  assert.equal(p.w, 0); assert.equal(p.h, 0); assert.equal(p.g, null);
+  assert.equal(p.loaded, false); assert.equal(p.page, null); assert.equal(p.lines.length, 0);
+  assert.equal(p.total, 0); assert.equal(p.counter, ''); assert.equal(p.progressW, 0);
+  assert.equal(p.hx, 0); assert.equal(p.hy, 0); assert.equal(p.hw, 0); assert.equal(p.hit, 46);
+  assert.equal(p.footerY, 0); assert.equal(p.trackW, 0); assert.equal(p.trackX, 0);
+  assert.equal(p.date, ''); assert.equal(p.time, '');
+  assert.match(p.message, /排版失败/);
+  assert.equal(countFixture.focuses.length, 0);
+  assert.equal(countFixture.puts.length, 0);
+  p.more();
+  assert.equal(countFixture.navs.length, 0);
+
+  let failLocate = true;
+  const locateFixture = readFixture({
+    page(text, start) {
+      if (failLocate && start === 4) throw new Error('Punctuation group cannot fit');
+      const end = Math.min(text.length, start + 4);
+      return { start, end, lines: [{ start, end, text: text.slice(start, end), x: 0, y: 0, width: 10, height: 20, font: 22 }] };
+    }
+  }, { id: 'a', anchor: 4 });
+  const q = locateFixture.p;
+  q.onInit();
+  locateFixture.loads.shift()(null, record);
+  locateFixture.settings.shift()(null, null);
+  assert.equal(q.ready, false);
+  assert.equal(q.loaded, false);
+  assert.equal(q.page, null);
+  assert.equal(q.lines.length, 0);
+  assert.match(q.message, /排版失败/);
+  assert.equal(locateFixture.puts.length, 0);
+  failLocate = false;
+  q.retry();
+  locateFixture.loads.shift()(null, record);
+  locateFixture.settings.shift()(null, null);
+  assert.equal(q.ready, true);
+  assert.equal(q.loaded, true);
+  assert.equal(q.page.start, 4);
+  assert.equal(q.index, 1);
+  assert.equal(q.total, 2);
+  assert.equal(q.counter, '已读完 · 02 / 02');
+  assert.equal(q.message, '');
+});
+
+test('read turn failure keeps the current page, anchor and stored position intact', () => {
+  let failNext = false, failPrev = false, stuck = false;
+  const f = readFixture({
+    page(text, start) {
+      if (stuck) return { start, end: start, lines: [] };
+      if (failNext && start === 4) throw new Error('Glyph cannot fit without clipping');
+      if (failPrev && start === 0) throw new Error('Punctuation group cannot fit');
+      const end = Math.min(text.length, start + 4);
+      return { start, end, lines: [{ start, end, text: text.slice(start, end), x: 0, y: 0, width: 10, height: 20, font: 22 }] };
+    }
+  });
+  const p = f.p;
+  p.onInit();
+  f.loads.shift()(null, { id: 'a', body: '01234567', date: '2026-11-01', time: '10:00', revision: 1, pinned: false });
+  f.settings.shift()(null, null);
+  assert.equal(p.index, 0);
+  assert.equal(p.anchor, 0);
+
+  failNext = true;
+  p.turn(1);
+  assert.match(p.message, /排版失败/);
+  assert.equal(p.index, 0);
+  assert.equal(p.page.start, 0);
+  assert.equal(p.anchor, 0);
+  assert.deepEqual(Array.from(p.starts), [0]);
+  assert.equal(p.loaded, true);
+  assert.equal(p.ready, true);
+  assert.equal(f.puts.length, 0);
+
+  failNext = false;
+  p.turn(1);
+  assert.equal(p.index, 1);
+  assert.equal(p.page.start, 4);
+  assert.equal(p.anchor, 4);
+  assert.equal(p.message, '');
+  assert.equal(f.puts.length, 1);
+  assert.equal(f.puts[0][1].anchor, 4);
+
+  stuck = true;
+  p.turn(1);
+  assert.equal(p.index, 1);
+  assert.equal(f.puts.length, 1);
+
+  stuck = false;
+  failPrev = true;
+  p.turn(-1);
+  assert.match(p.message, /排版失败/);
+  assert.equal(p.index, 1);
+  assert.equal(p.page.start, 4);
+  assert.equal(p.anchor, 4);
+  assert.equal(f.puts.length, 1);
+
+  failPrev = false;
+  p.turn(-1);
+  assert.equal(p.index, 0);
+  assert.equal(p.page.start, 0);
+  assert.equal(p.anchor, 0);
+  assert.equal(f.puts.length, 2);
 });

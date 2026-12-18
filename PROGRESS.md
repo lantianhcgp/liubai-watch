@@ -456,3 +456,35 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言的缺口：优先阅读页定位失败兜底（`reader.page` 在极端几何/标点下抛错时不得半就绪）、剪切板在编辑工具菜单多条目粘贴与超限提示、以及键盘连续类型切换/候选未提交时的保存与丢弃竞态。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 14 轮（2026-12-19）
+
+### 本轮目标
+阅读页分页/翻页异常兜底（`reader.count`/`reader.page` 在极端几何、标点下抛错时不得半就绪，翻页失败保持当前页与进度），收紧编辑页剪切板索引校验，并补齐剪切板工具菜单多条目选择与超限提示的自动化回归。
+
+### 本轮完成项
+- `pages/read/read.js`：
+  - `settingGet` 回调中 `reader.count` 与 `locate` 纳入 try/catch，失败统一走 `failPaging()`：清空 `loaded/page/lines/starts/index/total/date/time/counter` 与全部几何（`hx/hy/hw/hit/footerY/trackW/trackX/progressW/g/ready/w/h`），提示“正文排版失败，点按重试”，不保留半就绪状态。
+  - `locate()` 校验分页必须前进：正文未到结尾却返回 `end<=start` 或无效页时抛出分页错误，由调用方转为可重试失败态。
+  - `turn()` 先计算目标页再提交状态；`reader.page` 抛错、返回无效页或未前进（`end<=start`）时保持当前 `index/page/anchor/starts` 不变、不写入阅读设置，仅提示失败；成功翻页后 `renderPage` 清除旧的排版失败提示。
+- `pages/edit/edit.js`：`applyAction` 的 `paste:<index>` 改为严格 `/^paste:[0-7]$/` 校验（与菜单校验一致），`paste:1x` 等畸形参数不再被 `parseInt` 误接受，按“剪切板内容不可用”拒绝且不插入。
+- 测试：
+  - `tests/lifecycle-guards.test.mjs` 新增 2 个用例：分页失败（count 抛错、locate 中途抛错）诚实失败态与重试恢复；翻页失败/未前进保持当前页、锚点与已存位置，成功翻页后提示清除并正确持久化。修正既有“非法 font 回落”用例的分页 mock（按 start 前进）以匹配真实 reader 语义并断言已存锚点 3 被正确恢复。
+  - `tests/list-menu.test.mjs` 新增 2 个用例：工具剪切板菜单按最新在前列出多条、只接受有效索引并保持会话不变、失效会话拒绝；记录复制超 3072B 时留在菜单给出“复制超出应用内上限”且不假成功。
+  - `tests/pages-integration.test.mjs` 新增 1 个真实流程用例：编辑→工具菜单→剪切板选择器（多条）→选择较旧条目 paste:1→返回编辑粘贴对应内容，畸形 `paste:1x` 被拒绝。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，17 个测试文件，`TOTAL tests=155 pass=154 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `lifecycle-guards.test.mjs` 12/12、`list-menu.test.mjs` 33/33、`pages-integration.test.mjs` 15/15。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 346, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `pages/read/read.js`、`pages/edit/edit.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言的缺口：键盘连续类型切换/候选未提交时的保存与丢弃竞态、保存失败后继续编辑再保存并保留旧正文的整合用例（真实 store + 文件宿主）、列表月回看跨年/空月/同日多条的边界断言。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

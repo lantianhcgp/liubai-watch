@@ -804,3 +804,65 @@ test('true app reload restores saved record and persisted draft with pinyin, cur
     else { try { await rt.host.cleanup(); } catch (e) {} }
   }
 });
+
+test('edit tools clipboard picker lists multiple entries and pastes the chosen older entry', async () => {
+  const rt = await boot();
+  try {
+    const session = rt.app.getSession();
+    assert.equal(session.clipboardPut('旧条目\n第二行'), true);
+    assert.equal(session.clipboardPut('新条目'), true);
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    assert.equal(edit.kb.insert('正文'), true);
+    await until(() => edit.text === '正文');
+
+    await navGap();
+    const beforeTools = rt.navs.length;
+    edit.tools();
+    const toolsNav = await nextNav(rt, beforeTools);
+    assert.equal(toolsNav.uri, 'pages/menu/menu');
+    assert.equal(toolsNav.params.mode, 'tool');
+    assert.equal(toolsNav.params.id, '');
+    edit.onHide();
+    await settle(rt.host);
+
+    await navGap();
+    const menu = await rt.page('menu', toolsNav.params);
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    const beforeClip = rt.navs.length;
+    menu.activate('paste');
+    const clipNav = await nextNav(rt, beforeClip);
+    assert.equal(clipNav.uri, 'pages/menu/menu');
+    assert.equal(clipNav.params.mode, 'clipboard');
+    menu.onHide();
+    await settle(rt.host);
+
+    await navGap();
+    const clip = await rt.page('menu', clipNav.params);
+    clip.onInit();
+    await until(() => clip.ready && clip.allowed);
+    assert.deepEqual(JSON.parse(JSON.stringify(Array.from(clip.rows, r => r.action))), ['paste:0', 'paste:1']);
+    assert.deepEqual(JSON.parse(JSON.stringify(Array.from(clip.rows, r => r.title))), ['新条目', '旧条目\n第二行']);
+    const beforePaste = rt.navs.length;
+    clip.activate('paste:1');
+    const pasteNav = await nextNav(rt, beforePaste);
+    assert.equal(pasteNav.uri, 'pages/edit/edit');
+    assert.equal(pasteNav.params.action, 'paste:1');
+    clip.onHide();
+    await settle(rt.host);
+
+    await navGap();
+    const resumed = await rt.page('edit', pasteNav.params);
+    resumed.onInit();
+    await until(() => resumed.kb && resumed.ready);
+    await until(() => resumed.text === '正文旧条目\n第二行');
+    assert.equal(resumed.kb.snapshot().text, '正文旧条目\n第二行');
+    resumed.applyAction('paste:1x');
+    await until(() => resumed.message === '剪切板内容不可用');
+    assert.equal(resumed.text, '正文旧条目\n第二行');
+    resumed.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});

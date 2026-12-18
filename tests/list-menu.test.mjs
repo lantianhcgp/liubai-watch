@@ -52,4 +52,37 @@ test('menu async operations ignore destroyed page results',()=>{const f=fixture(
 test('menu invalid params and invalid device never fabricate a ready page',()=>{for(const info of [null,{windowWidth:0,windowHeight:484,screenShape:'rect'},{windowWidth:412,windowHeight:NaN,screenShape:'rect'}]){const f=fixture('menu',{mode:'app'},{info});assert.equal(f.p.ready,false);assert.equal(f.p.w,0);assert.ok(f.p.message);assert.equal(f.calls.length,0);}const f=fixture('menu',{mode:'unknown'});assert.equal(f.p.ready,false);assert.ok(f.p.message);});
 test('menu geometry is safe on rectangular and round device inputs and all hits are 44+',()=>{for(const [w,h,screenShape] of [[412,484,'rect'],[336,480,'rect'],[280,456,'rect'],[454,454,'circle'],[390,390,'circle']])for(const mode of ['app','read','record','confirm','tool','exit']){const f=fixture('menu',{mode,id:'a'},{info:{windowWidth:w,windowHeight:h,screenShape}});assert.equal(f.p.ready,true);assert.ok(f.p.rowH>=50);assert.ok(f.p.hit>=44);assert.ok(f.p.fontW>=44);assert.ok(f.p.listY+f.p.listH<=f.p.dockY);assert.ok(f.p.dockY+f.p.hit<=h);assert.ok(f.p.contentX>=0);assert.ok(f.p.contentX+f.p.contentW<=w);const b=layout.shapeBand(w,h,screenShape==='circle',f.p.listY,f.p.listY+f.p.listH,0);assert.ok(f.p.contentX>=b.x);assert.ok(f.p.contentX+f.p.contentW<=b.x+b.width);}});
 test('all page templates use legal native tags, ASCII text bindings and 44+ geometry',()=>{for(const n of ['index','history','day','trash','menu']){const f=fixture(n,n==='day'?{day:'2026-11-01'}:{});assert.ok(f.p.hit>=44);const h=fs.readFileSync(root+'/pages/'+n+'/'+n+'.hml','utf8');const css=fs.readFileSync(root+'/pages/'+n+'/'+n+'.css','utf8');assert.doesNotMatch(h,/[^\x00-\x7f]/);for(const m of h.matchAll(/<\/?([a-z][\w-]*)/g))assert.ok(['stack','div','text','list','list-item','image'].includes(m[1]),m[1]);assert.match(css,/HYQiHei-65S/);assert.match(css,/#060808/);assert.match(h,/ref="crown"/);}});
+test('tool clipboard menu lists newest entries and pastes only the selected valid index',()=>{
+ const f=fixture('menu',{mode:'clipboard',id:'a'});
+ f.session.clipboardPut('\u65e7\u6761\u76ee\n\u7b2c\u4e8c\u884c');f.session.clipboardPut('\u65b0\u6761\u76ee');
+ f.session.set({id:'a',text:'draft body',cursor:0,type:0,pinyin:'',open:true});
+ f.p.retry();
+ assert.equal(f.p.ready,true);assert.equal(f.p.allowed,true);
+ assert.deepEqual(Array.from(f.p.rows,x=>x.action),['paste:0','paste:1']);
+ assert.deepEqual(Array.from(f.p.rows,x=>x.title),['\u65b0\u6761\u76ee','\u65e7\u6761\u76ee\n\u7b2c\u4e8c\u884c']);
+ const before=JSON.stringify(f.session.get());
+ let navs=f.calls.filter(x=>x[0]==='nav').length;
+ f.p.choose('paste:2');assert.ok(f.p.message);assert.equal(f.calls.filter(x=>x[0]==='nav').length,navs);
+ f.p.choose('paste:1x');assert.equal(f.calls.filter(x=>x[0]==='nav').length,navs);
+ f.p.choose('paste:1');
+ assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1))),['nav','edit',{id:'a',action:'paste:1'}]);
+ assert.equal(JSON.stringify(f.session.get()),before);
+ assert.equal(f.calls.filter(x=>['load','save','draftPut','draftClear'].includes(x[0])).length,0);
+ f.session.set({id:'b',text:'other'});
+ const stale=f.calls.filter(x=>x[0]==='nav').length;
+ f.p.choose('paste:0');assert.match(f.p.message,/\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);assert.equal(f.calls.filter(x=>x[0]==='nav').length,stale);
+});
+test('record copy over clipboard limit stays on menu with a real failure message',()=>{
+ const f=fixture('menu',{mode:'record',id:'a'});
+ f.store.load=(id,cb)=>cb(null,{id,body:'x'.repeat(3073),pinned:false});
+ f.p.choose('copy');
+ assert.equal(f.session.clipboardValues().length,0);
+ assert.equal(f.p.busy,false);
+ assert.match(f.p.message,/\u590d\u5236\u8d85\u51fa\u5e94\u7528\u5185\u4e0a\u9650/);
+ assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);
+ const g=fixture('menu',{mode:'clipboard',id:'a'});
+ assert.equal(g.p.empty,true);
+ assert.equal(g.p.rows.length,0);
+ assert.equal(g.p.displayRows.length,0);
+});
 export {fixture,loadFile,root};
