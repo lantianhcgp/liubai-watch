@@ -762,3 +762,36 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选异步回调在切换类型/销毁/重新查询时的隔离与候选消费边界、阅读三档字号切换后锚点/进度与 `reader.locate` 真实页面级整合、`menu` 退出菜单各类动作与 edit 会话缺失/损坏时的行为。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 24 轮（2026-12-19）
+
+### 本轮目标
+修复键盘词库查询失败/超时时候选栏仍残留旧候选（内部已清空但未通知 UI）的问题，以及编辑页剪切板/草稿操作失败后的陈旧错误提示在后续成功输入或操作后不清理的问题；补对应回归。
+
+### 本轮完成项
+- `common/keyboard.js`：`lookup` 词库回调出错时在 `error(err)` 后调用 `emit()`，使候选列表清空同步到页面；旧代际/销毁后回调仍被 `dead||gen!==id` 拦截。
+- `pages/edit/edit.js`：
+  - `changed` 清除临时错误提示的匹配扩展为包含 `剪切板内容不可用`、`复制超出应用内上限`、`点按坐标不可用`，成功输入后不再残留旧剪切板/坐标错误；保存失败等持久提示不受影响。
+  - `applyAction` 的 `copy` 成功与合法 `paste` 前清空当前临时提示（粘贴失败仍由 `onError` 写入真实错误）。
+  - `queueDraft` 的自动草稿写入成功后清掉以 `草稿未存：` 开头的旧失败提示，失败仍如实保留错误。
+- 测试：
+  - `tests/keyboard.test.mjs` 新增 `negative: lookup failure emits empty candidates so stale UI clears`：先成功查出候选，再注入下一次 `readText` 失败并继续输入拼音，断言错误 `DICT_IO`、拼音保留、内部候选为空且 `onChange` 推送空候选。
+  - `tests/edit-runtime.test.mjs`：自动草稿失败后重试成功的用例补充断言旧 `草稿未存` 提示已清空。
+  - `tests/pages-integration.test.mjs`：在真实 store + 剪贴板测试中补充断言——失败提示后成功输入、`paste:1x` 拒绝后 `paste:0` 成功粘贴均清空旧提示。
+  - `tests/editor-page.test.mjs` 新增 `copy success clears stale clipboard error`。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=193 pass=192 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `keyboard.test.mjs` 24 项（23 pass / 1 skip）、`edit-runtime.test.mjs` 5/5、`editor-page.test.mjs` 自定义用例 9/9、`pages-integration.test.mjs` 29/29。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 427, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/keyboard.js`、`pages/edit/edit.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选在类型切换/销毁/重新查询时的隔离与候选消费边界（已有部分覆盖，可补 `choose` 后剩余拼音查询失败/成功切换）、`menu` 退出菜单各类动作与 edit 会话缺失/损坏时的行为、以及阅读三档字号切换后进度与 `reader.locate` 的更细边界。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

@@ -74,6 +74,14 @@ test('negative: dict I/O, malformed node, timeout, duplicate callbacks are contr
   for(const mode of ['fail','throw','stall','double']) {const host=new FileHost(resourceRoot);host.inject('readText',/key0/,mode);const {keyboard}=await load(host,35),changes=[],errors=[],c=keyboard.create({pinyin:'ni',onChange:s=>changes.push(s),onError:e=>errors.push(e)});if(mode==='stall'){await host.waitForStall();host.clock.advance(10000);}await until(()=>mode==='double'?c.snapshot().candidates.length>0:errors.length>0);if(mode==='double')assert.equal(changes.length,1);else assert.equal(errors[0],mode==='stall'?'DICT_TIMEOUT':'DICT_IO');c.dispose();await host.release();}
   const host=new FileHost(resourceRoot);host.readText=o=>o.success({text:'aBROKEN'});const {keyboard}=await load(host);const errors=[],c=keyboard.create({pinyin:'ni',onError:e=>errors.push(e)});await until(()=>errors.length>0);assert.equal(errors[0],'DICT_DATA');c.dispose();
 });
+test('negative: lookup failure emits empty candidates so stale UI clears',async()=>{
+  const host=new FileHost(resourceRoot);const {keyboard}=await load(host),changes=[],errors=[],c=keyboard.create({text:'',pinyin:'ni',onChange:s=>changes.push(s),onError:e=>errors.push(e)});
+  await until(()=>c.snapshot().candidates.length>0);
+  const before=changes.length;host.inject('readText',/key0/,'fail',1);inputPinyin(c,'h');
+  await until(()=>errors.length>0);
+  assert.equal(errors[0],'DICT_IO');assert.equal(c.snapshot().pinyin,'nih');assert.equal(c.snapshot().candidates.length,0);
+  assert.ok(changes.length>before,'lookup failure must notify the UI');assert.equal(changes.at(-1).candidates.length,0);c.dispose();
+});
 test('original 4 mappings; upper-row long press and trailing tap suppressed',async()=>{
   const {keyboard}=await load();const c=keyboard.create({text:'',type:1});tap(c,0,0);assert.equal(c.snapshot().text,'q');c.typeNext();tap(c,0,0);assert.equal(c.snapshot().text,'qQ');c.typeNext();tap(c,0,0);assert.equal(c.snapshot().text,'qQ`');const e=key(1,0);c.touchStart(e,geom);c.longPress(e,geom);c.touchEnd(e,geom);assert.equal(c.snapshot().text,'qQ`{');c.typeNext();const num=key(0,1);c.touchStart(num,geom);c.longPress(num,geom);c.touchEnd(num,geom);assert.equal(c.snapshot().text,'qQ`{2');c.dispose();
 });

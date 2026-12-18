@@ -502,6 +502,7 @@ test('edit paste pastes whole clipboard atomically or rejects without partial in
     await until(() => edit.message === '剪切板内容不可用');
     assert.equal(edit.kb.insert('c'), true);
     await until(() => edit.text.length === 3071);
+    assert.equal(edit.message, '', 'successful typing clears the stale clipboard refusal');
     assert.equal(edit.applyAction('paste'), undefined);
     await until(() => edit.message === 'LIMIT');
     assert.equal(edit.text, before + 'c', 'clipboard value that does not fit any more must be refused atomically');
@@ -946,6 +947,9 @@ test('edit tools clipboard picker lists multiple entries and pastes the chosen o
     resumed.applyAction('paste:1x');
     await until(() => resumed.message === '剪切板内容不可用');
     assert.equal(resumed.text, '正文旧条目\n第二行');
+    resumed.applyAction('paste:0');
+    await until(() => resumed.text === '正文旧条目\n第二行新条目');
+    assert.equal(resumed.message, '', 'successful paste clears the stale clipboard refusal');
     resumed.onDestroy();
     await settle(rt.host);
   } finally { await shutdown(rt); }

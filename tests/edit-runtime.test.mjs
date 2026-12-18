@@ -199,6 +199,7 @@ test('editor draft write failure is honest and later draft/save callbacks stay r
   [...timers.values()][0].fn();
   assert.equal(drafts.length, 2);
   assert.equal(drafts[1].body, 'updated');
+  assert.equal(p.message, '', 'successful auto draft clears the stale draft failure');
   state.draftFail = true;
   p.leaveDraft();
   assert.equal(p.saving, false);
