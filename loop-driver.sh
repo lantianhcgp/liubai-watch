@@ -39,6 +39,10 @@ while [ $ROUND -lt $MAX_ROUNDS ]; do
   git -c user.name="WorkBuddy" -c user.email="workbuddy@local" commit -m "loop round $ROUND: auto checkpoint" >> "$LOG" 2>&1
   echo "----- CHECKPOINT $ROUND $(date '+%F %T') -----" >> "$LOG"
 
+  # 自动推送(用户 2026-12-19 授权，不必逐次询问)：兜底保证每轮成果同步远端并触发 CI
+  timeout 90 git push origin feat/liubai-v1 >> "$LOG" 2>&1
+  echo "----- PUSH $ROUND rc=$? $(date '+%F %T') -----" >> "$LOG"
+
   # CC 写完成哨兵：把 PROGRESS.md 里的 TASK_COMPLETE 行转成文件哨兵
   if grep -q "TASK_COMPLETE" "$WORKDIR/PROGRESS.md" 2>/dev/null && [ ! -f "$SENTINEL" ]; then
     echo "TASK_COMPLETE @ $(date '+%F %T')" > "$SENTINEL"

@@ -18,7 +18,7 @@
 - GitHub 为唯一工作区，独立文件单独 commit 直推分支，默认不开 PR。
 - 无 gh CLI；如需 GitHub API 用 Python urllib 直连。凭据在运行时从 Git 凭据管理器取，绝不写入任何文件。
 - ★ 工具链不阻塞（用户 2026-12-18 指示）：构建走 GitHub Actions CI（`.github/workflows/build.yml`，CLT 6.1.1.280，实测成功），本机无需装 SDK。详见 `docs/TOOLCHAIN-CI.md` 与 starter 工作流文档 `docs/STARTER-README.md`、`docs/SKILL-*.md`。不要再把「本机无 ohpm/hvigorw/hdc」登记为工具链阻塞。
-- push 会改变远端仓库：只在用户明确要求时执行；日常每轮只本地 commit。本机 Git 凭据可用，但能力可用 ≠ 授权 push。
+- push 授权已由用户于 2026-12-19 07:02 明确给出（"授权吧"），且用户 07:05 明确"构建/推送没必要让我来授权"：本任务后续**每轮 commit 后自动 `git push origin feat/liubai-v1`**，无需再逐次询问。凭据从 Git 凭据管理器运行时读取，绝不写入文件。push 后立即核对 GitHub Actions build.yml 是否仍绿、artifact 是否产出，把结论写入 PROGRESS.md。若 push 失败（凭据失效/冲突）如实记录为阻塞，不要伪造结果，也不要把 token 写进任何文件。
 
 ## 2. 设计基线（唯一权威，不可自行改设计）
 
