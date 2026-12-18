@@ -868,3 +868,31 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选在类型切换/销毁/重新查询时的隔离与候选消费边界、`menu` 退出菜单各类动作与 edit 会话缺失/损坏后的恢复路径、阅读三档字号切换后锚点/进度与 `reader.locate` 真实页面级整合。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 27 轮（2026-12-19）
+
+### 本轮目标
+修复阅读排版短标题识别只接受 LF 分隔符、对 CRLF（含 Windows 粘贴正文）与孤立 CR 不生效的缺陷，并补 reader 与真实页面整合回归。
+
+### 本轮完成项
+- 实际复现：`'短标题\r\n\r\n正文第一段'`、`'短标题\r\r正文第一段'` 在 4 窗口下首行均 `bold=false` 且字号未放大，仅 LF 版本生效。
+- `common/reader.js`：`page()` 的标题行判定改为按首个 `\n` / `\r` 取最小位置作为首行结束，再用 `next()` 跳过行终止符判断第二行是否为空行、其后是否有非空白正文，从而对 LF、CRLF、孤立 CR 一致应用短标题层级；保持纯 ASCII、pre-ES6 与既有长度/高度限制。
+- 测试：
+  - `tests/reader.test.mjs` 新增 `short title heading applies to LF, CRLF and lone CR line breaks`：覆盖 4 窗口 × 3 字号下三种分隔符的标题加粗/字号大于正文/正文常规行高与完整校验；16 字标题仍生效、17 字及缺少空行、空白正文、空首行、无正文等负向情况不误判；CRLF 文档 count/locate 一致。
+  - `tests/pages-integration.test.mjs` 新增 `CRLF record with short title keeps heading hierarchy on the read page`：真实 store 保存含 CRLF 短标题的正文，阅读页渲染时标题行加粗且字号大于正文行。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=203 pass=202 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `reader.test.mjs` 16/16、`pages-integration.test.mjs` 32/32。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 454, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/reader.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：短标题与行距边界在编辑页/折叠键盘下的排版一致性、`menu` 退出菜单各动作遇到会话缺失/损坏时的恢复路径、以及键盘类型横滑失败后的偏移复位与候选隔离边界。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

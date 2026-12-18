@@ -1650,3 +1650,25 @@ test('edits typed during a stalled discard clear stay in the editor until discar
     assert.equal(rt.navs.length, before + 1);
   } finally { await shutdown(rt); }
 });
+
+test('CRLF record with short title keeps heading hierarchy on the read page', async () => {
+  const rt = await boot();
+  try {
+    const body = '周末清单\r\n\r\n第一段正文，用于验证标题层级。\r\n第二行正文。';
+    await call(rt.store, 'save', {id: 'crlf1', body, created: 1700000000000});
+    const read = await rt.page('read', {id: 'crlf1'});
+    read.onInit();
+    await until(() => read.loaded || read.message);
+    assert.equal(read.loaded, true, 'read page failed: ' + read.message);
+    const title = read.lines.find(l => l.text === '周末清单');
+    const bodyLine = read.lines.find(l => l.text.indexOf('第一段正文') === 0);
+    assert.ok(title, 'title line rendered');
+    assert.ok(bodyLine, 'body line rendered');
+    assert.equal(title.bold, true);
+    assert.equal(bodyLine.bold, false);
+    assert.ok(title.font > bodyLine.font);
+    assert.equal(read.page.start, 0);
+    read.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});

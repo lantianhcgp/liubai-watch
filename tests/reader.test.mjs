@@ -261,3 +261,31 @@ test('extreme bodies: long unbroken words, newline-only, CRLF-only and spaces pa
     }
   }
 });
+test('short title heading applies to LF, CRLF and lone CR line breaks',()=>{
+  for(const sep of ['\n\n','\r\n\r\n','\r\r']){
+    const text='周末清单'+sep+'第一段正文。\n第二行。';
+    for(const info of windows)for(const key of ['compact','normal','large']){
+      const g=layout.reader(info,key);
+      const pages=validate(text,g);
+      const first=pages[0];
+      const title=first.lines[0],body=first.lines.find(l=>l.text.indexOf('第一段正文')===0);
+      assert.equal(title.text,'周末清单');
+      assert.equal(title.bold,true,JSON.stringify(sep)+' '+key);
+      assert.ok(title.font>g.font);
+      assert.ok(body&&body.bold===false);
+      assert.equal(body.font,g.font);
+      assert.equal(body.height,g.lineHeight);
+    }
+  }
+  const g=layout.reader(windows[0],'normal');
+  const titleOf=text=>reader.page(text,0,g,{}).lines[0].bold;
+  assert.equal(titleOf('字'.repeat(16)+'\n\n正文'),true);
+  assert.equal(titleOf('字'.repeat(17)+'\n\n正文'),false);
+  for(const text of ['标题\n正文','标题\r\n正文','标题\r正文','标题\n\n   \n','\n标题\n\n正文','标题\n\n']){
+    assert.equal(titleOf(text),false,JSON.stringify(text));
+  }
+  const crlf='短标题\r\n\r\n正文第一段。\r\n';
+  const loc=reader.locate(crlf,crlf.length,g);
+  assert.equal(loc.page.end,crlf.length);
+  assert.equal(reader.count(crlf,g),loc.index+1);
+});

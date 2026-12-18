@@ -3,49 +3,49 @@ TAP version 13
 # Subtest: editor keeps device info and paints body lines, caret and counter after init
 ok 1 - editor keeps device info and paints body lines, caret and counter after init
   ---
-  duration_ms: 15.771068
+  duration_ms: 15.116936
   type: 'test'
   ...
 # Subtest: editor toggle re-measures from saved device info and retry clears stale geometry
 ok 2 - editor toggle re-measures from saved device info and retry clears stale geometry
   ---
-  duration_ms: 9.562668
+  duration_ms: 4.786223
   type: 'test'
   ...
 # Subtest: editor stops pending draft timer on hide and destroy and ignores late timer callbacks
 ok 3 - editor stops pending draft timer on hide and destroy and ignores late timer callbacks
   ---
-  duration_ms: 5.155334
+  duration_ms: 8.112623
   type: 'test'
   ...
 # Subtest: editor rejects unfittable layout honestly and retry recovers real geometry
 ok 4 - editor rejects unfittable layout honestly and retry recovers real geometry
   ---
-  duration_ms: 4.721201
+  duration_ms: 4.750534
   type: 'test'
   ...
 # Subtest: editor rejects corrupt draft metadata honestly without booting a keyboard
 ok 5 - editor rejects corrupt draft metadata honestly without booting a keyboard
   ---
-  duration_ms: 17.963247
+  duration_ms: 19.566803
   type: 'test'
   ...
 # Subtest: editor sanitizes legacy draft and session fields instead of trusting them
 ok 6 - editor sanitizes legacy draft and session fields instead of trusting them
   ---
-  duration_ms: 13.662979
+  duration_ms: 11.615024
   type: 'test'
   ...
 # Subtest: editor ignores corrupt cached session and falls back to store or a fresh record
 ok 7 - editor ignores corrupt cached session and falls back to store or a fresh record
   ---
-  duration_ms: 22.250803
+  duration_ms: 14.836802
   type: 'test'
   ...
 # Subtest: editor draft write failure is honest and later draft/save callbacks stay real
 ok 8 - editor draft write failure is honest and later draft/save callbacks stay real
   ---
-  duration_ms: 6.968135
+  duration_ms: 5.595334
   type: 'test'
   ...
 1..8
@@ -56,7 +56,7 @@ ok 8 - editor draft write failure is honest and later draft/save callbacks stay 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 514.541932
+# duration_ms 422.054409
 
 ===== editor-init.test.mjs (exit 0) =====
 TAP version 13
@@ -64,7 +64,7 @@ TAP version 13
 # Subtest: tests\\editor-init.test.mjs
 ok 1 - tests\\editor-init.test.mjs
   ---
-  duration_ms: 300.56746
+  duration_ms: 268.593145
   type: 'test'
   ...
 1..1
@@ -75,7 +75,7 @@ ok 1 - tests\\editor-init.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 331.437864
+# duration_ms 300.454527
 
 ===== editor-page.test.mjs (exit 0) =====
 TAP version 13
@@ -97,7 +97,7 @@ TAP version 13
 # Subtest: tests\\editor-page.test.mjs
 ok 1 - tests\\editor-page.test.mjs
   ---
-  duration_ms: 353.201733
+  duration_ms: 305.800039
   type: 'test'
   ...
 1..1
@@ -108,7 +108,7 @@ ok 1 - tests\\editor-page.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 384.07116
+# duration_ms 337.357331
 
 ===== editor-touch.test.mjs (exit 0) =====
 TAP version 13
@@ -116,7 +116,7 @@ TAP version 13
 # Subtest: tests\\editor-touch.test.mjs
 ok 1 - tests\\editor-touch.test.mjs
   ---
-  duration_ms: 248.820032
+  duration_ms: 258.518611
   type: 'test'
   ...
 1..1
@@ -127,7 +127,7 @@ ok 1 - tests\\editor-touch.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 281.634746
+# duration_ms 291.175904
 
 ===== editor-visual-order.test.mjs (exit 0) =====
 TAP version 13
@@ -135,7 +135,7 @@ TAP version 13
 # Subtest: tests\\editor-visual-order.test.mjs
 ok 1 - tests\\editor-visual-order.test.mjs
   ---
-  duration_ms: 278.665725
+  duration_ms: 230.103896
   type: 'test'
   ...
 1..1
@@ -146,20 +146,20 @@ ok 1 - tests\\editor-visual-order.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 309.747817
+# duration_ms 261.383989
 
 ===== graphics-parity.test.mjs (exit 0) =====
 TAP version 13
 # Subtest: approved V3 graphics replace text symbols in editor and navigation controls
 ok 1 - approved V3 graphics replace text symbols in editor and navigation controls
   ---
-  duration_ms: 8.639157
+  duration_ms: 9.58809
   type: 'test'
   ...
 # Subtest: every literal /common image referenced by page HML exists
 ok 2 - every literal /common image referenced by page HML exists
   ---
-  duration_ms: 13.277735
+  duration_ms: 13.687424
   type: 'test'
   ...
 1..2
@@ -170,154 +170,154 @@ ok 2 - every literal /common image referenced by page HML exists
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 387.355027
+# duration_ms 364.25258
 
 ===== keyboard.test.mjs (exit 0) =====
 TAP version 13
-# (node:10056) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+# (node:10148) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: RED contract: factory and all parent methods must exist
 ok 1 - RED contract: factory and all parent methods must exist
   ---
-  duration_ms: 40.567516
+  duration_ms: 40.091338
   type: 'test'
   ...
 # Subtest: negative: whole literal insertion respects 3072 UTF8 byte ceiling
 ok 2 - negative: whole literal insertion respects 3072 UTF8 byte ceiling
   ---
-  duration_ms: 46.372583
+  duration_ms: 45.103916
   type: 'test'
   ...
 # Subtest: negative: existing oversized content is never truncated and cannot grow
 ok 3 - negative: existing oversized content is never truncated and cannot grow
   ---
-  duration_ms: 27.069781
+  duration_ms: 25.880803
   type: 'test'
   ...
 # Subtest: Unicode cursor, delete and middle insert preserve clusters and newline
 ok 4 - Unicode cursor, delete and middle insert preserve clusters and newline
   ---
-  duration_ms: 13.188268
+  duration_ms: 14.168979
   type: 'test'
   ...
 # Subtest: negative: malformed surrogate is rejected atomically
 ok 5 - negative: malformed surrogate is rejected atomically
   ---
-  duration_ms: 11.287468
+  duration_ms: 12.392357
   type: 'test'
   ...
 # Subtest: real flash longest prefix and partial-pinyin consumption
 ok 6 - real flash longest prefix and partial-pinyin consumption
   ---
-  duration_ms: 65.031519
+  duration_ms: 47.95854
   type: 'test'
   ...
 # Subtest: negative: candidate over budget leaves entire composition/candidate intact
 ok 7 - negative: candidate over budget leaves entire composition/candidate intact
   ---
-  duration_ms: 64.869697
+  duration_ms: 65.990231
   type: 'test'
   ...
 # Subtest: negative: stale candidate response cannot overwrite newer typing
 ok 8 - negative: stale candidate response cannot overwrite newer typing
   ---
-  duration_ms: 77.241032
+  duration_ms: 90.813567
   type: 'test'
   ...
 # Subtest: negative: pending lookup is cancelled and disposal suppresses all callbacks
 ok 9 - negative: pending lookup is cancelled and disposal suppresses all callbacks
   ---
-  duration_ms: 156.617531
+  duration_ms: 159.559175
   type: 'test'
   ...
 # Subtest: negative: dict I/O, malformed node, timeout, duplicate callbacks are controlled
 ok 10 - negative: dict I/O, malformed node, timeout, duplicate callbacks are controlled
   ---
-  duration_ms: 74.83961
+  duration_ms: 104.953702
   type: 'test'
   ...
 # Subtest: negative: lookup failure emits empty candidates so stale UI clears
 ok 11 - negative: lookup failure emits empty candidates so stale UI clears
   ---
-  duration_ms: 28.046581
+  duration_ms: 26.114003
   type: 'test'
   ...
 # Subtest: original 4 mappings; upper-row long press and trailing tap suppressed
 ok 12 - original 4 mappings; upper-row long press and trailing tap suppressed
   ---
-  duration_ms: 11.133468
+  duration_ms: 12.27258
   type: 'test'
   ...
 # Subtest: upward swipe enters shift exactly once, horizontal drag never taps
 ok 13 - upward swipe enters shift exactly once, horizontal drag never taps
   ---
-  duration_ms: 14.751736
+  duration_ms: 18.385158
   type: 'test'
   ...
 # Subtest: edge overscroll cycles types; actual geometry only; original scaled sheets
 ok 14 - edge overscroll cycles types; actual geometry only; original scaled sheets
   ---
-  duration_ms: 11.215602
+  duration_ms: 12.339557
   type: 'test'
   ...
 # Subtest: all reference rows and shifted punctuation select by real scaled coordinates
 ok 15 - all reference rows and shifted punctuation select by real scaled coordinates
   ---
-  duration_ms: 32.013915
+  duration_ms: 24.477692
   type: 'test'
   ...
 # Subtest: negative: keypad edge and invalid touchEnd coordinates never crash or commit
 ok 16 - negative: keypad edge and invalid touchEnd coordinates never crash or commit
   ---
-  duration_ms: 15.655691
+  duration_ms: 20.932269
   type: 'test'
   ...
 # Subtest: negative: pending composition commit is atomic across space/newline/type
 ok 17 - negative: pending composition commit is atomic across space/newline/type
   ---
-  duration_ms: 43.668539
+  duration_ms: 47.343517
   type: 'test'
   ...
 # Subtest: clipboard is application-local, bounded/deduped; paste at Unicode cursor
 ok 18 - clipboard is application-local, bounded/deduped; paste at Unicode cursor
   ---
-  duration_ms: 124.342549
+  duration_ms: 119.657038
   type: 'test'
   ...
 # Subtest: snapshot is detached and cursor motion does not drop composition
 ok 19 - snapshot is detached and cursor motion does not drop composition
   ---
-  duration_ms: 24.385292
+  duration_ms: 18.703914
   type: 'test'
   ...
 # Subtest: keycap, Indic marks and CRLF stay whole across cursor, move and backspace
 ok 20 - keycap, Indic marks and CRLF stay whole across cursor, move and backspace
   ---
-  duration_ms: 12.706224
+  duration_ms: 16.328402
   type: 'test'
   ...
 # Subtest: cursor boundaries match Unicode grapheme clusters for every index
 ok 21 - cursor boundaries match Unicode grapheme clusters for every index
   ---
-  duration_ms: 65.943786
+  duration_ms: 77.993921
   type: 'test'
   ...
 # Subtest: flash and keyboard assets match MIT reference copies
 ok 22 - flash and keyboard assets match MIT reference copies # SKIP external crabKeyboard reference checkout not present
   ---
-  duration_ms: 0.340266
+  duration_ms: 0.388178
   type: 'test'
   ...
 # Subtest: watch keyboard sources stay ASCII and pre-ES6; MIT license retained
 ok 23 - watch keyboard sources stay ASCII and pre-ES6; MIT license retained
   ---
-  duration_ms: 6.70169
+  duration_ms: 64.438497
   type: 'test'
   ...
 # Subtest: newline-adjacent combining marks and dangling ZWJ stay separate clusters
 ok 24 - newline-adjacent combining marks and dangling ZWJ stay separate clusters
   ---
-  duration_ms: 49.741028
+  duration_ms: 17.957869
   type: 'test'
   ...
 1..24
@@ -328,44 +328,44 @@ ok 24 - newline-adjacent combining marks and dangling ZWJ stay separate clusters
 # cancelled 0
 # skipped 1
 # todo 0
-# duration_ms 1370.783018
+# duration_ms 1433.395516
 
 ===== layout.test.mjs (exit 0) =====
 TAP version 13
 # Subtest: public geometry module exists (RED seam)
 ok 1 - public geometry module exists (RED seam)
   ---
-  duration_ms: 2.810622
+  duration_ms: 2.800845
   type: 'test'
   ...
 # Subtest: invalid getInfo never invents a default window
 ok 2 - invalid getInfo never invents a default window
   ---
-  duration_ms: 3.001778
+  duration_ms: 2.980267
   type: 'test'
   ...
 # Subtest: all four home layouts use whole safe slots and fixed hit targets
 ok 3 - all four home layouts use whole safe slots and fixed hit targets
   ---
-  duration_ms: 2.687422
+  duration_ms: 2.862934
   type: 'test'
   ...
 # Subtest: V3 editor preserves body height, 141px keys and 44px merged slot
 ok 4 - V3 editor preserves body height, 141px keys and 44px merged slot
   ---
-  duration_ms: 4.134045
+  duration_ms: 4.290489
   type: 'test'
   ...
 # Subtest: reader fonts and entire line rectangles stay in contour
 ok 5 - reader fonts and entire line rectangles stay in contour
   ---
-  duration_ms: 4.784757
+  duration_ms: 2.530978
   type: 'test'
   ...
 # Subtest: impossible geometry and reversed/outside bands throw instead of shrinking keys
 ok 6 - impossible geometry and reversed/outside bands throw instead of shrinking keys
   ---
-  duration_ms: 0.867289
+  duration_ms: 0.871689
   type: 'test'
   ...
 1..6
@@ -376,7 +376,7 @@ ok 6 - impossible geometry and reversed/outside bands throw instead of shrinking
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 373.98147
+# duration_ms 398.134539
 
 ===== lifecycle-guards.test.mjs (exit 0) =====
 TAP version 13
@@ -393,85 +393,85 @@ TAP version 13
 # Subtest: read rejects unfittable layout honestly without loading body or faking ready state
 ok 1 - read rejects unfittable layout honestly without loading body or faking ready state
   ---
-  duration_ms: 10.078446
+  duration_ms: 9.839379
   type: 'test'
   ...
 # Subtest: read retry invalidates stale load and setting callbacks and clears old error state
 ok 2 - read retry invalidates stale load and setting callbacks and clears old error state
   ---
-  duration_ms: 8.811245
+  duration_ms: 9.011201
   type: 'test'
   ...
 # Subtest: read retry clears stale geometry and counters when device info fails
 ok 3 - read retry clears stale geometry and counters when device info fails
   ---
-  duration_ms: 4.924579
+  duration_ms: 4.697245
   type: 'test'
   ...
 # Subtest: edit retry invalidates stale record loads and clears old message
 ok 4 - edit retry invalidates stale record loads and clears old message
   ---
-  duration_ms: 10.296979
+  duration_ms: 9.415024
   type: 'test'
   ...
 # Subtest: edit retry releases old keyboard, resets saving, and ignores late keyboard callbacks
 ok 5 - edit retry releases old keyboard, resets saving, and ignores late keyboard callbacks
   ---
-  duration_ms: 5.506356
+  duration_ms: 5.620756
   type: 'test'
   ...
 # Subtest: read never persists position before load completes or accepts invalid font keys
 ok 6 - read never persists position before load completes or accepts invalid font keys
   ---
-  duration_ms: 6.53009
+  duration_ms: 6.950045
   type: 'test'
   ...
 # Subtest: read sanitizes anchors, blocks menu before load, and clears page state on destroy
 ok 7 - read sanitizes anchors, blocks menu before load, and clears page state on destroy
   ---
-  duration_ms: 5.244312
+  duration_ms: 5.221823
   type: 'test'
   ...
 # Subtest: destroyed menu refuses actions, font writes and device refresh
 ok 8 - destroyed menu refuses actions, font writes and device refresh
   ---
-  duration_ms: 10.517468
+  duration_ms: 10.675868
   type: 'test'
   ...
 # Subtest: menu onShow keeps failure honest instead of fabricating ready geometry
 ok 9 - menu onShow keeps failure honest instead of fabricating ready geometry
   ---
-  duration_ms: 5.279022
+  duration_ms: 5.481423
   type: 'test'
   ...
 # Subtest: edit discard is blocked during save and stale draft clears are ignored
 ok 10 - edit discard is blocked during save and stale draft clears are ignored
   ---
-  duration_ms: 8.038312
+  duration_ms: 8.077423
   type: 'test'
   ...
 # Subtest: read paging failures leave an honest retryable state instead of a half-ready page
 ok 11 - read paging failures leave an honest retryable state instead of a half-ready page
   ---
-  duration_ms: 8.405957
+  duration_ms: 8.133157
   type: 'test'
   ...
 # Subtest: read turn failure keeps the current page, anchor and stored position intact
 ok 12 - read turn failure keeps the current page, anchor and stored position intact
   ---
-  duration_ms: 5.323512
+  duration_ms: 5.580179
   type: 'test'
   ...
 # Subtest: edit load, readiness and draft failures enter honest retryable loading state
 ok 13 - edit load, readiness and draft failures enter honest retryable loading state
   ---
-  duration_ms: 16.311291
+  duration_ms: 16.372891
   type: 'test'
   ...
 # Subtest: read load failure keeps header accessible and retry reloads the record
 ok 14 - read load failure keeps header accessible and retry reloads the record
   ---
-  duration_ms: 7.746934
+  duration_ms: 4.235245
   type: 'test'
   ...
 1..14
@@ -482,296 +482,296 @@ ok 14 - read load failure keeps header accessible and retry reloads the record
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 465.681882
+# duration_ms 470.216815
 
 ===== list-menu.test.mjs (exit 0) =====
 TAP version 13
 # Subtest: lists request bounded metadata and never load record body
 ok 1 - lists request bounded metadata and never load record body
   ---
-  duration_ms: 27.703382
+  duration_ms: 28.664537
   type: 'test'
   ...
 # Subtest: old filter callback cannot paint over fresh pinned query
 ok 2 - old filter callback cannot paint over fresh pinned query
   ---
-  duration_ms: 11.837469
+  duration_ms: 11.437557
   type: 'test'
   ...
 # Subtest: pagination replaces rows; failure preserves last page, retry never skips
 ok 3 - pagination replaces rows; failure preserves last page, retry never skips
   ---
-  duration_ms: 14.699913
+  duration_ms: 14.968313
   type: 'test'
   ...
 # Subtest: malformed store response cannot claim empty or successful list
 ok 4 - malformed store response cannot claim empty or successful list
   ---
-  duration_ms: 10.999513
+  duration_ms: 10.969691
   type: 'test'
   ...
 # Subtest: destroyed page ignores late I/O
 ok 5 - destroyed page ignores late I/O
   ---
-  duration_ms: 11.470312
+  duration_ms: 10.478357
   type: 'test'
   ...
 # Subtest: hide and show keep the list page alive until destroy
 ok 6 - hide and show keep the list page alive until destroy
   ---
-  duration_ms: 11.388179
+  duration_ms: 11.177957
   type: 'test'
   ...
 # Subtest: list actions are inert before readiness and after destroy
 ok 7 - list actions are inert before readiness and after destroy
   ---
-  duration_ms: 11.346624
+  duration_ms: 11.324134
   type: 'test'
   ...
 # Subtest: month navigation refuses before readiness
 ok 8 - month navigation refuses before readiness
   ---
-  duration_ms: 13.677157
+  duration_ms: 12.601113
   type: 'test'
   ...
 # Subtest: broken empty draft object never opens editor
 ok 9 - broken empty draft object never opens editor
   ---
-  duration_ms: 17.665024
+  duration_ms: 16.462358
   type: 'test'
   ...
 # Subtest: device unavailable leaves loading state, never fake width
 ok 10 - device unavailable leaves loading state, never fake width
   ---
-  duration_ms: 12.31169
+  duration_ms: 12.004179
   type: 'test'
   ...
 # Subtest: valid-but-unfittable window keeps list and menu failed and retryable without fake geometry
 ok 11 - valid-but-unfittable window keeps list and menu failed and retryable without fake geometry
   ---
-  duration_ms: 38.837339
+  duration_ms: 34.966805
   type: 'test'
   ...
 # Subtest: date math validates source tokens and year rollover
 ok 12 - date math validates source tokens and year rollover
   ---
-  duration_ms: 11.729913
+  duration_ms: 16.246269
   type: 'test'
   ...
 # Subtest: day page preserves multiple records and date filter
 ok 13 - day page preserves multiple records and date filter
   ---
-  duration_ms: 14.127424
+  duration_ms: 15.006446
   type: 'test'
   ...
 # Subtest: trash failure does not navigate or drop recoverable metadata
 ok 14 - trash failure does not navigate or drop recoverable metadata
   ---
-  duration_ms: 12.29849
+  duration_ms: 12.273558
   type: 'test'
   ...
 # Subtest: delete confirmation is required, failures remain visible, double taps fenced
 ok 15 - delete confirmation is required, failures remain visible, double taps fenced
   ---
-  duration_ms: 21.595202
+  duration_ms: 21.852358
   type: 'test'
   ...
 # Subtest: copy uses full body only once, application clipboard, never router body
 ok 16 - copy uses full body only once, application clipboard, never router body
   ---
-  duration_ms: 15.089068
+  duration_ms: 15.008402
   type: 'test'
   ...
 # Subtest: read options preserve exact original operation order
 ok 17 - read options preserve exact original operation order
   ---
-  duration_ms: 10.872401
+  duration_ms: 10.517957
   type: 'test'
   ...
 # Subtest: tool and exit use the real parent edit action tokens without mutating session
 ok 18 - tool and exit use the real parent edit action tokens without mutating session
   ---
-  duration_ms: 140.814195
+  duration_ms: 149.541841
   type: 'test'
   ...
 # Subtest: list initialization waits for app readiness and never reinitializes store
 ok 19 - list initialization waits for app readiness and never reinitializes store
   ---
-  duration_ms: 10.622579
+  duration_ms: 10.583957
   type: 'test'
   ...
 # Subtest: readiness failure remains visible and retry waits again without store init
 ok 20 - readiness failure remains visible and retry waits again without store init
   ---
-  duration_ms: 11.512357
+  duration_ms: 11.659024
   type: 'test'
   ...
 # Subtest: destroy and repeated init reject stale readiness callbacks
 ok 21 - destroy and repeated init reject stale readiness callbacks
   ---
-  duration_ms: 10.377157
+  duration_ms: 10.686135
   type: 'test'
   ...
 # Subtest: menu cannot dispatch writes or navigation before readiness
 ok 22 - menu cannot dispatch writes or navigation before readiness
   ---
-  duration_ms: 10.968224
+  duration_ms: 10.633334
   type: 'test'
   ...
 # Subtest: read font controls preserve anchor and persist object via public callback
 ok 23 - read font controls preserve anchor and persist object via public callback
   ---
-  duration_ms: 23.045247
+  duration_ms: 49.826095
   type: 'test'
   ...
 # Subtest: font write failure retains old selection and record pin failure retains options
 ok 24 - font write failure retains old selection and record pin failure retains options
   ---
-  duration_ms: 38.805561
+  duration_ms: 20.047869
   type: 'test'
   ...
 # Subtest: app draft uses only id and draft flag; missing or broken draft never opens empty editor
 ok 25 - app draft uses only id and draft flag; missing or broken draft never opens empty editor
   ---
-  duration_ms: 20.54458
+  duration_ms: 19.232402
   type: 'test'
   ...
 # Subtest: copy and pin failures or double taps never produce false success
 ok 26 - copy and pin failures or double taps never produce false success
   ---
-  duration_ms: 22.477158
+  duration_ms: 21.108758
   type: 'test'
   ...
 # Subtest: failed menu operations retry through real callbacks and clear stale errors
 ok 27 - failed menu operations retry through real callbacks and clear stale errors
   ---
-  duration_ms: 51.530851
+  duration_ms: 49.646184
   type: 'test'
   ...
 # Subtest: tool missing cached session or wrong id refuses action rather than loading saved body
 ok 28 - tool missing cached session or wrong id refuses action rather than loading saved body
   ---
-  duration_ms: 20.143691
+  duration_ms: 20.809558
   type: 'test'
   ...
 # Subtest: menu async operations ignore destroyed page results
 ok 29 - menu async operations ignore destroyed page results
   ---
-  duration_ms: 10.513556
+  duration_ms: 10.470046
   type: 'test'
   ...
 # Subtest: menu invalid params and invalid device never fabricate a ready page
 ok 30 - menu invalid params and invalid device never fabricate a ready page
   ---
-  duration_ms: 38.623694
+  duration_ms: 40.929783
   type: 'test'
   ...
 # Subtest: menu geometry is safe on rectangular and round device inputs and all hits are 44+
 ok 31 - menu geometry is safe on rectangular and round device inputs and all hits are 44+
   ---
-  duration_ms: 318.598174
+  duration_ms: 346.412533
   type: 'test'
   ...
 # Subtest: all page templates use legal native tags, ASCII text bindings and 44+ geometry
 ok 32 - all page templates use legal native tags, ASCII text bindings and 44+ geometry
   ---
-  duration_ms: 62.254141
+  duration_ms: 63.622542
   type: 'test'
   ...
 # Subtest: tool clipboard menu lists newest entries and pastes only the selected valid index
 ok 33 - tool clipboard menu lists newest entries and pastes only the selected valid index
   ---
-  duration_ms: 12.877824
+  duration_ms: 11.957246
   type: 'test'
   ...
 # Subtest: record copy over clipboard limit stays on menu with a real failure message
 ok 34 - record copy over clipboard limit stays on menu with a real failure message
   ---
-  duration_ms: 24.400447
+  duration_ms: 24.834093
   type: 'test'
   ...
 # Subtest: month switch failure drops stale day rows and blocks stale paging until retry
 ok 35 - month switch failure drops stale day rows and blocks stale paging until retry
   ---
-  duration_ms: 11.799823
+  duration_ms: 11.676624
   type: 'test'
   ...
 # Subtest: month navigation refuses out-of-range years without throwing or querying
 ok 36 - month navigation refuses out-of-range years without throwing or querying
   ---
-  duration_ms: 19.198669
+  duration_ms: 18.456536
   type: 'test'
   ...
 # Subtest: leap-year day validation and month rollover boundaries are exact
 ok 37 - leap-year day validation and month rollover boundaries are exact
   ---
-  duration_ms: 10.824979
+  duration_ms: 11.232223
   type: 'test'
   ...
 # Subtest: history month aggregates leap day across store pages and paginates by day
 ok 38 - history month aggregates leap day across store pages and paginates by day
   ---
-  duration_ms: 13.332491
+  duration_ms: 12.076534
   type: 'test'
   ...
 # Subtest: history rejects impossible metadata dates and mismatched month pages honestly
 ok 39 - history rejects impossible metadata dates and mismatched month pages honestly
   ---
-  duration_ms: 30.180582
+  duration_ms: 30.522803
   type: 'test'
   ...
 # Subtest: day and history pages reject invalid calendar parameters without querying store
 ok 40 - day and history pages reject invalid calendar parameters without querying store
   ---
-  duration_ms: 140.933973
+  duration_ms: 143.104152
   type: 'test'
   ...
 # Subtest: history month navigation crosses leap February and March while clearing old days
 ok 41 - history month navigation crosses leap February and March while clearing old days
   ---
-  duration_ms: 12.209024
+  duration_ms: 10.677824
   type: 'test'
   ...
 # Subtest: filter switch failure resets pagination flags so stale offsets are never requested
 ok 42 - filter switch failure resets pagination flags so stale offsets are never requested
   ---
-  duration_ms: 10.246135
+  duration_ms: 12.476446
   type: 'test'
   ...
 # Subtest: menu sanitizes anchor and revision before settings writes and navigation
 ok 43 - menu sanitizes anchor and revision before settings writes and navigation
   ---
-  duration_ms: 107.600547
+  duration_ms: 92.180011
   type: 'test'
   ...
 # Subtest: menu invalid mode clears stale geometry and loading before retry
 ok 44 - menu invalid mode clears stale geometry and loading before retry
   ---
-  duration_ms: 20.074758
+  duration_ms: 10.703246
   type: 'test'
   ...
 # Subtest: pending trash restore fences paging actions without freezing busy
 ok 45 - pending trash restore fences paging actions without freezing busy
   ---
-  duration_ms: 11.593024
+  duration_ms: 11.919602
   type: 'test'
   ...
 # Subtest: busy page refuses paging, filter and month switches across list kinds
 ok 46 - busy page refuses paging, filter and month switches across list kinds
   ---
-  duration_ms: 19.020713
+  duration_ms: 33.303604
   type: 'test'
   ...
 # Subtest: menu rejects cached session without string text for tool, exit, clipboard and paste
 ok 47 - menu rejects cached session without string text for tool, exit, clipboard and paste
   ---
-  duration_ms: 97.798324
+  duration_ms: 109.443658
   type: 'test'
   ...
 # Subtest: menu ignores corrupt draft metadata in app rows and refuses to open it
 ok 48 - menu ignores corrupt draft metadata in app rows and refuses to open it
   ---
-  duration_ms: 57.350096
+  duration_ms: 60.961519
   type: 'test'
   ...
 1..48
@@ -782,7 +782,7 @@ ok 48 - menu ignores corrupt draft metadata in app rows and refuses to open it
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2198.554146
+# duration_ms 2239.735218
 
 ===== page-bindings.test.mjs (exit 0) =====
 TAP version 13
@@ -791,19 +791,19 @@ TAP version 13
 # Subtest: every HML data binding is declared in page data and every handler exists
 ok 1 - every HML data binding is declared in page data and every handler exists
   ---
-  duration_ms: 51.884318
+  duration_ms: 52.00214
   type: 'test'
   ...
 # Subtest: read page prefers explicit navigation anchor/font over stored setting
 ok 2 - read page prefers explicit navigation anchor/font over stored setting
   ---
-  duration_ms: 9.634045
+  duration_ms: 8.031468
   type: 'test'
   ...
 # Subtest: read error overlay exposes retry without hiding header navigation
 ok 3 - read error overlay exposes retry without hiding header navigation
   ---
-  duration_ms: 1.580089
+  duration_ms: 1.583023
   type: 'test'
   ...
 1..3
@@ -814,34 +814,34 @@ ok 3 - read error overlay exposes retry without hiding header navigation
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 412.803163
+# duration_ms 390.436983
 
 ===== pages-integration.test.mjs (exit 0) =====
 TAP version 13
-# (node:8856) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+# (node:10056) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: real store round-trip: edit update preserves created/revision and new note persists
 ok 1 - real store round-trip: edit update preserves created/revision and new note persists
   ---
-  duration_ms: 766.284542
+  duration_ms: 704.053868
   type: 'test'
   ...
 # Subtest: save failure keeps old body and editor snapshot, retry writes real edit
 ok 2 - save failure keeps old body and editor snapshot, retry writes real edit
   ---
-  duration_ms: 395.960939
+  duration_ms: 409.037252
   type: 'test'
   ...
 # Subtest: draft failure is honest, retry persists, and complete draft state restores
 ok 3 - draft failure is honest, retry persists, and complete draft state restores
   ---
-  duration_ms: 1041.616533
+  duration_ms: 1042.332754
   type: 'test'
   ...
 # Subtest: keyboard byte budget rejects overflow atomically and boundary body saves exactly
 ok 4 - keyboard byte budget rejects overflow atomically and boundary body saves exactly
   ---
-  duration_ms: 626.306346
+  duration_ms: 618.114034
   type: 'test'
   ...
 # LIUBAI read long1 anchor=0 end=113
@@ -859,67 +859,67 @@ ok 4 - keyboard byte budget rejects overflow atomically and boundary body saves 
 # Subtest: reading keeps anchor across font change, reaches last line and restores setting
 ok 5 - reading keeps anchor across font change, reaches last line and restores setting
   ---
-  duration_ms: 1127.017609
+  duration_ms: 1166.960815
   type: 'test'
   ...
 # Subtest: list pages page, filter pinned, aggregate month, page day and restore trash with real store
 ok 6 - list pages page, filter pinned, aggregate month, page day and restore trash with real store
   ---
-  duration_ms: 1524.990327
+  duration_ms: 1495.586101
   type: 'test'
   ...
 # Subtest: menu clipboard copy and edit paste round-trip on real store with atomic budget refusal
 ok 7 - menu clipboard copy and edit paste round-trip on real store with atomic budget refusal
   ---
-  duration_ms: 468.608371
+  duration_ms: 482.540239
   type: 'test'
   ...
 # Subtest: edit paste pastes whole clipboard atomically or rejects without partial insertion
 ok 8 - edit paste pastes whole clipboard atomically or rejects without partial insertion
   ---
-  duration_ms: 481.623572
+  duration_ms: 509.903354
   type: 'test'
   ...
 # Subtest: draft reload restores uncommitted pinyin, cursor and collapsed keyboard with real dictionary
 ok 9 - draft reload restores uncommitted pinyin, cursor and collapsed keyboard with real dictionary
   ---
-  duration_ms: 695.171732
+  duration_ms: 692.684266
   type: 'test'
   ...
 # Subtest: month history handles year rollover, empty month and multiple same-day records
 ok 10 - month history handles year rollover, empty month and multiple same-day records
   ---
-  duration_ms: 401.745473
+  duration_ms: 405.282096
   type: 'test'
   ...
 # Subtest: new note starts expanded and refuses whitespace-only save without creating a record
 ok 11 - new note starts expanded and refuses whitespace-only save without creating a record
   ---
-  duration_ms: 114.871793
+  duration_ms: 117.810015
   type: 'test'
   ...
 # Subtest: edit cancel through exit menu round-trip: discard preserves original body and leaves no draft
 ok 12 - edit cancel through exit menu round-trip: discard preserves original body and leaves no draft
   ---
-  duration_ms: 750.37854
+  duration_ms: 732.841115
   type: 'test'
   ...
 # Subtest: menu exit save carries the fresh edit page through to read within one throttle window
 ok 13 - menu exit save carries the fresh edit page through to read within one throttle window
   ---
-  duration_ms: 517.225933
+  duration_ms: 533.141713
   type: 'test'
   ...
 # Subtest: menu pin/unpin updates index pinned filter and confirm delete restores through trash
 ok 14 - menu pin/unpin updates index pinned filter and confirm delete restores through trash
   ---
-  duration_ms: 1905.610909
+  duration_ms: 1910.219175
   type: 'test'
   ...
 # Subtest: true app reload restores saved record and persisted draft with pinyin, cursor and collapsed keyboard
 ok 15 - true app reload restores saved record and persisted draft with pinyin, cursor and collapsed keyboard
   ---
-  duration_ms: 580.790785
+  duration_ms: 570.112472
   type: 'test'
   ...
 # LIUBAI read punct1 anchor=0 end=140
@@ -927,13 +927,13 @@ ok 15 - true app reload restores saved record and persisted draft with pinyin, c
 # Subtest: punctuation-only record pages and edits without unrecoverable layout failure
 ok 16 - punctuation-only record pages and edits without unrecoverable layout failure
   ---
-  duration_ms: 284.356391
+  duration_ms: 318.745818
   type: 'test'
   ...
 # Subtest: edit tools clipboard picker lists multiple entries and pastes the chosen older entry
 ok 17 - edit tools clipboard picker lists multiple entries and pastes the chosen older entry
   ---
-  duration_ms: 1055.919957
+  duration_ms: 1062.66858
   type: 'test'
   ...
 # LIUBAI read edge1 anchor=0 end=268
@@ -946,97 +946,104 @@ ok 17 - edit tools clipboard picker lists multiple entries and pastes the chosen
 # Subtest: extreme record with long unbroken text, marks after newline and lone CR reads and edits intact
 ok 18 - extreme record with long unbroken text, marks after newline and lone CR reads and edits intact
   ---
-  duration_ms: 735.236671
+  duration_ms: 748.774984
   type: 'test'
   ...
 # Subtest: continuous taps, type switch commits pinyin and rapid save submits exactly once
 ok 19 - continuous taps, type switch commits pinyin and rapid save submits exactly once
   ---
-  duration_ms: 1589.695757
+  duration_ms: 1579.080022
   type: 'test'
   ...
 # Subtest: interrupted index commit and orphan page recover the last complete version on reload
 ok 20 - interrupted index commit and orphan page recover the last complete version on reload
   ---
-  duration_ms: 815.75326
+  duration_ms: 754.908584
   type: 'test'
   ...
 # LIUBAI read dev1 anchor=0 end=8
 # Subtest: page-level device failure leaves honest state and retries through the real store
 ok 21 - page-level device failure leaves honest state and retries through the real store
   ---
-  duration_ms: 262.7783
+  duration_ms: 317.336841
   type: 'test'
   ...
 # Subtest: page device timeout ignores late success, retries with fresh generations and cancels on destroy
 ok 22 - page device timeout ignores late success, retries with fresh generations and cancels on destroy
   ---
-  duration_ms: 92.873256
+  duration_ms: 83.835655
   type: 'test'
   ...
 # Subtest: page-level zero/NaN/bad-shape/exception device info never fabricates geometry
 ok 23 - page-level zero/NaN/bad-shape/exception device info never fabricates geometry
   ---
-  duration_ms: 84.676055
+  duration_ms: 90.805256
   type: 'test'
   ...
 # Subtest: real store history aggregates leap day across metadata pages and rejects impossible day pages
 ok 24 - real store history aggregates leap day across metadata pages and rejects impossible day pages
   ---
-  duration_ms: 1112.99823
+  duration_ms: 1059.810046
   type: 'test'
   ...
 # Subtest: save write stall times out honestly, fences retry until rollback, then real retry persists
 ok 25 - save write stall times out honestly, fences retry until rollback, then real retry persists
   ---
-  duration_ms: 368.96938
+  duration_ms: 356.3712
   type: 'test'
   ...
 # Subtest: draft write stall blocks leave-draft honestly until late rollback, then retry persists
 ok 26 - draft write stall blocks leave-draft honestly until late rollback, then retry persists
   ---
-  duration_ms: 212.323983
+  duration_ms: 242.551987
   type: 'test'
   ...
 # Subtest: menu failures stay on page without half-commit and retries complete real store writes
 ok 27 - menu failures stay on page without half-commit and retries complete real store writes
   ---
-  duration_ms: 1223.730111
+  duration_ms: 1157.344858
   type: 'test'
   ...
 # Subtest: edits typed during a stalled save stay in the editor and reuse the same new ID
 ok 28 - edits typed during a stalled save stay in the editor and reuse the same new ID
   ---
-  duration_ms: 762.731786
+  duration_ms: 895.904158
   type: 'test'
   ...
 # Subtest: edits typed during a stalled leave-draft stay in the editor until draft is written again
 ok 29 - edits typed during a stalled leave-draft stay in the editor until draft is written again
   ---
-  duration_ms: 291.637903
+  duration_ms: 249.142209
   type: 'test'
   ...
 # Subtest: edits typed during a stalled post-save draft clear stay in the editor
 ok 30 - edits typed during a stalled post-save draft clear stay in the editor
   ---
-  duration_ms: 379.416448
+  duration_ms: 370.20627
   type: 'test'
   ...
 # Subtest: edits typed during a stalled discard clear stay in the editor until discard retries
 ok 31 - edits typed during a stalled discard clear stay in the editor until discard retries
   ---
-  duration_ms: 180.848823
+  duration_ms: 163.975799
   type: 'test'
   ...
-1..31
-# tests 31
+# LIUBAI read crlf1 anchor=0 end=31
+# Subtest: CRLF record with short title keeps heading hierarchy on the read page
+ok 32 - CRLF record with short title keeps heading hierarchy on the read page
+  ---
+  duration_ms: 210.500915
+  type: 'test'
+  ...
+1..32
+# tests 32
 # suites 0
-# pass 31
+# pass 32
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 21263.252523
+# duration_ms 21472.672015
 
 ===== pages.test.mjs (exit 0) =====
 TAP version 13
@@ -1048,7 +1055,7 @@ TAP version 13
 # Subtest: tests\\pages.test.mjs
 ok 1 - tests\\pages.test.mjs
   ---
-  duration_ms: 261.595678
+  duration_ms: 268.193723
   type: 'test'
   ...
 1..1
@@ -1059,140 +1066,146 @@ ok 1 - tests\\pages.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 292.370748
+# duration_ms 300.480927
 
 ===== reader.test.mjs (exit 0) =====
 TAP version 13
 # Subtest: public reader module is implemented (RED seam)
 ok 1 - public reader module is implemented (RED seam)
   ---
-  duration_ms: 5.704845
+  duration_ms: 5.57969
   type: 'test'
   ...
 # Subtest: all devices/fonts cover the last sentence and entire original text
 ok 2 - all devices/fonts cover the last sentence and entire original text
   ---
-  duration_ms: 260.381767
+  duration_ms: 255.723633
   type: 'test'
   ...
 # Subtest: reader skips no raw spaces, but repeated newlines cost only a short gap
 ok 3 - reader skips no raw spaces, but repeated newlines cost only a short gap
   ---
-  duration_ms: 56.119074
+  duration_ms: 61.84543
   type: 'test'
   ...
 # Subtest: editor can place cursor before every newline and at empty/tail paragraphs
 ok 4 - editor can place cursor before every newline and at empty/tail paragraphs
   ---
-  duration_ms: 217.35905
+  duration_ms: 215.715894
   type: 'test'
   ...
 # Subtest: long words make linear forward progress without keeping the document as lines
 ok 5 - long words make linear forward progress without keeping the document as lines
   ---
-  duration_ms: 317.785152
+  duration_ms: 383.453693
   type: 'test'
   ...
 # Subtest: English prefers a whole word and Chinese closing/opening punctuation stays attached
 ok 6 - English prefers a whole word and Chinese closing/opening punctuation stays attached
   ---
-  duration_ms: 7.411068
+  duration_ms: 6.439645
   type: 'test'
   ...
 # Subtest: punctuation-only runs paginate with emergency breaks instead of failing the body
 ok 7 - punctuation-only runs paginate with emergency breaks instead of failing the body
   ---
-  duration_ms: 50.251428
+  duration_ms: 47.651517
   type: 'test'
   ...
 # Subtest: surrogates, combining marks, flags, skin tones, keycaps and ZWJ emoji stay whole
 ok 8 - surrogates, combining marks, flags, skin tones, keycaps and ZWJ emoji stay whole
   ---
-  duration_ms: 58.69503
+  duration_ms: 65.356142
   type: 'test'
   ...
 # Subtest: anchors clamp safely, layouts change by raw UTF16 offset, EOF never loses final content
 ok 9 - anchors clamp safely, layouts change by raw UTF16 offset, EOF never loses final content
   ---
-  duration_ms: 18.361202
+  duration_ms: 16.057558
   type: 'test'
   ...
 # Subtest: title is independent short first paragraph, once only, fits enlarged line and not editor
 ok 10 - title is independent short first paragraph, once only, fits enlarged line and not editor
   ---
-  duration_ms: 6.381956
+  duration_ms: 12.533158
   type: 'test'
   ...
 # Subtest: metrics preserve calibrated crab ASCII ratios and choose nearest UTF16 cluster
 ok 11 - metrics preserve calibrated crab ASCII ratios and choose nearest UTF16 cluster
   ---
-  duration_ms: 0.776845
+  duration_ms: 0.848711
   type: 'test'
   ...
 # Subtest: invalid/unfittable geometry throws instead of clipping or inventing device dimensions
 ok 12 - invalid/unfittable geometry throws instead of clipping or inventing device dimensions
   ---
-  duration_ms: 3.565467
+  duration_ms: 3.066801
   type: 'test'
   ...
 # Subtest: reader runtime has no browser/node, async, document-wide token/page array or modern builtins
 ok 13 - reader runtime has no browser/node, async, document-wide token/page array or modern builtins
   ---
-  duration_ms: 0.788578
+  duration_ms: 0.800801
   type: 'test'
   ...
 # Subtest: line breaks separate grapheme clusters: leading marks and dangling ZWJ never vanish
 ok 14 - line breaks separate grapheme clusters: leading marks and dangling ZWJ never vanish
   ---
-  duration_ms: 9.348535
+  duration_ms: 8.965734
   type: 'test'
   ...
 # Subtest: extreme bodies: long unbroken words, newline-only, CRLF-only and spaces paginate to EOF
 ok 15 - extreme bodies: long unbroken words, newline-only, CRLF-only and spaces paginate to EOF
   ---
-  duration_ms: 1198.970819
+  duration_ms: 1175.465038
   type: 'test'
   ...
-1..15
-# tests 15
+# Subtest: short title heading applies to LF, CRLF and lone CR line breaks
+ok 16 - short title heading applies to LF, CRLF and lone CR line breaks
+  ---
+  duration_ms: 8.747201
+  type: 'test'
+  ...
+1..16
+# tests 16
 # suites 0
-# pass 15
+# pass 16
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2649.350826
+# duration_ms 2710.983099
 
 ===== session.test.mjs (exit 0) =====
 TAP version 13
 # Subtest: clipboard rejects empty, non-string, invalid UTF8 and over-budget values
 ok 1 - clipboard rejects empty, non-string, invalid UTF8 and over-budget values
   ---
-  duration_ms: 21.568314
+  duration_ms: 20.994847
   type: 'test'
   ...
 # Subtest: clipboard dedupes, keeps at most eight entries and bounded total bytes
 ok 2 - clipboard dedupes, keeps at most eight entries and bounded total bytes
   ---
-  duration_ms: 27.889648
+  duration_ms: 28.033382
   type: 'test'
   ...
 # Subtest: clipboard titles never split surrogate pairs or combining clusters
 ok 3 - clipboard titles never split surrogate pairs or combining clusters
   ---
-  duration_ms: 5.416401
+  duration_ms: 4.3032
   type: 'test'
   ...
 # Subtest: clipboard titles keep combining, keycap, flag, skin-tone and ZWJ clusters whole
 ok 4 - clipboard titles keep combining, keycap, flag, skin-tone and ZWJ clusters whole
   ---
-  duration_ms: 7.343601
+  duration_ms: 7.989423
   type: 'test'
   ...
 # Subtest: bind only adopts known session API functions
 ok 5 - bind only adopts known session API functions
   ---
-  duration_ms: 17.491958
+  duration_ms: 11.97289
   type: 'test'
   ...
 1..5
@@ -1203,86 +1216,86 @@ ok 5 - bind only adopts known session API functions
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 431.337921
+# duration_ms 455.829792
 
 ===== shell-app.test.mjs (exit 0) =====
 TAP version 13
 # Subtest: shell.init succeeds with valid device and clears timeout
 ok 1 - shell.init succeeds with valid device and clears timeout
   ---
-  duration_ms: 9.326535
+  duration_ms: 9.294757
   type: 'test'
   ...
 # Subtest: shell.init rejects missing/zero/negative/NaN device dimensions without fabricating width
 ok 2 - shell.init rejects missing/zero/negative/NaN device dimensions without fabricating width
   ---
-  duration_ms: 19.229469
+  duration_ms: 19.473914
   type: 'test'
   ...
 # Subtest: shell.init failure and synchronous device exception remain honest and retryable
 ok 3 - shell.init failure and synchronous device exception remain honest and retryable
   ---
-  duration_ms: 6.486089
+  duration_ms: 6.427423
   type: 'test'
   ...
 # Subtest: shell.init timeout clears stale geometry and sets retry hint; late success ignored
 ok 4 - shell.init timeout clears stale geometry and sets retry hint; late success ignored
   ---
-  duration_ms: 6.293467
+  duration_ms: 6.667467
   type: 'test'
   ...
 # Subtest: shell.init page callback throw leaves honest retryable failure instead of half-ready state
 ok 5 - shell.init page callback throw leaves honest retryable failure instead of half-ready state
   ---
-  duration_ms: 3.505334
+  duration_ms: 3.637333
   type: 'test'
   ...
 # Subtest: duplicate success/fail callbacks in one init settle only once
 ok 6 - duplicate success/fail callbacks in one init settle only once
   ---
-  duration_ms: 3.107378
+  duration_ms: 3.115689
   type: 'test'
   ...
 # Subtest: shell.nav throttles repeated navigation and forwards params via app
 ok 7 - shell.nav throttles repeated navigation and forwards params via app
   ---
-  duration_ms: 5.65449
+  duration_ms: 6.096934
   type: 'test'
   ...
 # Subtest: shell.nav throttles per page so a fresh page can navigate after a transition
 ok 8 - shell.nav throttles per page so a fresh page can navigate after a transition
   ---
-  duration_ms: 3.133778
+  duration_ms: 3.135245
   type: 'test'
   ...
 # Subtest: shell.ensure binds sandboxed store/session and surfaces unavailability
 ok 9 - shell.ensure binds sandboxed store/session and surfaces unavailability
   ---
-  duration_ms: 5.116712
+  duration_ms: 4.604356
   type: 'test'
   ...
 # Subtest: shell.cancel invalidates pending device callbacks while clear only releases focus
 ok 10 - shell.cancel invalidates pending device callbacks while clear only releases focus
   ---
-  duration_ms: 6.766223
+  duration_ms: 6.899689
   type: 'test'
   ...
 # Subtest: app readiness: concurrent callers share one init, retry after failure, and stale callbacks are ignored
 ok 11 - app readiness: concurrent callers share one init, retry after failure, and stale callbacks are ignored
   ---
-  duration_ms: 8.928579
+  duration_ms: 8.243156
   type: 'test'
   ...
 # Subtest: app waiter exception cannot block other waiters; destroy isolates late callbacks
 ok 12 - app waiter exception cannot block other waiters; destroy isolates late callbacks
   ---
-  duration_ms: 5.90529
+  duration_ms: 6.094489
   type: 'test'
   ...
 # Subtest: store-page rejects binding of non-objects and reports missing methods through the callback
 ok 13 - store-page rejects binding of non-objects and reports missing methods through the callback
   ---
-  duration_ms: 5.688223
+  duration_ms: 5.279511
   type: 'test'
   ...
 1..13
@@ -1293,40 +1306,40 @@ ok 13 - store-page rejects binding of non-objects and reports missing methods th
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 461.909125
+# duration_ms 466.117971
 
 ===== store-performance.test.mjs (exit 0) =====
 TAP version 13
-# (node:7380) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+# (node:4720) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: 140 sorted records page in one bounded scan per sequential request
 ok 1 - 140 sorted records page in one bounded scan per sequential request
   ---
-  duration_ms: 10208.702363
+  duration_ms: 8430.532093
   type: 'test'
   ...
 # Subtest: GC bounds saved revisions and preserves both rollback generations
 ok 2 - GC bounds saved revisions and preserves both rollback generations
   ---
-  duration_ms: 1268.674161
+  duration_ms: 1322.649945
   type: 'test'
   ...
 # Subtest: GC bounds large drafts, retains rollback on clear, collects after second clear
 ok 3 - GC bounds large drafts, retains rollback on clear, collects after second clear
   ---
-  duration_ms: 1665.296078
+  duration_ms: 1696.505282
   type: 'test'
   ...
 # Subtest: GC recovers interrupted intent without deleting current or previous blobs
 ok 4 - GC recovers interrupted intent without deleting current or previous blobs
   ---
-  duration_ms: 270.681679
+  duration_ms: 276.434435
   type: 'test'
   ...
 # Subtest: GC retries failed cleanup and failed body/commit candidates stay bounded
 ok 5 - GC retries failed cleanup and failed body/commit candidates stay bounded
   ---
-  duration_ms: 627.155057
+  duration_ms: 618.990123
   type: 'test'
   ...
 1..5
@@ -1337,142 +1350,142 @@ ok 5 - GC retries failed cleanup and failed body/commit candidates stay bounded
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 14409.726097
+# duration_ms 12678.441255
 
 ===== store.test.mjs (exit 0) =====
 TAP version 13
-# (node:7696) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+# (node:5656) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: public callback contract exists before implementation
 ok 1 - public callback contract exists before implementation
   ---
-  duration_ms: 59.670852
+  duration_ms: 52.957918
   type: 'test'
   ...
 # Subtest: UTF8 byte budget, emoji boundaries, lone surrogate detection
 ok 2 - UTF8 byte budget, emoji boundaries, lone surrogate detection
   ---
-  duration_ms: 25.082937
+  duration_ms: 25.189026
   type: 'test'
   ...
 # Subtest: same ID update preserves date, full emoji text, accurate filters and flags
 ok 3 - same ID update preserves date, full emoji text, accurate filters and flags
   ---
-  duration_ms: 370.952314
+  duration_ms: 399.198362
   type: 'test'
   ...
 # Subtest: new overbudget/empty/malformed values reject, never truncate
 ok 4 - new overbudget/empty/malformed values reject, never truncate
   ---
-  duration_ms: 75.341209
+  duration_ms: 96.850857
   type: 'test'
   ...
 # Subtest: draft isolated from saved body, reloads all editor fields, clear is a tombstone
 ok 5 - draft isolated from saved body, reloads all editor fields, clear is a tombstone
   ---
-  duration_ms: 322.72293
+  duration_ms: 333.100575
   type: 'test'
   ...
 # Subtest: settings persist with reading ID/revision/anchor, failed update preserves old
 ok 6 - settings persist with reading ID/revision/anchor, failed update preserves old
   ---
-  duration_ms: 111.485258
+  duration_ms: 110.716725
   type: 'test'
   ...
 # Subtest: body write, index commit, verification failures keep previous body and retry
 ok 7 - body write, index commit, verification failures keep previous body and retry
   ---
-  duration_ms: 416.111475
+  duration_ms: 442.729523
   type: 'test'
   ...
 # Subtest: double native callbacks and overlapping saves do not create duplicate revisions
 ok 8 - double native callbacks and overlapping saves do not create duplicate revisions
   ---
-  duration_ms: 172.376866
+  duration_ms: 168.729266
   type: 'test'
   ...
 # Subtest: read stall times out exactly once, retry works, late callback ignored
 ok 9 - read stall times out exactly once, retry works, late callback ignored
   ---
-  duration_ms: 171.141933
+  duration_ms: 162.755043
   type: 'test'
   ...
 # Subtest: commit write stall fences retries until late rollback; old body preserved
 ok 10 - commit write stall fences retries until late rollback; old body preserved
   ---
-  duration_ms: 270.607368
+  duration_ms: 258.002833
   type: 'test'
   ...
 # Subtest: corrupt newest index falls back; two corrupt generations never silently reset
 ok 11 - corrupt newest index falls back; two corrupt generations never silently reset
   ---
-  duration_ms: 280.591458
+  duration_ms: 324.703419
   type: 'test'
   ...
 # Subtest: bounded small-index pagination, 140 records, pinned-first, cold reload
 ok 12 - bounded small-index pagination, 140 records, pinned-first, cold reload
   ---
-  duration_ms: 7184.450956
+  duration_ms: 7113.934103
   type: 'test'
   ...
 # Subtest: legacy >3072-byte record loads/flags unchanged; edits may shrink but never silently truncate
 ok 13 - legacy >3072-byte record loads/flags unchanged; edits may shrink but never silently truncate
   ---
-  duration_ms: 433.786278
+  duration_ms: 371.844536
   type: 'test'
   ...
 # Subtest: dispose completes pending callbacks and suppresses stale work
 ok 14 - dispose completes pending callbacks and suppresses stale work
   ---
-  duration_ms: 203.901893
+  duration_ms: 195.486158
   type: 'test'
   ...
 # Subtest: queue accepts page autosave/read/save, snapshots inputs, prioritizes save
 ok 15 - queue accepts page autosave/read/save, snapshots inputs, prioritizes save
   ---
-  duration_ms: 203.762559
+  duration_ms: 207.878515
   type: 'test'
   ...
 # Subtest: queue bounds eight including active, reserves priority save, overflow explicit
 ok 16 - queue bounds eight including active, reserves priority save, overflow explicit
   ---
-  duration_ms: 310.893773
+  duration_ms: 295.934259
   type: 'test'
   ...
 # Subtest: ordinary queue failure releases next tasks without swallowing callbacks
 ok 17 - ordinary queue failure releases next tasks without swallowing callbacks
   ---
-  duration_ms: 259.165411
+  duration_ms: 295.821327
   type: 'test'
   ...
 # Subtest: write fence fails already queued tasks and blocks init until actual late cleanup
 ok 18 - write fence fails already queued tasks and blocks init until actual late cleanup
   ---
-  duration_ms: 203.301048
+  duration_ms: 203.809981
   type: 'test'
   ...
 # Subtest: dispose cancels active and every queued callback exactly once without native writes
 ok 19 - dispose cancels active and every queued callback exactly once without native writes
   ---
-  duration_ms: 69.376764
+  duration_ms: 59.785741
   type: 'test'
   ...
 # Subtest: large draft stores body chunks and small metadata, parent fields/extras survive reload
 ok 20 - large draft stores body chunks and small metadata, parent fields/extras survive reload
   ---
-  duration_ms: 317.509907
+  duration_ms: 303.509105
   type: 'test'
   ...
 # Subtest: draft validation and chunk/meta faults preserve previous draft and retry
 ok 21 - draft validation and chunk/meta faults preserve previous draft and retry
   ---
-  duration_ms: 357.30009
+  duration_ms: 333.940976
   type: 'test'
   ...
 # Subtest: unicode combining ZWJ variation roundtrip remains valid across 2800-byte seams
 ok 22 - unicode combining ZWJ variation roundtrip remains valid across 2800-byte seams
   ---
-  duration_ms: 262.044966
+  duration_ms: 274.622613
   type: 'test'
   ...
 1..22
@@ -1483,5 +1496,5 @@ ok 22 - unicode combining ZWJ variation roundtrip remains valid across 2800-byte
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 12437.124691
+# duration_ms 12404.706464
 
