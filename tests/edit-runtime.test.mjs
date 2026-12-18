@@ -206,6 +206,13 @@ test('editor draft write failure is honest and later draft/save callbacks stay r
   assert.match(p.message, /草稿没存上/);
   assert.equal(calls.filter(c => c[0] === 'nav').length, 0);
   state.draftFail = false;
+  p.text = 'updated again';
+  p.queueDraft();
+  assert.equal(timers.size, 1);
+  [...timers.values()][0].fn();
+  assert.equal(drafts.length, 4);
+  assert.equal(drafts[3].body, 'updated again');
+  assert.equal(p.message, '', 'successful auto draft clears the stale leave failure');
   p.leaveDraft();
   assert.equal(calls.at(-1)[0], 'nav');
   assert.equal(calls.at(-1)[1], 'index');

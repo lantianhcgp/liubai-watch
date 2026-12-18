@@ -795,3 +795,37 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选在类型切换/销毁/重新查询时的隔离与候选消费边界（已有部分覆盖，可补 `choose` 后剩余拼音查询失败/成功切换）、`menu` 退出菜单各类动作与 edit 会话缺失/损坏时的行为、以及阅读三档字号切换后进度与 `reader.locate` 的更细边界。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 25 轮（2026-12-19）
+
+### 本轮目标
+修复编辑页在保存成功后的 `draftClear` 或丢弃操作的 `draftClear` 写盘挂起期间，继续输入或重复点击导致丢字、重复导航/重复清理的竞态；并清理空正文保存与留草稿失败后残留的陈旧提示。
+
+### 本轮完成项
+- `pages/edit/edit.js`：
+  - `changed`：在 `内容不能为空` 提示下，只有新正文出现非空白字符或存在拼音时才清除该提示，空正文重复触发不会误清。
+  - `queueDraft`：自动草稿成功时同时清理 `草稿未存：` 与 `草稿没存上：` 两种旧失败提示。
+  - `save`：保存成功且正文未变时，在进入 `store.draftClear` 前重新置 `saving=true` 作为写盘围栏；回调中检查代际/存活，若挂起期间用户又输入了正文或拼音，则恢复 `saving=false`、保留编辑内容、更新 `base` 为已保存版本、刷新会话并重新排队草稿，不导航；未变化才导航到阅读页。
+  - `discard`：增加 `saving=true` 围栏，挂起期间重复丢弃/保存被拒绝；回调中若正文在挂起期间发生变化则保留编辑内容并重新排队草稿、不导航；仅以正文变化判断（待提交拼音仍可被显式丢弃，保持既有语义）；失败时恢复 `saving=false` 并显示真实错误，可重试。
+- 测试：
+  - `tests/editor-page.test.mjs` 新增 5 个用例（共 14 项）：保存成功后 `draftClear` 挂起期间围栏与输入保留、未变化时清理完成后才导航一次、丢弃重复点击围栏与输入保留、丢弃失败恢复可重试、空正文提示仅在真实内容到达后清除。
+  - `tests/edit-runtime.test.mjs`：留草稿失败后自动草稿成功会清掉 `草稿没存上` 陈旧提示。
+  - `tests/pages-integration.test.mjs` 新增 2 个真实 store 用例：保存成功后 `draftClear` 写盘停滞期间继续输入——不导航、不丢字、会话更新、已保存正文保留，再次保存复用同一 ID 并写入最新正文；丢弃 `draftClear` 写盘停滞期间继续输入——不导航不丢字，重试丢弃只导航一次。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=195 pass=194 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `editor-page.test.mjs` 自定义用例 14/14；`edit-runtime.test.mjs` 5/5；`pages-integration.test.mjs` 31/31。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 438, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- `bash scripts/build.sh`：本机缺 `ohpm` 退出 127（按 `docs/TOOLCHAIN-CI.md`，本机无 HarmonyOS 工具链属正常，构建由 GitHub Actions CI 验证）。
+- `python3 scripts/verify-app.py`：需传入真实未签名编译器归档路径，本机无该 CI artifact，未执行校验（待 CI 产物）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `pages/edit/edit.js` 与测试文件，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选在类型切换/销毁/重新查询时的隔离与候选消费边界、`menu` 退出菜单各类动作与 edit 会话缺失/损坏时的行为、阅读三档字号切换后锚点/进度与 `reader.locate` 真实页面级整合。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

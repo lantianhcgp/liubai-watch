@@ -1573,3 +1573,80 @@ test('edits typed during a stalled leave-draft stay in the editor until draft is
     assert.equal(rt.navs.length, before + 1);
   } finally { await shutdown(rt); }
 });
+
+test('edits typed during a stalled post-save draft clear stay in the editor', async () => {
+  const rt = await boot();
+  try {
+    const seeded = await call(rt.store, 'save', {id: 'postsave1', body: '已存正文', created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'postsave1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === '已存正文');
+    edit.kb.setCursor(edit.text.length);
+    edit.kb.insert('！');
+    await until(() => edit.text === '已存正文！');
+    rt.host.inject('writeText', /\/lb1\/d[01]\.json$/, 'stall');
+    const before = rt.navs.length;
+    edit.save();
+    await rt.host.waitForStall();
+    assert.equal(rt.host.pending.length, 1);
+    assert.match(rt.host.calls.filter(c => c.method === 'writeText').at(-1).uri, /\/lb1\/d[01]\.json$/);
+    assert.equal(edit.saving, true);
+    assert.equal(rt.navs.length, before);
+    edit.kb.insert('？');
+    await until(() => edit.text === '已存正文！？');
+    edit.save();
+    assert.equal(rt.navs.length, before);
+    edit.discard();
+    assert.equal(rt.host.pending.length, 1);
+    await rt.host.release();
+    await settle(rt.host);
+    await until(() => !edit.saving);
+    assert.equal(rt.navs.length, before);
+    assert.equal(edit.text, '已存正文！？');
+    assert.equal(edit.id, 'postsave1');
+    assert.equal(rt.app.getSession().get().id, 'postsave1');
+    assert.equal(rt.app.getSession().get().text, '已存正文！？');
+    const snapshot = await call(rt.store, 'load', 'postsave1');
+    assert.equal(snapshot.body, '已存正文！');
+    assert.equal(snapshot.revision, seeded.revision + 1);
+    edit.save();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    assert.equal(nav.params.id, 'postsave1');
+    await settle(rt.host);
+    const final = await call(rt.store, 'load', 'postsave1');
+    assert.equal(final.body, '已存正文！？');
+    assert.equal(final.revision, seeded.revision + 2);
+  } finally { await shutdown(rt); }
+});
+
+test('edits typed during a stalled discard clear stay in the editor until discard retries', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('待丢弃');
+    await until(() => edit.text === '待丢弃');
+    rt.host.inject('writeText', /\/lb1\/d[01]\.json$/, 'stall');
+    const before = rt.navs.length;
+    edit.discard();
+    assert.equal(edit.saving, true);
+    await rt.host.waitForStall();
+    assert.equal(rt.host.pending.length, 1);
+    edit.kb.insert('续写');
+    await until(() => edit.text === '待丢弃续写');
+    edit.discard();
+    assert.equal(rt.host.pending.length, 1);
+    await rt.host.release();
+    await settle(rt.host);
+    await until(() => !edit.saving);
+    assert.equal(rt.navs.length, before);
+    assert.equal(edit.text, '待丢弃续写');
+    edit.discard();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/index/index');
+    await settle(rt.host);
+    assert.equal(rt.navs.length, before + 1);
+  } finally { await shutdown(rt); }
+});
