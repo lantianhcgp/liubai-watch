@@ -98,8 +98,12 @@ test('clipboard is application-local, bounded/deduped; paste at Unicode cursor',
 test('snapshot is detached and cursor motion does not drop composition',async()=>{
   const {keyboard}=await load();const c=keyboard.create({text:'AB',pinyin:'ni'});await until(()=>c.snapshot().candidates.length>0);const s=c.snapshot(),word=s.candidates[0].text;s.candidates[0].text='bad';s.candidates.push({text:'bad',matchLength:99});assert.equal(c.snapshot().candidates[0].text,word);c.home();assert.equal(c.snapshot().pinyin,'ni');c.end();assert.equal(c.snapshot().cursor,2);assert.equal(c.choose(99),false);c.dispose();
 });
-test('assets and flash are exact MIT reference copies; ASCII watch sources only',async()=>{
-  const ref=fileURLToPath(new URL('../../crabKeyboard/entry/src/main/',import.meta.url));const actual=fileURLToPath(new URL('../entry/src/main/',import.meta.url));for(const dir of ['resources/rawfile/pinyinDictV5_flash1001','js/default/common/keyboard/common']){const target=dir.replace('js/default/','js/MainAbility/');const names=await fs.readdir(path.join(ref,dir));for(const name of names){if(!/\.dat$|\.png$/.test(name))continue;assert.deepEqual(await fs.readFile(path.join(actual,target,name)),await fs.readFile(path.join(ref,dir,name)));}}
+const refRoot = fileURLToPath(new URL('../../crabKeyboard/entry/src/main/', import.meta.url));
+const refAvailable = await fs.access(refRoot).then(() => true, () => false);
+test('flash and keyboard assets match MIT reference copies', { skip: refAvailable ? false : 'external crabKeyboard reference checkout not present' }, async () => {
+  const actual=fileURLToPath(new URL('../entry/src/main/',import.meta.url));for(const dir of ['resources/rawfile/pinyinDictV5_flash1001','js/default/common/keyboard/common']){const target=dir.replace('js/default/','js/MainAbility/');const names=await fs.readdir(path.join(refRoot,dir));for(const name of names){if(!/\.dat$|\.png$/.test(name))continue;assert.deepEqual(await fs.readFile(path.join(actual,target,name)),await fs.readFile(path.join(refRoot,dir,name)));}}
+});
+test('watch keyboard sources stay ASCII and pre-ES6; MIT license retained',async()=>{
   for(const name of ['keyboard.js','lookupDictV5.js']){const s=await fs.readFile(new URL(name,base),'utf8');assert.ok(/^[\x00-\x7f]*$/.test(s));assert.ok(!/\basync\s|\bawait\s|\?\.|\?\?|\bPromise\b|\bMap\b|\bBuffer\b|\.\.\./.test(s));}
   assert.match(await fs.readFile(new URL('keyboard/LICENSE',base),'utf8'),/MIT License/);
 });

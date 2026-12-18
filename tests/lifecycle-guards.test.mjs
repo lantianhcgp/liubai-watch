@@ -223,7 +223,7 @@ test('read never persists position before load completes or accepts invalid font
   assert.equal(puts.length, 0);
   p.onHide();
   assert.equal(puts.length, 1);
-  assert.deepEqual(puts[0][1], { revision: 2, font: 'normal', anchor: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(puts[0][1])), { revision: 2, font: 'normal', anchor: 0 });
 });
 
 test('edit discard is blocked during save and stale draft clears are ignored', () => {

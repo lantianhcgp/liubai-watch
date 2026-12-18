@@ -1,0 +1,135 @@
+{
+  "generatedAt": "2026-12-18T14:55:24.029Z",
+  "node": "v22.23.4",
+  "totals": {
+    "files": 12,
+    "tests": 104,
+    "pass": 103,
+    "fail": 0,
+    "skipped": 1
+  },
+  "files": [
+    {
+      "file": "editor-init.test.mjs",
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "editor-page.test.mjs",
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "editor-touch.test.mjs",
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "editor-visual-order.test.mjs",
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "keyboard.test.mjs",
+      "exitCode": 0,
+      "tests": 19,
+      "pass": 18,
+      "fail": 0,
+      "skipped": 1,
+      "failed": [],
+      "skippedTests": [
+        "flash and keyboard assets match MIT reference copies"
+      ]
+    },
+    {
+      "file": "layout.test.mjs",
+      "exitCode": 0,
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "lifecycle-guards.test.mjs",
+      "exitCode": 0,
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "list-menu.test.mjs",
+      "exitCode": 0,
+      "tests": 30,
+      "pass": 30,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "pages.test.mjs",
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "reader.test.mjs",
+      "exitCode": 0,
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "store-performance.test.mjs",
+      "exitCode": 0,
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "store.test.mjs",
+      "exitCode": 0,
+      "tests": 22,
+      "pass": 22,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    }
+  ]
+}

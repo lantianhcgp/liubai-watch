@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
-const root=path.resolve(new URL('../entry/src/main/js/MainAbility/',import.meta.url).pathname);
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../entry/src/main/js/MainAbility/',import.meta.url));
 const layout=loadFile(root+'/common/layout.js',{});
 function loadFile(file,imports){let result;const code=fs.readFileSync(file,'utf8').replace(/^import (\w+) from ['"]([^'"]+)['"];?$/gm,(_,n,p)=>'var '+n+'=imports['+JSON.stringify(p)+'];').replace('export default','result=');const c={imports,result,console,setTimeout,clearTimeout,Date,Math,JSON};vm.runInNewContext(code,c);return c.result;}
 function fixture(name='index',params={},options={}){

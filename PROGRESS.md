@@ -140,3 +140,36 @@
 ### 下一阶段
 - 权限放开后第一件事：运行 `python3 scripts/verify-source.py` 与全部 `tests/*.test.mjs`，按真实输出修复所有失败并生成 `test-logs/results.json`，然后提交第 1~4 轮改动。
 - 继续静态审查：`pages/edit/edit.js` 键盘/草稿失败态与重试路径（对照 acceptance 保存失败与磁盘满条目），`common/keyboard.js` 边界与计时器停止，`common/reader.js` 锚点与三档字号；按小阶段补断言。
+
+## 第 5 轮（2026-12-18）
+
+### 本轮目标
+执行权限已开放：首次真实运行 verify-source 与全部 node 回归，修复第 1~4 轮未运行而暴露的测试/实现不一致，产出真实 `test-logs/results.json` 与 `.log`，并提交历轮累积改动。
+
+### 本轮完成项
+- 首次真实运行 `python3 scripts/verify-source.py`：通过（`PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`）。
+- 首次真实运行全部 `tests/*.test.mjs`，定位 4 个失败文件并修复：
+  - `pages/edit/edit.js`：`onInit` 首次初始化无旧 `kb` 时也显式 `this.kb=null`，与重试后语义一致（lifecycle-guards 断言要求）。
+  - `tests/editor-touch.test.mjs`：import 剥离正则兼容 CRLF（`;\r?\n`），修复 Windows 下 vm 执行报 `import` 语法错误。
+  - `tests/list-menu.test.mjs`：用 `fileURLToPath` 替换 `URL.pathname`，修复 Windows 下路径变成 `C:\C:\...` 的 ENOENT。
+  - `tests/lifecycle-guards.test.mjs`：跨 vm realm 对象用 JSON 归一化后比较，避免 `deepStrictEqual` 原型域差异误报。
+  - `tests/keyboard.test.mjs`：将依赖外部 `crabKeyboard` 参考检出（本机不存在）的资产逐字节比对拆为独立用例并带原因显式 skip；ASCII/pre-ES6 源码与 MIT LICENSE 校验保留并始终运行。
+- 新增 `scripts/run-tests.mjs`：逐文件运行 node 测试并生成 `test-logs/results.log` 与 `test-logs/results.json`。
+
+### 验证结果（真实记录）
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `node scripts/run-tests.mjs`：exit 0；12 个测试文件，`TOTAL tests=104 pass=103 fail=0 skipped=1`：
+  - editor-init 1/1、editor-page 1/1、editor-touch 1/1、editor-visual-order 1/1、keyboard 18/19（skip 1：外部 crabKeyboard 参考目录缺失）、layout 6/6、lifecycle-guards 5/5、list-menu 30/30、pages 1/1、reader 12/12、store-performance 5/5、store 22/22。
+  - 真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 238, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过。
+- 工具链：`command -v ohpm hvigorw hdc` 仍为空，`scripts/build.sh` 无法在本机执行真实 SDK 构建。
+
+### 阻塞项
+- **工具链阻塞（延续）**：`ohpm` / `hvigorw` / `hdc` 不在本机 PATH，无 SDK/模拟器二进制，无法执行 `scripts/build.sh`、`verify-app.py` 实物校验与 hmlwsim 视觉/交互采集。
+- **外部参考缺失（新增，仅影响 1 个测试用例）**：本机无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip；源码 ASCII/ES6 与 LICENSE 校验仍通过。
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b。
+
+### 下一阶段
+- 对照 acceptance.md 继续梳理未覆盖项并补自动化断言：优先 `common/keyboard.js` 计时器/候选异步回调停止与连续操作、`common/reader.js` 三档字号/锚点/全文可达、`common/store.js` 中断恢复与 3072 原子预算细节。
+- 尝试定位 CI 构建路径或记录真实构建缺失证据；更新验收门禁勾选状态。
