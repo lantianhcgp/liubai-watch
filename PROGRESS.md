@@ -829,3 +829,42 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选在类型切换/销毁/重新查询时的隔离与候选消费边界、`menu` 退出菜单各类动作与 edit 会话缺失/损坏时的行为、阅读三档字号切换后锚点/进度与 `reader.locate` 真实页面级整合。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 26 轮（2026-12-19）
+
+### 本轮目标
+加固编辑会话/草稿与菜单会话/草稿的边界校验：损坏或旧格式的缓存会话/草稿不得让编辑页在未校验情况下启动或覆盖已保存正文，菜单不得把缺少字符串正文的会话当作可用编辑会话；剪切板标题截断不得拆开组合簇/ZWJ/旗帜等字素簇。
+
+### 本轮完成项
+- `pages/edit/edit.js`：
+  - 新增 `isObj`/`num`/`sessionOk`/`draftOk` 校验辅助。
+  - `onInit`：缓存会话仅在 `id` 匹配且 `text` 为字符串时复用；不匹配或损坏时，已有记录回退 `store.load` 读取真实正文，新记录回退空内容启动，不再采用损坏缓存覆盖数据。
+  - `draftGet` 回调拒绝损坏草稿（缺正文、`body`/`text` 非字符串或互相冲突）并如实提示 `草稿损坏，点按重试`，不创建键盘。
+  - `boot` 对 `text/body/cursor/type/pinyin/open/id/created/original/viewAnchor` 做类型与范围清洗：非法 `cursor` 归零、非法 `type` 归零（不再指向不存在的键位图）、非字符串 `pinyin` 置空、非法 `open/created/viewAnchor` 回落安全默认值。
+- `pages/menu/menu.js`：
+  - 新增 `isObj`/`sessionOk`/`draftOk`；`activate('paste')` 与 `choose` 的 tool/exit/clipboard 分支统一拒绝缺少字符串 `text` 的会话并提示 `编辑状态不可用`。
+  - app 模式草稿行与 `choose('draft')` 统一按 `draftOk` 判定，损坏草稿不显示草稿入口、不导航。
+- `common/session.js`：
+  - 剪切板标题截断改为字素簇感知（与 `keyboard.js` 的 `endCluster` 语义一致：代理对、组合记号、变体选择符、肤色修饰、keycap U+20E3、ZWJ 序列、区域指示符旗帜、CRLF），累计完整簇至不超过 20 个 UTF-16 码元，首簇超限时回落 `utf8.bound`。
+- 测试：
+  - `tests/edit-runtime.test.mjs` 新增 3 个用例（共 8 项）：损坏草稿如实拒绝且不创建键盘；旧格式草稿/缓存会话字段清洗；损坏/错 id 缓存会话对已有记录回退 `store.load`、对新记录回退空内容。
+  - `tests/list-menu.test.mjs` 新增 2 个用例（共 48 项）：tool/exit/clipboard/paste 拒绝无字符串正文的缓存会话；app 模式忽略损坏草稿且拒绝打开。
+  - `tests/session.test.mjs` 扩展标题用例并新增字素簇标题用例（共 5 项）：组合记号、keycap、旗帜、肤色、ZWJ 标题保持整簇且不超 20 码元，字节数仍为完整内容。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=201 pass=200 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `edit-runtime.test.mjs` 8/8、`list-menu.test.mjs` 48/48、`session.test.mjs` 5/5、`pages-integration.test.mjs` 31/31、`keyboard.test.mjs` 24 项（23 pass / 1 skip）。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 445, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- `bash scripts/build.sh`：本机缺 `ohpm` 退出 127（按 `docs/TOOLCHAIN-CI.md`，本机无 HarmonyOS 工具链属正常，构建由 GitHub Actions CI 验证）。
+- `python3 scripts/verify-app.py`：需传入真实未签名编译器归档路径，本机无该 CI artifact，未执行校验（待 CI 产物）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/session.js`、`pages/edit/edit.js`、`pages/menu/menu.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选在类型切换/销毁/重新查询时的隔离与候选消费边界、`menu` 退出菜单各类动作与 edit 会话缺失/损坏后的恢复路径、阅读三档字号切换后锚点/进度与 `reader.locate` 真实页面级整合。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

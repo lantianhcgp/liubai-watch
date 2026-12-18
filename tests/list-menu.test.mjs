@@ -393,3 +393,37 @@ test('busy page refuses paging, filter and month switches across list kinds',()=
  assert.equal(hist.p.month,'2026-11');
  assert.equal(hist.calls.at(-1)[1].month,'2026-11');
 });
+test('menu rejects cached session without string text for tool, exit, clipboard and paste',()=>{
+ for(const mode of ['tool','exit']){
+  for(const s of [{id:'a',text:42},{id:'a'},[],{id:'a',text:null}]){
+   const f=fixture('menu',{mode,id:'a'},{session:s});
+   f.p.choose(mode==='tool'?'left':'save');
+   assert.match(f.p.message,/\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);
+   assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);
+   assert.equal(f.calls.filter(x=>['load','save','draftPut','draftClear'].includes(x[0])).length,0);
+  }
+ }
+ const t=fixture('menu',{mode:'tool',id:'a'},{session:{id:'a',text:7}});
+ t.p.activate('paste');
+ assert.match(t.p.message,/\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);
+ assert.equal(t.calls.filter(x=>x[0]==='nav').length,0);
+ const c=fixture('menu',{mode:'clipboard',id:'a'});
+ c.session.clipboardPut('entry');
+ c.session.set({id:'a',text:{bad:true}});
+ c.p.choose('paste:0');
+ assert.match(c.p.message,/\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);
+ assert.equal(c.calls.filter(x=>x[0]==='nav').length,0);
+});
+test('menu ignores corrupt draft metadata in app rows and refuses to open it',()=>{
+ for(const draft of [{id:'x',body:42},{id:'x'},{id:'x',text:9},[],null]){
+  const f=fixture('menu',{mode:'app'},{draft});
+  assert.deepEqual(Array.from(f.p.rows,x=>x.action),['trash']);
+  f.p.choose('draft');
+  assert.match(f.p.message,/\u6ca1\u6709\u8349\u7a3f/);
+  assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);
+ }
+ const ok=fixture('menu',{mode:'app'},{draft:{id:'d1',body:'saved draft'}});
+ assert.deepEqual(Array.from(ok.p.rows,x=>x.action),['trash','draft']);
+ ok.p.choose('draft');
+ assert.deepEqual(JSON.parse(JSON.stringify(ok.calls.at(-1))),['nav','edit',{id:'d1',draft:true}]);
+});

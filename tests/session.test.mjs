@@ -53,7 +53,30 @@ test('clipboard titles never split surrogate pairs or combining clusters', () =>
   assert.equal(item.title.length % 2, 0);
   assert.equal(utf8.valid(item.title), true);
   assert.equal(item.title.length <= 20, true);
+  assert.equal(item.title, '\ud83d\ude00'.repeat(10));
   assert.equal(item.bytes, utf8.bytes(text));
+});
+
+test('clipboard titles keep combining, keycap, flag, skin-tone and ZWJ clusters whole', () => {
+  const s = fresh();
+  const cases = [
+    ['e\u0301'.repeat(15), 'e\u0301'.repeat(10)],
+    ['1\ufe0f\u20e3'.repeat(15), '1\ufe0f\u20e3'.repeat(6)],
+    ['\ud83c\udde8\ud83c\uddf3'.repeat(8), '\ud83c\udde8\ud83c\uddf3'.repeat(5)],
+    ['\ud83d\udc4d\ud83c\udffd'.repeat(8), '\ud83d\udc4d\ud83c\udffd'.repeat(5)],
+    ['\ud83d\udc68\u200d\ud83d\udc69'.repeat(8), '\ud83d\udc68\u200d\ud83d\udc69'.repeat(4)]
+  ];
+  for (const [text, expected] of cases) {
+    assert.equal(s.clipboardPut(text), true);
+    const item = s.clipboardList()[0];
+    assert.equal(item.title, expected);
+    assert.ok(item.title.length <= 20);
+    assert.equal(utf8.valid(item.title), true);
+    assert.equal(item.bytes, utf8.bytes(text));
+  }
+  const short = 'e\u0301';
+  assert.equal(s.clipboardPut(short), true);
+  assert.equal(s.clipboardList()[0].title, short);
 });
 
 test('bind only adopts known session API functions', () => {

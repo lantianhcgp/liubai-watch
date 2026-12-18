@@ -182,6 +182,81 @@ test('editor rejects unfittable layout honestly and retry recovers real geometry
   assert.match(p.message, /^$/);
 });
 
+test('editor rejects corrupt draft metadata honestly without booting a keyboard', () => {
+  for (const bad of [{id: 'x'}, {id: 'x', body: 42}, {id: 'x', text: 7}, {id: 'x', body: 'a', text: 'b'}, {id: 'x', body: 'a', text: 3}]) {
+    const { page: p, keyboards, calls } = loadEdit({ params: { draft: true }, draft: bad });
+    p.onInit();
+    assert.equal(p.ready, false);
+    assert.equal(p.info, null);
+    assert.equal(p.g, null);
+    assert.equal(p.kb, null);
+    assert.equal(p.w, 0);
+    assert.equal(p.h, 0);
+    assert.equal(keyboards.length, 0);
+    assert.match(p.message, /草稿损坏/);
+    assert.equal(calls.filter(c => c[0] === 'nav').length, 0);
+  }
+});
+
+test('editor sanitizes legacy draft and session fields instead of trusting them', () => {
+  const legacyDraft = { id: 'd1', body: 'hello', cursor: -5, type: 'cn', pinyin: 7, open: 'no', viewAnchor: 'x', original: 12, created: 'bad' };
+  const a = loadEdit({ params: { draft: true }, draft: legacyDraft });
+  a.page.onInit();
+  assert.equal(a.page.ready, true);
+  assert.equal(a.page.id, 'd1');
+  assert.equal(a.page.text, 'hello');
+  assert.equal(a.page.cursor, 0);
+  assert.equal(a.page.type, 0);
+  assert.equal(a.page.pinyin, '');
+  assert.equal(a.page.open, true);
+  assert.equal(a.page.anchor, 0);
+  assert.equal(a.page.created, undefined);
+  assert.equal(a.keyboards.length, 1);
+
+  const b = loadEdit({ params: { id: 'rec1' } });
+  b.state.session = { id: 'rec1', text: 'cached body', cursor: -3, type: 9, pinyin: 5, open: 'bad', created: 'x', original: 9, viewAnchor: -1 };
+  b.page.onInit();
+  assert.equal(b.page.ready, true);
+  assert.equal(b.page.id, 'rec1');
+  assert.equal(b.page.text, 'cached body');
+  assert.equal(b.page.cursor, 0);
+  assert.equal(b.page.type, 0);
+  assert.equal(b.page.pinyin, '');
+  assert.equal(b.page.open, true);
+  assert.equal(b.page.anchor, 0);
+  assert.equal(b.page.created, undefined);
+  assert.equal(b.calls.filter(c => c[0] === 'load').length, 0);
+});
+
+test('editor ignores corrupt cached session and falls back to store or a fresh record', () => {
+  const a = loadEdit({ params: { id: 'rec1' } });
+  a.state.session = { id: 'rec1', text: 123 };
+  a.page.onInit();
+  assert.equal(a.page.ready, true);
+  assert.equal(a.page.id, 'rec1');
+  assert.equal(a.page.text, 'loaded body');
+  assert.equal(a.calls.filter(c => c[0] === 'load').length, 1);
+  assert.equal(a.calls.find(c => c[0] === 'load')[1], 'rec1');
+  assert.equal(a.keyboards.length, 1);
+
+  const b = loadEdit({ params: {} });
+  b.state.session = { id: '', text: 5 };
+  b.page.onInit();
+  assert.equal(b.page.ready, true);
+  assert.equal(b.page.id, '');
+  assert.equal(b.page.text, '');
+  assert.equal(b.page.cursor, 0);
+  assert.equal(b.calls.filter(c => c[0] === 'load').length, 0);
+  assert.equal(b.keyboards.length, 1);
+
+  const c = loadEdit({ params: { id: 'rec2' } });
+  c.state.session = { id: 'other', text: 'wrong record' };
+  c.page.onInit();
+  assert.equal(c.page.id, 'rec2');
+  assert.equal(c.page.text, 'loaded body');
+  assert.equal(c.calls.filter(c => c[0] === 'load').length, 1);
+});
+
 test('editor draft write failure is honest and later draft/save callbacks stay real', () => {
   const { page: p, timers, drafts, state, calls } = loadEdit();
   p.onInit();
