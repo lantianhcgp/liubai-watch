@@ -115,6 +115,30 @@ test('editor toggle re-measures from saved device info and retry clears stale ge
   assert.equal(p.g, null);
   assert.equal(p.lines.length, 0);
   assert.equal(p.ready, false);
+  assert.equal(p.counter, '');
+  assert.equal(p.viewCounter, '');
+  assert.equal(p.caretShow, false);
+  assert.equal(p.caretX, 0);
+  assert.equal(p.caretY, 0);
+  assert.equal(p.caretH, 22);
+  assert.equal(p.image, '');
+  assert.equal(p.typeImage, '');
+  assert.equal(p.sheetWidth, 0);
+  assert.equal(p.sheetOffset, 0);
+  assert.equal(p.hx, 0);
+  assert.equal(p.hy, 0);
+  assert.equal(p.hw, 0);
+  assert.equal(p.hit, 46);
+  assert.equal(p.keyX, 0);
+  assert.equal(p.keyW, 0);
+  assert.equal(p.keysY, 0);
+  assert.equal(p.footX, 0);
+  assert.equal(p.footW, 0);
+  assert.equal(p.footY, 0);
+  assert.equal(p.spaceW, 44);
+  assert.equal(p.cursor, 0);
+  assert.equal(p.type, 0);
+  assert.equal(p.open, true);
 });
 
 test('editor stops pending draft timer on hide and destroy and ignores late timer callbacks', () => {

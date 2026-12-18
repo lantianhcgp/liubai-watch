@@ -1304,3 +1304,163 @@ test('real store history aggregates leap day across metadata pages and rejects i
     assert.match(bad.message, /日期参数无效/);
   } finally { await shutdown(rt); }
 });
+
+test('save write stall times out honestly, fences retry until rollback, then real retry persists', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'stall1', body: '原始正文', created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'stall1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === '原始正文');
+    edit.kb.setCursor(edit.text.length);
+    edit.kb.insert('\n写入中');
+    await until(() => edit.text.endsWith('写入中'));
+    rt.host.inject('writeText', /\/b/, 'stall');
+    const before = rt.navs.length;
+    edit.save();
+    assert.equal(edit.saving, true);
+    await rt.host.waitForStall();
+    assert.equal(rt.host.pending.length, 1);
+    assert.equal(rt.navs.length, before);
+    assert.equal(edit.text, '原始正文\n写入中');
+    rt.host.clock.advance(10000);
+    await until(() => !edit.saving && /没存上/.test(edit.message));
+    assert.match(edit.message, /timeout|超时/i);
+    assert.equal(rt.navs.length, before);
+    edit.save();
+    await until(() => !edit.saving && /没存上/.test(edit.message));
+    assert.match(edit.message, /native write|rollback|uncertain/i);
+    assert.equal(rt.navs.length, before);
+    await rt.host.release();
+    await settle(rt.host);
+    const preserved = await call(rt.store, 'load', 'stall1');
+    assert.equal(preserved.body, '原始正文');
+    assert.equal(preserved.revision, 1);
+    edit.save();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    assert.equal(nav.params.id, 'stall1');
+    await settle(rt.host);
+    const after = await call(rt.store, 'load', 'stall1');
+    assert.equal(after.body, '原始正文\n写入中');
+    assert.equal(after.created, 1700000000000);
+    assert.equal(after.revision, 2);
+  } finally { await shutdown(rt); }
+});
+
+test('draft write stall blocks leave-draft honestly until late rollback, then retry persists', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('停滞草稿');
+    await until(() => edit.text === '停滞草稿');
+    rt.host.inject('writeText', /\/b/, 'stall');
+    rt.host.clock.advance(700);
+    await rt.host.waitForStall();
+    assert.equal(rt.host.pending.length, 1);
+    const before = rt.navs.length;
+    edit.leaveDraft();
+    assert.equal(edit.saving, true);
+    rt.host.clock.advance(10000);
+    await until(() => !edit.saving && /草稿没存上/.test(edit.message));
+    assert.match(edit.message, /native write|rollback|uncertain/i);
+    assert.equal(rt.navs.length, before);
+    assert.equal(edit.text, '停滞草稿');
+    await rt.host.release();
+    await settle(rt.host);
+    assert.equal(await call(rt.store, 'draftGet'), null);
+    edit.leaveDraft();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/index/index');
+    await settle(rt.host);
+    const stored = await call(rt.store, 'draftGet');
+    assert.equal(stored.body, '停滞草稿');
+  } finally { await shutdown(rt); }
+});
+
+test('menu failures stay on page without half-commit and retries complete real store writes', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'mretry', body: '原始正文', created: 1700000000000});
+    let menu = await rt.page('menu', {mode: 'record', id: 'mretry', anchor: 0});
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    rt.host.inject('readText', /\/b/, 'fail');
+    let before = rt.navs.length;
+    menu.choose('copy');
+    await until(() => !menu.busy && menu.message);
+    assert.match(menu.message, /failed/i);
+    assert.equal(rt.navs.length, before);
+    assert.equal(rt.app.getSession().clipboardGet(0), '');
+    await settle(rt.host);
+    menu.choose('copy');
+    let nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    await settle(rt.host);
+    assert.equal(rt.app.getSession().clipboardGet(0), '原始正文');
+
+    await navGap();
+    menu = await rt.page('menu', {mode: 'record', id: 'mretry', anchor: 0});
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    rt.host.inject('writeText', /\/i[01]\.json$/, 'fail');
+    before = rt.navs.length;
+    menu.choose('pin');
+    await until(() => !menu.busy && menu.message);
+    assert.match(menu.message, /failed/i);
+    assert.equal(rt.navs.length, before);
+    await settle(rt.host);
+    let rec = await call(rt.store, 'load', 'mretry');
+    assert.equal(rec.pinned, false);
+    menu.choose('pin');
+    nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    await settle(rt.host);
+    rec = await call(rt.store, 'load', 'mretry');
+    assert.equal(rec.pinned, true);
+
+    await navGap();
+    menu = await rt.page('menu', {mode: 'confirm', id: 'mretry', anchor: 0});
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    rt.host.inject('writeText', /\/i[01]\.json$/, 'fail');
+    before = rt.navs.length;
+    menu.choose('delete');
+    await until(() => !menu.busy && menu.message);
+    assert.match(menu.message, /failed/i);
+    assert.equal(rt.navs.length, before);
+    await settle(rt.host);
+    rec = await call(rt.store, 'load', 'mretry');
+    assert.equal(rec.deleted, false);
+    menu.choose('delete');
+    nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/index/index');
+    await settle(rt.host);
+    rec = await call(rt.store, 'load', 'mretry');
+    assert.equal(rec.deleted, true);
+
+    await navGap();
+    menu = await rt.page('menu', {mode: 'read', id: 'mretry', anchor: 7, revision: rec.revision, font: 'normal'});
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    rt.host.inject('writeText', /s_read-mretry/, 'fail');
+    before = rt.navs.length;
+    menu.setFont('large');
+    await until(() => !menu.busy && menu.message);
+    assert.match(menu.message, /failed/i);
+    assert.equal(menu.font, 'normal');
+    assert.equal(rt.navs.length, before);
+    await settle(rt.host);
+    assert.equal(await call(rt.store, 'settingGet', 'read-mretry'), null);
+    menu.setFont('large');
+    await until(() => !menu.busy && menu.font === 'large');
+    assert.equal(menu.message, '');
+    assert.equal(rt.navs.length, before);
+    const setting = await call(rt.store, 'settingGet', 'read-mretry');
+    assert.equal(setting.font, 'large');
+    assert.equal(setting.anchor, 7);
+    assert.equal(setting.revision, rec.revision);
+  } finally { await shutdown(rt); }
+});

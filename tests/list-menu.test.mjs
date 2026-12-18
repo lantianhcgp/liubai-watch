@@ -13,7 +13,7 @@ function fixture(name='index',params={},options={}){
  const info=options.info===undefined?{windowWidth:412,windowHeight:484,screenShape:'rect'}:options.info;
  const shell={init(p,cb){p.ready=false;try{layout.valid(info);}catch(e){p.message='device unavailable';return;}p.w=info.windowWidth;p.h=info.windowHeight;p.ready=true;cb(info);},ensure(p,cb){if(options.waitReady)readyPending.push(cb);else cb(options.readyError||null);},params(){return params;},nav(p,n,v){calls.push(['nav',n,v]);},focus(){},clear(){}};
  const utf8=loadFile(root+'/common/utf8.js',{}),session=loadFile(root+'/common/session.js',{'./utf8':utf8});
- const realPut=session.clipboardPut;session.clipboardPut=s=>{calls.push(['clipboard',s]);realPut(s);};
+ const realPut=session.clipboardPut;session.clipboardPut=s=>{calls.push(['clipboard',s]);return realPut(s);};
  if(params.mode==='tool'||params.mode==='exit')session.set(options.session===undefined?{id:params.id||'',text:'complete body',cursor:4,type:2,pinyin:'zh',open:false,viewAnchor:2,created:123,original:'base',revision:2}:options.session);
  const file=root+'/common/list-page.js';assert.ok(fs.existsSync(file),'native list controller is not implemented');
  const list=loadFile(file,{'./store-page':store,'./shell':shell,'./layout':layout});
@@ -47,6 +47,28 @@ test('read font controls preserve anchor and persist object via public callback'
 test('font write failure retains old selection and record pin failure retains options',()=>{const f=fixture('menu',{mode:'read',id:'a',font:'normal'});f.store.settingPut=(k,v,cb)=>cb(new Error('disk full'));f.p.setFont('large');assert.equal(f.p.font,'normal');assert.ok(f.p.message);assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);const g=fixture('menu',{mode:'record',id:'a'});g.store.flag=(id,v,cb)=>cb(new Error('disk full'));g.p.choose('pin');assert.ok(g.p.message);assert.equal(g.calls.filter(x=>x[0]==='nav').length,0);});
 test('app draft uses only id and draft flag; missing or broken draft never opens empty editor',()=>{const f=fixture('menu',{mode:'app'},{draft:{id:'a',body:'full draft',text:'full draft',pinyin:'zh'}});f.p.choose('draft');assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1))),['nav','edit',{id:'a',draft:true}]);const g=fixture('menu',{mode:'app'});g.p.choose('draft');assert.ok(g.p.message);assert.equal(g.calls.filter(x=>x[0]==='nav').length,0);g.store.draftGet=cb=>cb(new Error('disk error'));g.p.choose('draft');assert.equal(g.calls.filter(x=>x[0]==='nav').length,0);});
 test('copy and pin failures or double taps never produce false success',()=>{const f=fixture('menu',{mode:'record',id:'a'});let done;f.store.load=(id,cb)=>{f.calls.push(['load',id]);done=cb;};f.p.choose('copy');f.p.choose('copy');assert.equal(f.calls.filter(x=>x[0]==='load').length,1);done(new Error('disk failure'));assert.ok(f.p.message);assert.equal(f.session.clipboardGet(),'');assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);const g=fixture('menu',{mode:'record',id:'a'});g.p.choose('pin');assert.deepEqual(JSON.parse(JSON.stringify(g.calls.find(x=>x[0]==='flag'))),['flag','a',{pinned:true}]);});
+test('failed menu operations retry through real callbacks and clear stale errors',()=>{
+ const font=fixture('menu',{mode:'read',id:'a',anchor:17,revision:2,font:'normal'});
+ let put=0;font.store.settingPut=(k,v,cb)=>{font.calls.push(['settingPut',k,v]);if(put++===0)return cb(new Error('disk full'));font.settings[k]=v;cb(null);};
+ font.p.setFont('large');assert.equal(font.p.font,'normal');assert.match(font.p.message,/disk full/);assert.equal(font.calls.filter(x=>x[0]==='nav').length,0);
+ font.p.setFont('large');assert.equal(font.p.font,'large');assert.equal(font.p.message,'');assert.equal(font.settings['read-a'].font,'large');assert.equal(font.settings['read-a'].anchor,17);assert.equal(font.settings['read-a'].revision,2);
+ const copy=fixture('menu',{mode:'record',id:'a'});
+ let load=0;copy.store.load=(id,cb)=>{copy.calls.push(['load',id]);if(load++===0)return cb(new Error('read failed'));cb(null,{id,body:'complete body',pinned:false,revision:1});};
+ copy.p.choose('copy');assert.match(copy.p.message,/read failed/);assert.equal(copy.session.clipboardGet(),'');assert.equal(copy.calls.filter(x=>x[0]==='nav').length,0);
+ copy.p.choose('copy');assert.equal(copy.session.clipboardGet(),'complete body');assert.equal(copy.calls.at(-1)[1],'read');
+ const pin=fixture('menu',{mode:'record',id:'a'});
+ let flag=0;pin.store.flag=(id,flags,cb)=>{pin.calls.push(['flag',id,flags]);if(flag++===0)return cb(new Error('write failed'));cb(null);};
+ pin.p.choose('pin');assert.match(pin.p.message,/write failed/);assert.equal(pin.calls.filter(x=>x[0]==='nav').length,0);
+ pin.p.choose('pin');assert.equal(pin.calls.filter(x=>x[0]==='flag').length,2);assert.equal(pin.calls.at(-1)[1],'read');
+ const del=fixture('menu',{mode:'confirm',id:'a'});
+ let dflag=0;del.store.flag=(id,flags,cb)=>{del.calls.push(['flag',id,flags]);if(dflag++===0)return cb(new Error('write failed'));cb(null);};
+ del.p.choose('delete');assert.match(del.p.message,/write failed/);assert.equal(del.calls.filter(x=>x[0]==='nav').length,0);
+ del.p.choose('delete');assert.equal(del.calls.filter(x=>x[0]==='flag').length,2);assert.equal(del.calls.at(-1)[1],'index');
+ const draft=fixture('menu',{mode:'app'});
+ let get=0;draft.store.draftGet=(cb)=>{draft.calls.push(['draftGet']);if(get++===0)return cb(new Error('draft read failed'));cb(null,{id:'a',body:'full draft',text:'full draft',pinyin:''});};
+ draft.p.choose('draft');assert.match(draft.p.message,/draft read failed/);assert.equal(draft.calls.filter(x=>x[0]==='nav').length,0);
+ draft.p.choose('draft');assert.deepEqual(JSON.parse(JSON.stringify(draft.calls.at(-1))),['nav','edit',{id:'a',draft:true}]);
+});
 test('tool missing cached session or wrong id refuses action rather than loading saved body',()=>{for(const s of [null,{id:'b',text:'unsaved'}]){const f=fixture('menu',{mode:'tool',id:'a'},{session:s});f.p.choose('left');assert.ok(f.p.message);assert.equal(f.calls.length,0);}});
 test('menu async operations ignore destroyed page results',()=>{const f=fixture('menu',{mode:'record',id:'a'});let done;f.store.load=(id,cb)=>{done=cb;};f.p.choose('copy');f.p.onDestroy();done(null,{id:'a',body:'late',pinned:false});assert.equal(f.session.clipboardGet(),'');assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);});
 test('menu invalid params and invalid device never fabricate a ready page',()=>{for(const info of [null,{windowWidth:0,windowHeight:484,screenShape:'rect'},{windowWidth:412,windowHeight:NaN,screenShape:'rect'}]){const f=fixture('menu',{mode:'app'},{info});assert.equal(f.p.ready,false);assert.equal(f.p.w,0);assert.ok(f.p.message);assert.equal(f.calls.length,0);}const f=fixture('menu',{mode:'unknown'});assert.equal(f.p.ready,false);assert.ok(f.p.message);});

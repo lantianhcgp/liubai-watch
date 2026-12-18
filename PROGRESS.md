@@ -669,3 +669,35 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：核对保存/草稿执行期间（写盘停滞）编辑交互与状态语义、`menu` 各失败提示后的重试不泄露半提交状态，以及剪贴板/草稿容量边界在真实页面整合中的表现。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 21 轮（2026-12-19）
+
+### 本轮目标
+补齐编辑页重试时的旧 UI 残留清理、菜单操作失败重试后的旧错误提示清理，并新增真实 store + 文件宿主的写盘停滞（保存/自动草稿）与菜单失败重试整合回归。
+
+### 本轮完成项
+- `pages/edit/edit.js`：`onInit` 统一重置旧 UI 状态（`counter`/`viewCounter`/`caretX/Y/H`/`caretShow`/`image`/`typeImage`/`sheetWidth`/`sheetOffset`/`cursor`/`type`/`open` 与 `hx..spaceW` 几何），重试失败或加载失败后不再残留上一次成功会话的计数、光标与键位几何。
+- `pages/menu/menu.js`：`setFont` 写入成功后清空 `message`，修复失败提示在重试成功后仍残留的问题。
+- 测试：
+  - `tests/edit-runtime.test.mjs`：扩展重试用例，断言设备失败重试后上述全部字段回到默认值。
+  - `tests/list-menu.test.mjs`：修正 fixture 中 `clipboardPut` 包装丢失返回值的问题（此前导致 copy 成功后不导航）；新增用例覆盖 read 字体写入、record 复制/置顶、confirm 删除、app 草稿读取的失败→重试全路径（失败不半提交、重试走真实回调、旧错误清理）。
+  - `tests/pages-integration.test.mjs` 新增 3 个真实 store + 文件宿主用例：
+    1. 保存写盘停滞：超时诚实报“没存上”、无导航、旧正文保留；围栏期间重试给出明确 `Uncertain native write` 拒绝且不导航；迟到写释放并回滚后重试成功，正文/创建日期/版本正确。
+    2. 自动草稿写盘停滞 + 留草稿：超时后留草稿失败不假成功、无草稿落盘；迟到写回滚后重试留草稿成功并恢复。
+    3. 菜单复制/置顶/删除/字体失败后均留在菜单且无半提交（剪切板空、pinned/deleted 未变、字体与设置未变），重试后真实写入成功、字体设置含锚点与版本且旧错误提示清空。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=186 pass=185 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `edit-runtime.test.mjs` 5/5、`list-menu.test.mjs` 42/42、`pages-integration.test.mjs` 27/27。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 407, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `pages/edit/edit.js`、`pages/menu/menu.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：保存/草稿期间继续输入的状态语义（写盘停滞时编辑、保存成功/失败与快照一致性）、`common/reader.js` 三档字号切换后锚点与 `reader.locate` 真实 store 页面级整合、`common/list-page.js` 分页失败后旧数据与重试边界。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
