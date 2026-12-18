@@ -701,3 +701,35 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：保存/草稿期间继续输入的状态语义（写盘停滞时编辑、保存成功/失败与快照一致性）、`common/reader.js` 三档字号切换后锚点与 `reader.locate` 真实 store 页面级整合、`common/list-page.js` 分页失败后旧数据与重试边界。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 22 轮（2026-12-19）
+
+### 本轮目标
+修复写盘停滞期间（保存/留草稿回调未返回时）继续编辑导致旧回调清空会话并跳页、丢失新输入甚至新建记录重复建 ID 的竞态；补真实 store + 文件宿主回归。
+
+### 本轮完成项
+- 实际确认问题：`save()` 与 `leaveDraft()` 在发起请求后未校验当前编辑状态，回调成功直接 `session.clear()`/`draftClear` 并跳页；若写盘停滞期间用户继续输入（新记录还会被赋予新 ID），新正文与未提交拼音会被旧快照覆盖丢弃，新记录再次保存可能另建 ID。
+- `pages/edit/edit.js`：
+  - `save()` 记录提交快照 `saved=this.text`；成功回调先更新 `id` 与有效 `created`。若当前 `text` 或未提交 `pinyin` 已偏离提交快照，则留在编辑页：清空错误提示、将 `base` 更新为已保存快照的 revision（保证取消仍识别未保存修改）、刷新会话快照并重新排队自动草稿；新记录沿用已返回的同一 ID，后续保存不重复建 ID。状态未变化时保持原有清草稿并跳转阅读页流程。
+  - `leaveDraft()` 比较回调时的 `text/id/cursor/type/pinyin/open/anchor` 与提交草稿快照；若期间发生变化则留在编辑页并重新排队自动草稿，不清理会话也不跳转；未变化时才清理会话并返回首页。
+- 测试：
+  - `tests/editor-page.test.mjs` 新增 1 个用例：写盘期间继续输入后保存成功不导航、保留新正文、赋予新 ID 且再次保存复用同一 ID。
+  - `tests/pages-integration.test.mjs` 新增 2 个真实 store + 文件宿主用例：
+    1. 新建记录保存写盘停滞期间继续输入，释放后仍在编辑页且保留新输入，store 仅记录首次快照正文；再次保存复用同一 ID 与创建日期、列表总数仍为 1；已有记录同样在停滞期间追加输入后保持同 ID、原创建日期与最终正文完整。
+    2. 留草稿写盘停滞期间继续输入，释放后不跳页不丢字、草稿保留首次快照；再次留草稿写入最新正文后返回首页，导航仅一次。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=188 pass=187 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `pages-integration.test.mjs`：29/29 通过（含本轮新增 2 个）；`editor-page.test.mjs` 8 个断言全部通过。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 415, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `pages/edit/edit.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：核对 `menu` 字号切换对锚点/版本参数的清洗与失败重试一致性，`common/list-page.js` 分页失败后的旧数据/重试边界，以及键盘候选/类型切换在写盘停滞期间的保存语义。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

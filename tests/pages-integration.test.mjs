@@ -1464,3 +1464,108 @@ test('menu failures stay on page without half-commit and retries complete real s
     assert.equal(setting.revision, rec.revision);
   } finally { await shutdown(rt); }
 });
+
+test('edits typed during a stalled save stay in the editor and reuse the same new ID', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('初稿');
+    await until(() => edit.text === '初稿');
+    rt.host.inject('writeText', /\/b/, 'stall');
+    const before = rt.navs.length;
+    edit.save();
+    assert.equal(edit.saving, true);
+    await rt.host.waitForStall();
+    assert.equal(rt.host.pending.length, 1);
+    edit.kb.insert('+续写');
+    await until(() => edit.text === '初稿+续写');
+    await rt.host.release();
+    await settle(rt.host);
+    await until(() => !edit.saving);
+    assert.equal(rt.navs.length, before);
+    assert.equal(edit.text, '初稿+续写');
+    assert.ok(edit.id);
+    const assigned = edit.id;
+    const first = await call(rt.store, 'load', assigned);
+    assert.equal(first.body, '初稿');
+    assert.equal(rt.app.getSession().get() && rt.app.getSession().get().id, assigned);
+    assert.equal(rt.app.getSession().get().text, '初稿+续写');
+
+    edit.save();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    assert.equal(nav.params.id, assigned);
+    await settle(rt.host);
+    const final = await call(rt.store, 'load', assigned);
+    assert.equal(final.body, '初稿+续写');
+    assert.equal(final.id, assigned);
+    const page = await call(rt.store, 'list', {filter: 'all', offset: 0, limit: 12});
+    assert.equal(page.total, 1);
+
+    await navGap();
+    const existing = await rt.page('edit', {id: assigned});
+    existing.onInit();
+    await until(() => existing.kb && existing.ready && existing.text === '初稿+续写');
+    existing.kb.setCursor(existing.text.length);
+    rt.host.inject('writeText', /\/b/, 'stall');
+    const beforeExisting = rt.navs.length;
+    existing.save();
+    await rt.host.waitForStall();
+    existing.kb.insert('！');
+    await until(() => existing.text === '初稿+续写！');
+    await rt.host.release();
+    await settle(rt.host);
+    await until(() => !existing.saving);
+    assert.equal(rt.navs.length, beforeExisting);
+    assert.equal(existing.id, assigned);
+    assert.equal(existing.text, '初稿+续写！');
+    assert.equal(existing.created, final.created);
+    const snapshot = await call(rt.store, 'load', assigned);
+    assert.equal(snapshot.body, '初稿+续写');
+    existing.save();
+    const nav2 = await nextNav(rt, beforeExisting);
+    assert.equal(nav2.params.id, assigned);
+    await settle(rt.host);
+    const updated = await call(rt.store, 'load', assigned);
+    assert.equal(updated.body, '初稿+续写！');
+    assert.equal(updated.created, final.created);
+    const after = await call(rt.store, 'list', {filter: 'all', offset: 0, limit: 12});
+    assert.equal(after.total, 1);
+  } finally { await shutdown(rt); }
+});
+
+test('edits typed during a stalled leave-draft stay in the editor until draft is written again', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('草稿');
+    await until(() => edit.text === '草稿');
+    rt.host.inject('writeText', /\/b/, 'stall');
+    const before = rt.navs.length;
+    edit.leaveDraft();
+    assert.equal(edit.saving, true);
+    await rt.host.waitForStall();
+    edit.kb.insert('续写');
+    await until(() => edit.text === '草稿续写');
+    await rt.host.release();
+    await settle(rt.host);
+    await until(() => !edit.saving);
+    assert.equal(rt.navs.length, before);
+    assert.equal(edit.text, '草稿续写');
+    assert.equal(rt.app.getSession().get().text, '草稿续写');
+    const snapshot = await call(rt.store, 'draftGet');
+    assert.equal(snapshot.body, '草稿');
+
+    edit.leaveDraft();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/index/index');
+    await settle(rt.host);
+    const stored = await call(rt.store, 'draftGet');
+    assert.equal(stored.body, '草稿续写');
+    assert.equal(rt.navs.length, before + 1);
+  } finally { await shutdown(rt); }
+});
