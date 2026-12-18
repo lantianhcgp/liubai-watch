@@ -8,7 +8,7 @@
   <div class="header" style="left: {{ hx }}px; top: {{ hy }}px; width: {{ hw }}px; height: {{ hit }}px;">
    <div class="command" @click="cancel"><text class="cancel">&#x53D6;&#x6D88;</text></div>
    <div class="middle" if="{{ !open }}" style="width: {{ hw - 92 }}px;"><text class="title">{{ title }}</text></div>
-   <div class="middle" if="{{ open }}" style="width: {{ hw - 92 }}px;"><div class="icon" @click="toggle"><text class="arrow">&#x2304;</text></div><div class="icon" @click="tools"><text class="dots">&#x2022;&#x2022;&#x2022;</text></div></div>
+   <div class="middle" if="{{ open }}" style="width: {{ hw - 92 }}px;"><div class="icon" @click="toggle"><text class="arrow">&#x2304;</text></div><div class="icon" @click="tools"><image src="/common/icons/dots_gold.png" style="width:24px;height:24px;"></image></div></div>
    <div class="command" @click="save"><text class="done">&#x5B8C;&#x6210;</text></div>
   </div>
   <text class="status" style="left: {{ footX }}px; top: {{ keysY - 14 }}px; width: {{ footW }}px;" if="{{ open }}">{{ hasPinyin ? pinyin : viewCounter }}</text>
@@ -18,12 +18,12 @@
   <div class="keybar" if="{{ open && !hasPinyin }}" style="left: {{ footX }}px; top: {{ footY }}px; width: {{ footW }}px;">
    <div class="key-mode" @click="mode"><image class="type-img" src="{{ typeImage }}"></image></div>
    <div class="space" @click="space" style="width: {{ spaceW }}px;"><image class="space-symbol" src="/common/keyboard/rect/space.png" style="width: {{ spaceW }}px; height:44px;"></image></div>
-   <div class="small-key" @click="del"><text class="key-label">&#x232B;</text></div>
-   <div class="small-key" @click="enter"><text class="key-label">&#x21B5;</text></div>
+   <div class="small-key" @click="del"><image src="/common/icons/delete_warm.png" style="width:24px;height:24px;"></image></div>
+   <div class="small-key" @click="enter"><image src="/common/icons/enter_warm.png" style="width:24px;height:24px;"></image></div>
   </div>
   <div class="keybar" if="{{ open && hasPinyin }}" style="left: {{ footX }}px; top: {{ footY }}px; width: {{ footW }}px;">
    <list class="candidates" style="width: {{ footW - 49 }}px;" scrollpage="true"><list-item class="candidate" for="{{ (i,c) in candidates }}" @click="choose(i)"><text class="candidate-text">{{ c.text }}</text></list-item></list>
-   <div class="small-key" @click="del"><text class="key-label">&#x232B;</text></div>
+   <div class="small-key" @click="del"><image src="/common/icons/delete_warm.png" style="width:24px;height:24px;"></image></div>
   </div>
   <div class="folded-bar" if="{{ !open }}" style="left: {{ footX }}px; top: {{ footY }}px; width: {{ footW }}px;">
    <div class="fold-nav" @click="prev"><text class="nav-label">&#x2303;</text></div>

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-18T20:11:18.780Z",
+  "generatedAt": "2026-12-18T20:39:44.425Z",
   "node": "v22.23.4",
   "totals": {
-    "files": 17,
-    "tests": 169,
-    "pass": 168,
+    "files": 18,
+    "tests": 171,
+    "pass": 170,
     "fail": 0,
     "skipped": 1
   },
@@ -54,6 +54,16 @@
       "exitCode": 0,
       "tests": 1,
       "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "graphics-parity.test.mjs",
+      "exitCode": 0,
+      "tests": 2,
+      "pass": 2,
       "fail": 0,
       "skipped": 0,
       "failed": [],
