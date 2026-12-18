@@ -173,3 +173,34 @@
 ### 下一阶段
 - 对照 acceptance.md 继续梳理未覆盖项并补自动化断言：优先 `common/keyboard.js` 计时器/候选异步回调停止与连续操作、`common/reader.js` 三档字号/锚点/全文可达、`common/store.js` 中断恢复与 3072 原子预算细节。
 - 尝试定位 CI 构建路径或记录真实构建缺失证据；更新验收门禁勾选状态。
+
+## 第 6 轮（2026-12-18）
+
+### 本轮目标
+修复编辑页真实运行时未保存设备 `info` 导致 `refresh()` 早退、正文行/光标/计数/几何全部不更新的缺陷（`shell.init` 只写页面宽高与 `ready`，不会写 `p.info`），并补运行时回归断言。
+
+### 本轮完成项
+- `pages/edit/edit.js`：
+  - `onInit` 重试/首次初始化时清空旧 `info`/`g`/`pg`/`anchor`，避免重试失败后残留旧几何状态。
+  - `shell.init` 回调中保存 `p.info=info`，使 `boot` → `changed` → `refresh` 能真正计算 `lines`、`caretX/caretY/caretH`、`counter`、`viewCounter`、`spaceW`；`toggle()` 收起/展开键盘也能用真实设备尺寸重新排版。
+- 新增 `tests/edit-runtime.test.mjs`（3 个用例）：
+  - 用与真实 `shell.init` 一致的 mock（不代写 `p.info`）断言初始化后 `p.info`、`ready`、宽高、正文行、光标、计数均已生成。
+  - 断言 `toggle()` 收起键盘重新调用 `layout.editor(info,false)` 且正文行仍存在；`retry()` 设备失败时旧 `info`/`g`/正文行被清空。
+  - 用受控定时器断言 `onHide`/`onDestroy` 清理草稿定时器，迟到定时器回调不再写入草稿，旧键盘全部 `dispose`。
+
+### 验证结果（真实记录）
+- `node --experimental-vm-modules tests/edit-runtime.test.mjs`：exit 0，`tests=3 pass=3 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，13 个测试文件，`TOTAL tests=107 pass=106 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实结果已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，`PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 250, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- 工具链：`command -v ohpm hvigorw hdc` 仍无输出，`scripts/build.sh` 真实 SDK 构建仍无法在本机执行。
+
+### 阻塞项
+- **工具链阻塞（延续）**：无 `ohpm` / `hvigorw` / `hdc` 与 SDK/模拟器二进制，无法执行 `scripts/build.sh`、`verify-app.py` 与 hmlwsim 交互/视觉采集；构建与视觉门禁项保持未勾选。
+- **外部参考缺失（延续）**：无 `crabKeyboard` 参考检出，1 个资产逐字节比对用例显式 skip。
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机与签名项维持阻塞。
+
+### 下一阶段
+- 继续逐一核对页面与公共模块的运行时集成路径（页面 HML 绑定字段与 JS 初始化是否一致、menu 模式与 read/edit 往返参数、列表分页/月份回看边界），发现缺陷即修复并补 node 回归。
+- 对照 `docs/acceptance.md` 梳理未被现有测试覆盖的负向条目，优先补充可自动断言的用例；无本机工具链/真机条件时继续登记阻塞。
