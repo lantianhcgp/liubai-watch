@@ -515,3 +515,36 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页保存失败后“继续编辑→再次保存”并保留旧正文的真实 store 整合用例、键盘连续类型切换/候选未提交时的保存与放弃竞态，以及纯换行/超长无空格英文等极端正文的阅读与编辑表现。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 16 轮（2026-12-19）
+
+### 本轮目标
+修复极端正文（换行后的组合符/悬空 ZWJ、尾随孤立 `\r`、超长无空格英文、纯换行）在阅读/编辑排版与键盘字素簇中的内容丢失与一致性缺陷，并补可自动断言回归。
+
+### 本轮完成项
+- 实际复现：`'a\r'` 在编辑布局下 `page` 不生成末尾空行而 `count`/`locate` 按换行处理；`'a\n\u0301b'` 的段首组合符被换行簇吞掉而不显示；`'a\u200d\r\nb'` 的 ZWJ 把 `\r` 吞进行文本并拆裂 CRLF。
+- `common/reader.js`：
+  - `next()` 遇到 `\n`/`\r`（含 CRLF）直接作为换行簇结束，组合符不再并入换行；ZWJ 先归入前一簇，只有其后不是 `\n`/`\r` 时才继续吞并下一基字，避免换行被 ZWJ 吞掉。
+  - 编辑模式末尾光标空行判定同时接受 `\r`（与 `count`/`locate` 的 `[\r\n]$` 语义一致），消除孤立尾随 `\r` 的页数/定位不一致。
+- `common/keyboard.js`：`endCluster()` 与 reader 对齐——换行（CRLF/`\n`/`\r`）独立成簇、段首组合符独立可定位、悬空 ZWJ 留在上一行而不吞换行；仍保持纯 ASCII、pre-ES6。
+- 测试：
+  - `tests/reader.test.mjs` 新增 2 个用例：换行相邻组合符/悬空 ZWJ 在所有窗口下不丢可见内容、不拆簇、行文本不含换行，尾随孤立 `\r` 的编辑页末尾光标行与 `count`/`locate` 一致；超长无空格英文（3000 字符）、纯换行、纯 CRLF、纯空格、纯连字符与 500 字符长词接段首组合符在 4 窗口 × 3 字号 × 编辑开合下完整分页到 EOF。
+  - `tests/keyboard.test.mjs` 新增 1 个用例：换行后的组合符、悬空 ZWJ 与 `Intl.Segmenter` 边界逐索引一致，退格只删组合符或独立换行并保留悬空 ZWJ 在前一行。
+  - `tests/pages-integration.test.mjs` 新增 1 个真实 store 整合用例：保存 1500 字符无空格英文 + 段首组合符 + CRLF + 孤立 `\r` + 悬空 ZWJ 换行的正文，阅读页全页可达且可见内容完整、行文本无换行，编辑页继续追加组合符、翻页仍能看到段首组合符。
+- 另以 800 轮随机语料（含组合符、ZWJ、emoji、CR/LF/CRLF、标点、中文）不变量模糊测试验证：无拆簇、行内无换行、非空白内容零丢失、`count` 与 `locate` 页数一致、编辑末尾光标行语义一致（修正后 0 失败）。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，17 个测试文件，`TOTAL tests=161 pass=160 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `reader.test.mjs` 15/15、`keyboard.test.mjs` 23 项（22 pass / 1 skip）、`pages-integration.test.mjs` 17/17。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 364, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/reader.js`、`common/keyboard.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 对照 `docs/acceptance.md` 继续补可自动断言缺口：键盘连续类型切换/候选未提交时的保存与放弃竞态、真实 store 中断恢复（进程中断后恢复最后完整版本）与磁盘满/写盘停滞路径、阅读三档字号切换后锚点与 `reader.locate` 边界核对。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

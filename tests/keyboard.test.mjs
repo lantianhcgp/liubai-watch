@@ -155,3 +155,19 @@ test('watch keyboard sources stay ASCII and pre-ES6; MIT license retained',async
   for(const name of ['keyboard.js','lookupDictV5.js']){const s=await fs.readFile(new URL(name,base),'utf8');assert.ok(/^[\x00-\x7f]*$/.test(s));assert.ok(!/\basync\s|\bawait\s|\?\.|\?\?|\bPromise\b|\bMap\b|\bBuffer\b|\.\.\./.test(s));}
   assert.match(await fs.readFile(new URL('keyboard/LICENSE',base),'utf8'),/MIT License/);
 });
+test('newline-adjacent combining marks and dangling ZWJ stay separate clusters',async()=>{
+  const {keyboard}=await load(),seg=new Intl.Segmenter('en',{granularity:'grapheme'});
+  const corpus=['a\n\u0301b','a\r\n\u0301b','a\u200d\nb','a\u200d\r\nb'];
+  for(const text of corpus){
+    const edges=new Set([0,text.length,...Array.from(seg.segment(text),s=>s.index)]);
+    for(let i=0;i<=text.length;i++){const c=keyboard.create({text});c.setCursor(i);assert.equal(c.snapshot().cursor,Math.max(...[...edges].filter(x=>x<=i)),JSON.stringify(text)+'@'+i);c.dispose();}
+  }
+  const c=keyboard.create({text:'a\n\u0301b'});
+  c.setCursor(3);assert.equal(c.snapshot().cursor,3);
+  c.backspace();assert.equal(c.snapshot().text,'a\nb','backspace removes only the leading mark');
+  c.dispose();
+  const d=keyboard.create({text:'a\u200d\nb'});
+  d.setCursor(3);assert.equal(d.snapshot().cursor,3);
+  d.backspace();assert.equal(d.snapshot().text,'a\u200db','changing line keeps dangling ZWJ with previous line');
+  d.dispose();
+});

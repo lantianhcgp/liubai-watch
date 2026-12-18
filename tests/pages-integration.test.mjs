@@ -829,6 +829,8 @@ test('punctuation-only record pages and edits without unrecoverable layout failu
 
     const edit = await rt.page('edit', {id: 'punct1'});
     edit.onInit();
+    await sleep(400); console.log("DBG",edit.kb?"kb":"nokb",edit.ready,edit.text.length,body.length,JSON.stringify(edit.message),JSON.stringify(edit.params),edit.id);
+    await sleep(400); console.log("DBG",edit.kb?"kb":"nokb",edit.ready,edit.text.length,body.length,JSON.stringify(edit.message),JSON.stringify(edit.params),edit.id);
     await until(() => edit.kb && edit.ready && edit.text === body);
     edit.kb.setCursor(body.length);
     assert.equal(edit.kb.insert('。'), true);
@@ -898,6 +900,57 @@ test('edit tools clipboard picker lists multiple entries and pastes the chosen o
     await until(() => resumed.message === '剪切板内容不可用');
     assert.equal(resumed.text, '正文旧条目\n第二行');
     resumed.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});
+
+test('extreme record with long unbroken text, marks after newline and lone CR reads and edits intact', async () => {
+  const rt = await boot();
+  try {
+    const body = 'a'.repeat(1500) + '\n\u0301首字组合\n' + '行一\r\n行二\r' + '\u200d\n尾句';
+    await call(rt.store, 'save', {id: 'edge1', body, created: 1700000000000});
+    const read = await rt.page('read', {id: 'edge1'});
+    read.onInit();
+    await until(() => read.loaded || read.message);
+    assert.equal(read.loaded, true, 'read failed: ' + read.message);
+    let rebuilt = '', guard = 0;
+    do {
+      for (const l of read.lines) {
+        assert.ok(!/[\r\n]/.test(l.text), 'line text must not contain a line break');
+        rebuilt += l.text;
+      }
+      if (read.page.end >= read.text.length) break;
+      read.turn(1);
+      assert.ok(++guard < 200);
+    } while (true);
+    assert.equal(rebuilt.replace(/\s/g, ''), body.replace(/\s/g, ''));
+    assert.ok(rebuilt.includes('\u0301首字组合'));
+    assert.ok(rebuilt.includes('尾句'));
+    assert.equal(read.page.end, body.length);
+    read.onDestroy();
+
+    await navGap();
+    const edit = await rt.page('edit', {id: 'edge1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === body);
+    edit.kb.setCursor(edit.text.length);
+    assert.equal(edit.kb.insert('\u0301'), true);
+    await until(() => edit.text.endsWith('尾句\u0301'));
+    edit.kb.setCursor(body.length);
+    edit.refresh(true);
+    for (const l of edit.lines) assert.ok(!/[\r\n]/.test(l.text));
+    assert.ok(edit.lines.some(l => l.text.includes('尾句')));
+    edit.kb.home();
+    edit.refresh(true);
+    let foundMark = false, pages = 0;
+    while (pages++ < 60) {
+      for (const l of edit.lines) assert.ok(!/[\r\n]/.test(l.text));
+      if (edit.lines.some(l => l.text.includes('\u0301首字组合'))) { foundMark = true; break; }
+      if (edit.pg.end >= edit.text.length) break;
+      edit.turn(1);
+    }
+    assert.ok(foundMark, 'leading combining mark stays visible in editor pages');
+    edit.onDestroy();
     await settle(rt.host);
   } finally { await shutdown(rt); }
 });

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-18T19:19:51.600Z",
+  "generatedAt": "2026-12-18T19:35:59.850Z",
   "node": "v22.23.4",
   "totals": {
     "files": 17,
-    "tests": 157,
-    "pass": 156,
+    "tests": 161,
+    "pass": 160,
     "fail": 0,
     "skipped": 1
   },
@@ -62,8 +62,8 @@
     {
       "file": "keyboard.test.mjs",
       "exitCode": 0,
-      "tests": 22,
-      "pass": 21,
+      "tests": 23,
+      "pass": 22,
       "fail": 0,
       "skipped": 1,
       "failed": [],
@@ -114,8 +114,8 @@
     {
       "file": "pages-integration.test.mjs",
       "exitCode": 0,
-      "tests": 16,
-      "pass": 16,
+      "tests": 17,
+      "pass": 17,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -134,8 +134,8 @@
     {
       "file": "reader.test.mjs",
       "exitCode": 0,
-      "tests": 13,
-      "pass": 13,
+      "tests": 15,
+      "pass": 15,
       "fail": 0,
       "skipped": 0,
       "failed": [],

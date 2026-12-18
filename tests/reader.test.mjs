@@ -221,3 +221,43 @@ test('reader runtime has no browser/node, async, document-wide token/page array 
   assert.ok(!/\b(?:document|canvas|Intl|Promise|Map|Set|Uint\d+Array|TextEncoder|Buffer|async|await)\b/.test(source));
   assert.ok(!/Array\.from|\.codePointAt\(|\.normalize\(|\.fill\(|\.map\(|\.flat\(|\.repeat\(|\.\.\.|\?\.|\?\?/.test(source));
 });
+test('line breaks separate grapheme clusters: leading marks and dangling ZWJ never vanish',()=>{
+  const samples=['a\n\u0301b','a\r\n\u0301b','a\r\u0301b','a\u200d\nb','a\u200d\r\nb','a\r\n\u200d\n\u0301c','a\r'];
+  for(const text of samples){
+    const edges=boundaries(text);
+    for(const info of windows){
+      const g=layout.reader(info);
+      const pages=validate(text,g);let rebuilt='';
+      for(const pg of pages)for(const l of pg.lines){rebuilt+=l.text;assert.ok(edges.has(l.start)&&edges.has(l.end),'cluster split '+JSON.stringify(text));}
+      assert.equal(rebuilt.replace(/\s/g,''),text.replace(/\s/g,''),'visible content including leading combining marks preserved');
+      for(const open of [true,false]){
+        const eg=layout.editor(info,open),ep=reader.page(text,0,eg,{editor:true});
+        for(const l of ep.lines){assert.ok(!/[\r\n]/.test(l.text),'line text holds no line break');assert.ok(edges.has(l.start)&&edges.has(l.end),JSON.stringify(text));}
+        const loc=reader.locate(text,text.length,eg,{editor:true,cursor:text.length});
+        assert.ok(loc.page.start<=text.length&&loc.page.end===text.length);
+        assert.equal(reader.count(text,eg,{editor:true}),loc.index+1,JSON.stringify(text));
+      }
+    }
+  }
+  const g=layout.editor(windows[0],true);
+  const cr=reader.page('a\r',0,g,{editor:true});
+  assert.equal(cr.end,2);
+  assert.ok(cr.lines.some(l=>l.start===2&&l.end===2),'trailing lone CR exposes the EOF cursor line like LF');
+  assert.equal(reader.count('a\r',g,{editor:true}),1);
+  assert.equal(reader.locate('a\r',2,g,{editor:true}).index,0);
+});
+test('extreme bodies: long unbroken words, newline-only, CRLF-only and spaces paginate to EOF',()=>{
+  const bodies=['a'.repeat(3000),'\n'.repeat(200),'\r\n'.repeat(120),' '.repeat(1200),'-'.repeat(3000),'a'.repeat(500)+'\n\u0301'+'b'.repeat(500)];
+  for(const text of bodies)for(const info of windows)for(const key of ['compact','normal','large']){
+    const g=layout.reader(info,key),n=reader.count(text,g);assert.ok(n>=1);
+    let i=0,guard=0,rebuilt='';
+    do{const pg=reader.page(text,i,g);assert.equal(pg.start,i);for(const l of pg.lines)rebuilt+=l.text;if(pg.end===text.length)break;assert.ok(pg.end>i);i=pg.end;assert.ok(++guard<=3000);}while(true);
+    assert.equal(rebuilt.replace(/\s/g,''),text.replace(/\s/g,''));
+    const loc=reader.locate(text,text.length,g);assert.equal(loc.index,n-1);assert.equal(loc.page.end,text.length);
+    for(const open of [true,false]){
+      const eg=layout.editor(info,open);const ec=reader.count(text,eg,{editor:true});
+      const el=reader.locate(text,text.length,eg,{editor:true,cursor:text.length});
+      assert.equal(ec,el.index+1);assert.ok(el.page.start<=text.length&&el.page.end===text.length);
+    }
+  }
+});
