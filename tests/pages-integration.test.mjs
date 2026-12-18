@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 
 const base = new URL('../entry/src/main/js/MainAbility/', import.meta.url);
 
-async function createRuntime(root) {
+async function createRuntime(root, options = {}) {
   const host = root ? new FileHost(root) : await FileHost.temporary();
   const origLocal = host.local.bind(host);
   host.local = uri => {
@@ -18,6 +18,7 @@ async function createRuntime(root) {
   };
   const navs = [];
   let routeParams = {};
+  const device = { mode: options.device || 'ok', calls: [], pending: [] };
   const context = vm.createContext({
     console,
     setTimeout: (fn, ms) => host.clock.setTimeout(fn, ms),
@@ -26,7 +27,17 @@ async function createRuntime(root) {
   });
   const systemFile = new vm.SyntheticModule(['default'], function () { this.setExport('default', host); }, { context });
   const systemDevice = new vm.SyntheticModule(['default'], function () {
-    this.setExport('default', { getInfo(o) { o.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' }); } });
+    this.setExport('default', { getInfo(o) {
+      device.calls.push(o);
+      const mode = device.mode;
+      if (mode === 'throw') throw new Error('native device exception');
+      if (mode === 'fail') { if (o.fail) o.fail({}, 300); return; }
+      if (mode === 'pending') { device.pending.push(o); return; }
+      if (mode === 'zero') { if (o.success) o.success({ windowWidth: 0, windowHeight: 484, screenShape: 'rect' }); return; }
+      if (mode === 'nan') { if (o.success) o.success({ windowWidth: 412, windowHeight: NaN, screenShape: 'rect' }); return; }
+      if (mode === 'badshape') { if (o.success) o.success({ windowWidth: 412, windowHeight: 484, screenShape: 'oval' }); return; }
+      if (o.success) o.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
+    } });
   }, { context });
   const systemRouter = new vm.SyntheticModule(['default'], function () {
     this.setExport('default', { replace(o) { navs.push({ uri: o.uri, params: o.params }); } });
@@ -77,7 +88,7 @@ async function createRuntime(root) {
     pages.push(p);
     return p;
   }
-  return { host, app, navs, page, load, pages };
+  return { host, app, navs, page, load, pages, device };
 }
 
 async function until(fn, ms = 4000) {
@@ -97,8 +108,8 @@ function call(store, method, ...args) {
   return new Promise((res, rej) => store[method](...args, (e, v) => e ? rej(e) : res(v)));
 }
 
-async function boot(root) {
-  const rt = await createRuntime(root);
+async function boot(root, options) {
+  const rt = await createRuntime(root, options);
   rt.app.onCreate();
   await until(() => rt.app.getLiubaiStoreState() === 'ready');
   rt.store = rt.app.getStore();
@@ -1068,4 +1079,190 @@ test('interrupted index commit and orphan page recover the last complete version
     if (rt2) await shutdown(rt2);
     else { try { await rt.host.cleanup(); } catch (e) {} }
   }
+});
+
+test('page-level device failure leaves honest state and retries through the real store', async () => {
+  const rt = await boot(undefined, {device: 'fail'});
+  try {
+    await call(rt.store, 'save', {id: 'dev1', body: '设备失败重试正文', created: new Date(2024, 1, 29, 12, 0, 0).getTime()});
+    await settle(rt.host);
+    const cases = [];
+    async function failedPage(name, params) {
+      const p = await rt.page(name, params);
+      p.onInit();
+      assert.equal(p.ready, false, name);
+      assert.equal(p.w, 0, name);
+      assert.equal(p.h, 0, name);
+      assert.equal(p.info === undefined ? null : p.info, null, name);
+      assert.match(p.message, /设备信息失败/, name);
+      cases.push({ name, params, p });
+      return p;
+    }
+    const index = await failedPage('index', {});
+    const history = await failedPage('history', { month: '2024-02' });
+    const day = await failedPage('day', { day: '2024-02-29', month: '2024-02' });
+    const trash = await failedPage('trash', {});
+    const menu = await failedPage('menu', { mode: 'app' });
+    const edit = await failedPage('edit', { action: 'new' });
+    const read = await failedPage('read', { id: 'dev1' });
+    assert.equal(index.rows.length, 0);
+    assert.equal(history.days.length, 0);
+    assert.equal(day.rows.length, 0);
+    assert.equal(trash.rows.length, 0);
+    assert.equal(menu.rows.length, 0);
+    assert.equal(edit.kb, null);
+    assert.equal(read.loaded, false);
+    assert.equal(rt.navs.length, 0);
+    assert.ok(rt.device.calls.length >= 7);
+
+    rt.device.mode = 'ok';
+    for (const c of cases) {
+      rt.app.setLiubaiParams(c.params);
+      c.p.retry();
+    }
+    await until(() => index.ready && !index.loading && index.message === '' && index.rows.length === 1);
+    assert.equal(index.rows[0].id, 'dev1');
+    await until(() => history.ready && !history.loading && history.days.length === 1);
+    assert.equal(history.days[0].date, '2024-02-29');
+    await until(() => day.ready && !day.loading && day.rows.length === 1);
+    assert.equal(day.rows[0].id, 'dev1');
+    await until(() => trash.ready && !trash.loading && trash.message === '' && trash.empty === true);
+    await until(() => menu.ready && menu.allowed && menu.loading === false && menu.rows.length === 1);
+    await until(() => edit.ready && edit.kb && edit.text === '');
+    await until(() => read.ready && read.loaded && read.text === '设备失败重试正文');
+    for (const c of cases) {
+      assert.equal(c.p.ready, true, c.name);
+      assert.equal(c.p.w, 412, c.name);
+      assert.equal(c.p.h, 484, c.name);
+      assert.equal(c.p.message, '', c.name);
+    }
+  } finally { await shutdown(rt); }
+});
+
+test('page device timeout ignores late success, retries with fresh generations and cancels on destroy', async () => {
+  const rt = await boot(undefined, {device: 'pending'});
+  try {
+    const page = await rt.page('index', {});
+    page.onInit();
+    assert.equal(page.ready, false);
+    assert.match(page.message, /正在读取设备/);
+    assert.equal(rt.device.pending.length, 1);
+    const stale = rt.device.pending[0];
+    rt.host.clock.advance(6000);
+    assert.equal(page.ready, false);
+    assert.equal(page.w, 0);
+    assert.equal(page.h, 0);
+    assert.equal(page.info, null);
+    assert.match(page.message, /超时/);
+    assert.equal(page.rows.length, 0);
+    stale.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
+    assert.equal(page.ready, false, 'late success after timeout must be ignored');
+    assert.match(page.message, /超时/);
+
+    page.retry();
+    assert.equal(rt.device.pending.length, 2);
+    const older = rt.device.pending[1];
+    page.retry();
+    assert.equal(rt.device.pending.length, 3);
+    const latest = rt.device.pending[2];
+    older.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
+    assert.equal(page.ready, false, 'superseded retry success must be ignored');
+    assert.equal(page.rows.length, 0);
+    latest.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
+    assert.equal(page.ready, true);
+    assert.equal(page.w, 412);
+    await until(() => !page.loading && page.message === '');
+
+    const pendingBefore = rt.device.pending.length;
+    const trash = await rt.page('trash', {});
+    trash.onInit();
+    assert.equal(rt.device.pending.length, pendingBefore + 1);
+    const late = rt.device.pending.at(-1);
+    trash.onDestroy();
+    late.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
+    assert.equal(trash.ready, false);
+    assert.equal(trash.rows.length, 0);
+    assert.equal(trash.loading, false);
+  } finally { await shutdown(rt); }
+});
+
+test('page-level zero/NaN/bad-shape/exception device info never fabricates geometry', async () => {
+  const rt = await boot();
+  try {
+    for (const [mode, pattern] of [['zero', /尺寸无效/], ['nan', /尺寸无效/], ['badshape', /尺寸无效/], ['throw', /设备信息失败/], ['fail', /设备信息失败/]]) {
+      rt.device.mode = mode;
+      const menu = await rt.page('menu', { mode: 'app' });
+      menu.onInit();
+      assert.equal(menu.ready, false, mode);
+      assert.equal(menu.w, 0, mode);
+      assert.equal(menu.h, 0, mode);
+      assert.equal(menu.info, null, mode);
+      assert.match(menu.message, pattern, mode);
+      assert.equal(menu.rows.length, 0, mode);
+      assert.equal(rt.navs.length, 0, mode);
+    }
+    for (const mode of ['zero', 'nan', 'badshape']) {
+      rt.device.mode = mode;
+      const index = await rt.page('index', {});
+      index.onInit();
+      assert.equal(index.ready, false, mode);
+      assert.equal(index.w, 0, mode);
+      assert.equal(index.h, 0, mode);
+      assert.equal(index.info, null, mode);
+      assert.match(index.message, /尺寸无效/, mode);
+      assert.equal(index.rows.length, 0, mode);
+    }
+  } finally { await shutdown(rt); }
+});
+
+test('real store history aggregates leap day across metadata pages and rejects impossible day pages', async () => {
+  const rt = await boot();
+  try {
+    for (let d = 17; d <= 29; d++) {
+      await call(rt.store, 'save', { id: 'leap-' + d, body: '闰年正文 ' + d, created: new Date(2024, 1, d, 10, 0, 0).getTime() });
+    }
+    await settle(rt.host);
+    const history = await rt.page('history', { month: '2024-02' });
+    history.onInit();
+    await until(() => history.ready && !history.loading && history.days.length === 13);
+    assert.equal(history.days[0].date, '2024-02-29');
+    assert.equal(history.days[0].num, '29');
+    assert.equal(history.days[0].title, '02 月 29 日');
+    assert.equal(history.days[0].count, 1);
+    assert.equal(history.days.at(-1).date, '2024-02-17');
+    assert.ok(history.rows.every(r => r.body === undefined));
+    const seen = [];
+    for (let guard = 0; guard < 20; guard++) {
+      for (const r of history.rows) seen.push(r.date);
+      if (!history.hasMore) break;
+      history.next();
+    }
+    assert.deepEqual(seen, Array.from(history.days, d => d.date));
+    assert.equal(history.hasPrev, true);
+    history.prev();
+    history.monthNext();
+    assert.equal(history.month, '2024-03');
+    await until(() => history.ready && !history.loading && history.month === '2024-03' && history.empty === true);
+    assert.equal(history.days.length, 0);
+    history.monthPrev();
+    assert.equal(history.month, '2024-02');
+    await until(() => history.ready && !history.loading && history.days.length === 13);
+    const navBefore = rt.navs.length;
+    history.open(history.days.find(d => d.date === '2024-02-29'));
+    const nav = await nextNav(rt, navBefore);
+    assert.equal(nav.uri, 'pages/day/day');
+    assert.deepEqual(JSON.parse(JSON.stringify(nav.params)), { day: '2024-02-29', month: '2024-02' });
+    await navGap();
+    const day = await rt.page('day', { day: '2024-02-29', month: '2024-02' });
+    day.onInit();
+    await until(() => day.ready && !day.loading && day.rows.length === 1);
+    assert.equal(day.rows[0].id, 'leap-29');
+    assert.equal(day.rows[0].date, '2024-02-29');
+    const bad = await rt.page('day', { day: '2023-02-29', month: '2023-02' });
+    bad.onInit();
+    assert.equal(bad.ready, false);
+    assert.equal(bad.w, 0);
+    assert.equal(bad.rows.length, 0);
+    assert.match(bad.message, /日期参数无效/);
+  } finally { await shutdown(rt); }
 });

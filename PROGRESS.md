@@ -609,3 +609,36 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘连续类型切换/候选未提交时的保存与放弃竞态后续边界、列表月回看闰年 2 月 29 日/非闰年拒绝与跨月边界、shell 设备失败重试时序页面级整合。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 19 轮（2026-12-19）
+
+### 本轮目标
+补全列表月回看闰年 2 月 29 日/非闰年拒绝与跨月边界、以及 `shell.js` 设备失败/超时/无效尺寸重试时序的页面级真实运行时整合回归，并承接说明已由 loop round 28 自动检查点（`4a15ab2`）提交的图形替换与 `graphics-parity` 测试。
+
+### 本轮完成项
+- 承接说明：`4a15ab2`（loop round 28 auto checkpoint）已将编辑/历史/回收站的文字符号替换为批准 V3 PNG 图标并新增 `tests/graphics-parity.test.mjs`（2 用例），此前未写入 PROGRESS；本轮回归确认其 2/2 通过，未重复改动。
+- `tests/list-menu.test.mjs` 新增 5 个用例：
+  - 闰年/非闰年日期与跨月边界：`validDay` 接受 `2024-02-29`、`2000-02-29`、`2024-04-30`、`2024-12-31`，拒绝 `2023-02-29`、`1900-02-29`、`2100-02-29`、`2024-02-30`、`2024-04-31`、`0000-02-29`、`2024-00-10`、`2024-13-01`、`2024-2-29` 及非字符串；`shiftMonth` 覆盖 `2024-02↔03`、`2023-12↔2024-01`、`0001-01→02`、`9999-12→11`，拒绝非法 delta 与越界年份。
+  - 历史月视图跨 12 条索引页聚合：`hasMore` 首页 12 条（含 2024-02-29 两条记录）→ 自动请求 offset 12 → 汇总 7 个日期降序、`02 月 29 日`、计数与预览、按 slots 分页 `next/prev` 遍历全部日期、`open` 导航 `day` 并携带 `{day, month}`。
+  - 历史月视图拒绝不可能日期元数据（`2023-02-29`）、跨月错配页（不继续扫描）、`hasMore` 但不足 12 条的残缺页。
+  - 日期页/历史页非法参数（含非闰年 2 月 29 日、非法月份/年份）诚实进入 `ready=false`、`w=0`、不查询 store、`next/prev/open` 惰性；合法闰日页正常查询并 `back` 携带月份返回历史。
+  - 历史月切换 `2024-02 → 2024-03 → 2024-02` 时先清空旧 `days/rows`，成功后按新月份重绘并保留 2 月 29 日。
+- `tests/pages-integration.test.mjs`：
+  - `createRuntime(root, options)`/`boot(root, options)` 增加可控 `device` mock（`ok/fail/throw/pending/zero/nan/badshape`，暴露 `rt.device.calls/pending`），默认行为与原测试完全一致。
+  - 新增 4 个真实运行时整合用例：七页（index/history/day/trash/menu/edit/read）设备失败时均 `ready=false,w=0,h=0,info=null`、无假几何/无导航/无正文加载，切回 `ok` 后逐页 `retry()` 经真实 store 恢复并清空错误；设备超时（虚拟时钟 6000ms）后迟到的 success 被忽略、连续 retry 只有最新代生效、`onDestroy` 使迟到设备回调失效；`zero/NaN/badshape/throw/fail` 设备信息在 menu/index 页面级不伪造几何；真实 store 保存 2024-02-17..29 共 13 条记录后历史月视图跨元数据页聚合 13 个日期并分页遍历、切到 2024-03 空月再切回、打开 2024-02-29 进入日期页显示记录、非法 `2023-02-29` 日期页诚实失败。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=180 pass=179 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `list-menu.test.mjs` 41/41、`pages-integration.test.mjs` 23/23、`graphics-parity.test.mjs` 2/2。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 396, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮仅修改测试与进度记录，未改应用源码；`4a15ab2` 的页面模板/样式改动及此前轮次源码改动仍需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘连续类型切换/候选未提交时的保存与放弃竞态后续边界（保存时未提交拼音、flash 查询返回时切换/销毁）、阅读三档字号切换后锚点/进度与 `reader.locate` 的真实 store 页面级整合、剪贴板多条引用与容量受控的更多真实路径。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

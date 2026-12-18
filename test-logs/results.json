@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-18T20:39:44.425Z",
+  "generatedAt": "2026-12-18T20:52:53.725Z",
   "node": "v22.23.4",
   "totals": {
     "files": 18,
-    "tests": 171,
-    "pass": 170,
+    "tests": 180,
+    "pass": 179,
     "fail": 0,
     "skipped": 1
   },
@@ -104,8 +104,8 @@
     {
       "file": "list-menu.test.mjs",
       "exitCode": 0,
-      "tests": 36,
-      "pass": 36,
+      "tests": 41,
+      "pass": 41,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -124,8 +124,8 @@
     {
       "file": "pages-integration.test.mjs",
       "exitCode": 0,
-      "tests": 19,
-      "pass": 19,
+      "tests": 23,
+      "pass": 23,
       "fail": 0,
       "skipped": 0,
       "failed": [],

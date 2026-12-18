@@ -129,6 +129,133 @@ test('month navigation refuses out-of-range years without throwing or querying',
   assert.match(high.p.message,/超出/);
   assert.equal(high.calls.length,highCalls);
 });
+test('leap-year day validation and month rollover boundaries are exact',()=>{
+ const f=fixture();
+ assert.equal(f.list.validDay('2024-02-29'),'2024-02-29');
+ assert.equal(f.list.validDay('2000-02-29'),'2000-02-29');
+ assert.equal(f.list.validDay('2024-04-30'),'2024-04-30');
+ assert.equal(f.list.validDay('2024-12-31'),'2024-12-31');
+ for(const bad of ['2023-02-29','1900-02-29','2100-02-29','2024-02-30','2024-04-31','2024-01-00','2024-00-10','2024-13-01','0000-02-29','2024-2-29','2024-02-29x',null,undefined,'']){
+  assert.throws(()=>f.list.validDay(bad),'must reject '+JSON.stringify(bad));
+ }
+ assert.equal(f.list.shiftMonth('2024-02',1),'2024-03');
+ assert.equal(f.list.shiftMonth('2024-03',-1),'2024-02');
+ assert.equal(f.list.shiftMonth('2023-12',1),'2024-01');
+ assert.equal(f.list.shiftMonth('2024-01',-1),'2023-12');
+ assert.equal(f.list.shiftMonth('0001-01',1),'0001-02');
+ assert.equal(f.list.shiftMonth('9999-12',-1),'9999-11');
+ assert.throws(()=>f.list.shiftMonth('2024-02',2));
+ assert.throws(()=>f.list.shiftMonth('0001-01',-1));
+ assert.throws(()=>f.list.shiftMonth('9999-12',1));
+});
+test('history month aggregates leap day across store pages and paginates by day',()=>{
+ const f=fixture('history',{month:'2024-02'});
+ assert.equal(f.calls[0][0],'list');
+ assert.equal(f.calls[0][1].offset,0);
+ assert.equal(f.calls[0][1].limit,12);
+ assert.equal(f.calls[0][1].filter,'month');
+ assert.equal(f.calls[0][1].month,'2024-02');
+ const page1=[];
+ for(const day of ['29','28','27','26','25','24'])for(const n of ['a','b'])page1.push(meta('p1-'+day+n,'2024-02-'+day));
+ f.pending.shift()(null,{items:page1,hasMore:true});
+ assert.equal(f.calls.length,2);
+ assert.equal(f.calls[1][1].offset,12);
+ assert.equal(f.calls[1][1].month,'2024-02');
+ assert.equal(f.p.days.length,0,'month is not painted until the final page arrives');
+ f.pending.shift()(null,{items:[meta('p2-01','2024-02-01')],hasMore:false});
+ assert.deepEqual(Array.from(f.p.days,x=>x.date),['2024-02-29','2024-02-28','2024-02-27','2024-02-26','2024-02-25','2024-02-24','2024-02-01']);
+ assert.equal(f.p.days[0].num,'29');
+ assert.equal(f.p.days[0].title,'02 月 29 日');
+ assert.equal(f.p.days[0].count,2);
+ assert.match(f.p.days[0].meta,/^2 \u6761 \u00b7 /);
+ const slots=f.p.slots;
+ assert.equal(f.p.rows.length,slots);
+ assert.equal(f.p.rows[0].date,'2024-02-29');
+ assert.equal(f.p.hasPrev,false);
+ assert.equal(f.p.hasMore,true);
+ const seen=[];
+ for(let guard=0;guard<20&&f.p.rows.length;guard++){
+  for(const r of f.p.rows)seen.push(r.date);
+  if(!f.p.hasMore)break;
+  f.p.next();
+ }
+ assert.deepEqual(seen,Array.from(f.p.days,x=>x.date));
+ assert.equal(f.p.hasMore,false);
+ f.p.prev();
+ assert.equal(f.p.hasPrev,true);
+ f.p.open(f.p.rows[0]);
+ assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1))),['nav','day',{day:f.p.rows[0].date,month:'2024-02'}]);
+});
+test('history rejects impossible metadata dates and mismatched month pages honestly',()=>{
+ const impossible=fixture('history',{month:'2023-02'});
+ impossible.pending.shift()(null,{items:[meta('bad','2023-02-29')],hasMore:false});
+ assert.equal(impossible.p.days.length,0);
+ assert.equal(impossible.p.rows.length,0);
+ assert.ok(impossible.p.message);
+ const mismatch=fixture('history',{month:'2024-02'});
+ mismatch.pending.shift()(null,{items:[meta('x','2024-03-01')],hasMore:true});
+ assert.equal(mismatch.p.days.length,0);
+ assert.ok(mismatch.p.message);
+ assert.equal(mismatch.calls.length,1,'mismatched month page must not continue scanning');
+ const short=fixture('history',{month:'2024-02'});
+ short.pending.shift()(null,{items:[meta('y','2024-02-29')],hasMore:true});
+ assert.equal(short.p.days.length,0);
+ assert.ok(short.p.message);
+ assert.equal(short.calls.length,1,'short hasMore page must not continue scanning');
+});
+test('day and history pages reject invalid calendar parameters without querying store',()=>{
+ for(const day of ['2023-02-29','1900-02-29','2024-02-30','2024-04-31','2024-13-01','2024-00-01','2024-02-29x','']){
+  const f=fixture('day',{day,month:'2024-02'});
+  assert.equal(f.p.ready,false,day);
+  assert.equal(f.p.w,0);
+  assert.equal(f.p.rows.length,0);
+  assert.match(f.p.message,/\u65e5\u671f\u53c2\u6570\u65e0\u6548/);
+  assert.equal(f.calls.length,0,day+' must not query store');
+  f.p.next();f.p.prev();f.p.open({id:'x',date:day});
+  assert.equal(f.calls.length,0);
+ }
+ for(const month of ['2024-13','2024-00','0000-01','2024-2','2024-02x']){
+  const f=fixture('history',{month});
+  assert.equal(f.p.ready,false,month);
+  assert.equal(f.p.w,0);
+  assert.equal(f.p.days.length,0);
+  assert.match(f.p.message,/\u65e5\u671f\u53c2\u6570\u65e0\u6548/);
+  assert.equal(f.calls.length,0,month+' must not query store');
+ }
+ const defaulted=fixture('history',{});
+ assert.equal(defaulted.p.ready,true);
+ assert.equal(defaulted.p.month,defaulted.p.today.slice(0,7));
+ assert.equal(defaulted.calls[0][1].month,defaulted.p.month);
+ const leap=fixture('day',{day:'2024-02-29',month:'2024-02'});
+ assert.equal(leap.p.ready,true);
+ assert.equal(leap.calls[0][1].filter,'day');
+ assert.equal(leap.calls[0][1].day,'2024-02-29');
+ assert.equal(leap.p.monthLabel,'2024 \u5e74 2 \u6708');
+ leap.pending.shift()(null,{items:[meta('l1','2024-02-29')],hasMore:false});
+ assert.equal(leap.p.rows.length,1);
+ leap.p.back();
+ assert.deepEqual(JSON.parse(JSON.stringify(leap.calls.at(-1))),['nav','history',{month:'2024-02'}]);
+});
+test('history month navigation crosses leap February and March while clearing old days',()=>{
+ const f=fixture('history',{month:'2024-02'});
+ f.pending.shift()(null,{items:[meta('a','2024-02-29')],hasMore:false});
+ assert.deepEqual(Array.from(f.p.days,x=>x.date),['2024-02-29']);
+ f.p.monthNext();
+ assert.equal(f.p.month,'2024-03');
+ assert.equal(f.p.monthLabel,'2024 \u5e74 3 \u6708');
+ assert.equal(f.p.days.length,0,'old month days are cleared while loading');
+ assert.equal(f.p.rows.length,0);
+ assert.equal(f.calls.at(-1)[1].month,'2024-03');
+ f.pending.shift()(null,{items:[meta('b','2024-03-31'),meta('c','2024-03-01')],hasMore:false});
+ assert.deepEqual(Array.from(f.p.days,x=>x.date),['2024-03-31','2024-03-01']);
+ assert.equal(f.p.days[0].num,'31');
+ f.p.monthPrev();
+ assert.equal(f.p.month,'2024-02');
+ assert.equal(f.p.monthLabel,'2024 \u5e74 2 \u6708');
+ assert.equal(f.calls.at(-1)[1].month,'2024-02');
+ f.pending.shift()(null,{items:[meta('a','2024-02-29')],hasMore:false});
+ assert.deepEqual(Array.from(f.p.days,x=>x.date),['2024-02-29']);
+});
 test('filter switch failure resets pagination flags so stale offsets are never requested',()=>{
   const f=fixture();
   f.pending.shift()(null,{items:[meta('a'),meta('b'),meta('c')],hasMore:true});
