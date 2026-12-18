@@ -19,6 +19,27 @@ function loadPage(name, mocks) {
 
 const geometry = { hx: 0, hy: 0, hw: 300, hit: 46, footerY: 400, keyX: 0, keyW: 300, keysY: 200, footX: 0, footW: 300, footY: 350, pad: 10, top: 50, bottom: 190, font: 22, lineHeight: 30, w: 412, h: 484, round: false };
 
+test('read rejects unfittable layout honestly without loading body or faking ready state', () => {
+  let loads = 0;
+  const shell = {
+    init(p, cb) { p.w = 412; p.h = 484; p.ready = true; cb({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' }); },
+    ensure() { throw new Error('must not continue after layout failure'); },
+    params() { return { id: 'a' }; },
+    focus() {}, clear() {}, nav() {}
+  };
+  const layout = { reader() { throw new Error('Reader window too small'); } };
+  const store = { load() { loads++; } };
+  const p = loadPage('read', { '../../common/shell': shell, '../../common/layout': layout, '../../common/reader': {}, '../../common/store-page': store });
+  p.onInit();
+  assert.equal(p.g, null);
+  assert.equal(p.ready, false);
+  assert.equal(p.w, 0);
+  assert.equal(p.h, 0);
+  assert.equal(p.loaded, false);
+  assert.equal(loads, 0);
+  assert.match(p.message, /尺寸不可用/);
+});
+
 test('read retry invalidates stale load and setting callbacks and clears old error state', () => {
   const loads = [], settings = [];
   let params = { id: 'a' };

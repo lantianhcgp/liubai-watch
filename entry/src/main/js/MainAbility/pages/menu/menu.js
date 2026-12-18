@@ -17,7 +17,7 @@ export default {
   if(['compact','normal','large'].indexOf(this.font)<0)this.font='normal';
   this.title=this.mode==='read'?'\u66f4\u591a\u64cd\u4f5c':this.mode==='record'?'\u8fd9\u6761\u8bb0\u5f55':this.mode==='tool'?'\u952e\u76d8\u5de5\u5177':this.mode==='confirm'?'\u79fb\u5165\u56de\u6536\u7ad9':this.mode==='exit'?'\u9000\u51fa\u7f16\u8f91':this.mode==='clipboard'?'\u526a\u5207\u677f':'\u7b14\u8bb0\u672c';
   shell.init(this,function(info){
-   if(!p.alive||p.gen!==gen)return;p.measure(info);
+   if(!p.alive||p.gen!==gen)return;try{p.measure(info);}catch(e){p.ready=false;p.w=0;p.h=0;p.info=null;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}
    shell.ensure(p,function(e){if(!p.alive||p.gen!==gen)return;p.loading=false;if(e){p.message=String(e);return;}p.allowed=true;p.makeRows();});
   });
  },
@@ -137,7 +137,7 @@ export default {
  },
  back:function(){if(!this.allowed||!this.ready||this.busy)return;if(this.mode==='read')shell.nav(this,'read',{id:this.id,anchor:this.params.anchor||0,font:this.font});else if(this.mode==='record'||this.mode==='confirm')shell.nav(this,'read',{id:this.id,anchor:this.params.anchor||0,font:this.font});else if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard')shell.nav(this,'edit',{id:this.id});else shell.nav(this,'index',{});},
  retry:function(){this.onInit();},
- onShow:function(){var p=this,gen=this.gen;if(!this.alive)return;if(!this.allowed){shell.focus(this);return;}shell.init(this,function(info){if(!p.alive||p.gen!==gen)return;p.measure(info);p.paint();});},
+ onShow:function(){var p=this,gen=this.gen;if(!this.alive)return;if(!this.allowed){shell.focus(this);return;}shell.init(this,function(info){if(!p.alive||p.gen!==gen)return;try{p.measure(info);}catch(e){p.ready=false;p.w=0;p.h=0;p.info=null;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.paint();});},
  onHide:function(){shell.clear(this);},
  onDestroy:function(){this.alive=false;this.gen++;this.allowed=false;this.busy=false;this.ready=false;this.info=null;this.rows=[];this.visibleRows=[];this.displayRows=[];this.fonts=[];this.toolControls=[];this.dock=[];if(shell.cancel)shell.cancel(this);else shell.clear(this);},
  onBackPress:function(){this.back();return true;}

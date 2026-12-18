@@ -16,7 +16,7 @@ function loadEdit(options = {}) {
     .replace(/^import (\w+) from ['"]([^'"]+)['"];?$/gm, (_, n, p) => 'var ' + n + '=mocks[' + JSON.stringify(p) + '];')
     .replace('export default', 'result =');
   const calls = [];
-  const state = { failInit: false, session: null };
+  const state = { failInit: false, throwLayout: false, draftFail: false, session: null };
   const shell = {
     init(p, cb) {
       p.ready = false;
@@ -30,6 +30,7 @@ function loadEdit(options = {}) {
   const layout = {
     editor(i, open) {
       calls.push(['editor', i, open]);
+      if (state.throwLayout) throw new Error('Editor window too small');
       return { hx: 10, hy: 20, hw: 200, hit: 46, keyX: 0, keyW: 300, keysY: 200, footX: 0, footW: 300, footY: 340, pad: 10, top: 70, bottom: 190, font: 22, lineHeight: 30, w: i.windowWidth, h: i.windowHeight, round: false, open };
     }
   };
@@ -63,7 +64,7 @@ function loadEdit(options = {}) {
   const store = {
     load(id, cb) { calls.push(['load', id]); cb(null, { body: 'loaded body', created: 1, revision: 3 }); },
     draftGet(cb) { calls.push(['draftGet']); cb(null, options.draft || null); },
-    draftPut(d, cb) { drafts.push(d); calls.push(['draftPut', d]); cb(null); },
+    draftPut(d, cb) { drafts.push(d); calls.push(['draftPut', d]); if (state.draftFail) cb(new Error('disk full')); else cb(null); },
     draftClear(cb) { calls.push(['draftClear']); cb(null); },
     save(r, cb) { calls.push(['save', r]); cb(null, { id: r.id || 'new' }); }
   };
@@ -132,4 +133,55 @@ test('editor stops pending draft timer on hide and destroy and ignores late time
   assert.equal(drafts.length, 0);
   assert.equal(keyboards.length, 2);
   assert.equal(keyboards.every(k => k.disposed), true);
+});
+
+test('editor rejects unfittable layout honestly and retry recovers real geometry', () => {
+  const { page: p, state, keyboards } = loadEdit();
+  state.throwLayout = true;
+  p.onInit();
+  assert.equal(p.ready, false);
+  assert.equal(p.w, 0);
+  assert.equal(p.h, 0);
+  assert.equal(p.info, null);
+  assert.equal(p.g, null);
+  assert.equal(p.kb, null);
+  assert.equal(keyboards.length, 0);
+  assert.match(p.message, /尺寸不可用/);
+  state.throwLayout = false;
+  p.retry();
+  assert.equal(p.ready, true);
+  assert.equal(p.w, 412);
+  assert.equal(p.h, 484);
+  assert.ok(p.g);
+  assert.equal(p.lines.length, 1);
+  assert.equal(keyboards.length, 1);
+  assert.match(p.message, /^$/);
+});
+
+test('editor draft write failure is honest and later draft/save callbacks stay real', () => {
+  const { page: p, timers, drafts, state, calls } = loadEdit();
+  p.onInit();
+  const first = [...timers.values()][0];
+  state.draftFail = true;
+  first.fn();
+  assert.equal(drafts.length, 1);
+  assert.match(p.message, /草稿未存/);
+  assert.equal(p.text, '');
+  state.draftFail = false;
+  p.kb.snapshot = () => ({ text: p.text, cursor: 0, type: 0, pinyin: '' });
+  p.text = 'updated';
+  p.queueDraft();
+  assert.equal(timers.size, 1);
+  [...timers.values()][0].fn();
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts[1].body, 'updated');
+  state.draftFail = true;
+  p.leaveDraft();
+  assert.equal(p.saving, false);
+  assert.match(p.message, /草稿没存上/);
+  assert.equal(calls.filter(c => c[0] === 'nav').length, 0);
+  state.draftFail = false;
+  p.leaveDraft();
+  assert.equal(calls.at(-1)[0], 'nav');
+  assert.equal(calls.at(-1)[1], 'index');
 });

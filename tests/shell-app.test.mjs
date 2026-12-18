@@ -100,9 +100,9 @@ test('shell.init failure and synchronous device exception remain honest and retr
   }
 });
 
-test('shell.init timeout sets retry hint but keeps honest failure state; late success ignored', () => {
+test('shell.init timeout clears stale geometry and sets retry hint; late success ignored', () => {
   const fixture = shellFixture({ captureOnly: true });
-  const p = { message: '' };
+  const p = { message: '', w: 412, h: 484, info: { windowWidth: 412, windowHeight: 484, screenShape: 'rect' } };
   let timedOutCb = 0;
   fixture.shell.init(p, () => { timedOutCb++; });
   assert.equal(fixture.timers.size, 1);
@@ -112,6 +112,9 @@ test('shell.init timeout sets retry hint but keeps honest failure state; late su
   fixture.timers.delete(id);
   timer.fn();
   assert.equal(p.ready, false);
+  assert.equal(p.w, 0);
+  assert.equal(p.h, 0);
+  assert.equal(p.info, null);
   assert.match(p.message, /超时/);
   assert.equal(timedOutCb, 0);
   const lateOpts = fixture.deviceCalls[0];
@@ -132,6 +135,24 @@ test('shell.init timeout sets retry hint but keeps honest failure state; late su
   newOpts.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
   assert.equal(p2.ready, true);
   assert.equal(lateCalled, 1);
+});
+
+test('shell.init page callback throw leaves honest retryable failure instead of half-ready state', () => {
+  const { shell } = shellFixture();
+  const p = { message: '' };
+  shell.init(p, () => { throw new Error('layout failed'); });
+  assert.equal(p.ready, false);
+  assert.equal(p.w, 0);
+  assert.equal(p.h, 0);
+  assert.equal(p.info, null);
+  assert.match(p.message, /初始化失败/);
+  assert.doesNotMatch(p.message, /尺寸无效/);
+  let ok = null;
+  shell.init(p, info => { ok = info; });
+  assert.equal(p.ready, true);
+  assert.equal(p.w, 412);
+  assert.equal(p.info.windowHeight, 484);
+  assert.ok(ok);
 });
 
 test('duplicate success/fail callbacks in one init settle only once', () => {

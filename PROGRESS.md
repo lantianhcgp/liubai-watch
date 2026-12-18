@@ -357,3 +357,38 @@
 - 继续逐项对照 `docs/acceptance.md` 补可自动断言缺口：优先核对 `pages/edit/edit.js` 保存失败后“继续编辑/重试/留草稿/放弃”全路径与 `menu` 退出草稿/剪贴板粘贴在真实 store 回调下的行为（结合已有 `editor-page`/`list-menu` 测试补齐未覆盖场景）。
 - 核对 `common/list-page.js` 月回看分页边界（多月、31 日、同日多条、空月）与 `pages/read/read.js` 字号切换后锚点定位一致性。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 11 轮（2026-12-19）
+
+### 本轮目标
+修复设备尺寸校验通过但页面布局计算抛错时（小窗口等）页面停留在半就绪/异常逃逸的问题，清理 `shell.init` 超时后的旧几何残留，并补齐编辑草稿写入失败的真实回调回归。
+
+### 本轮完成项
+- `common/shell.js`：
+  - 超时路径清空 `p.w`/`p.h`/`p.info`，与设备失败/尺寸无效语义一致，不保留上一次成功几何。
+  - 设备成功回调调用页面 `cb(d)` 时捕获页面初始化/布局异常：失败则置 `ready=false`、清零 `w/h/info`、提示“页面初始化失败，点按重试”（不误报为尺寸无效），保持可重试。
+- 页面布局异常兜底（不再半就绪）：
+  - `common/list-page.js`：`init` 中 `geometry` 抛错时 `ready=false`、清零宽高、递增 `listGen`、提示“设备尺寸不可用，点按重试”，不继续 ensure/查询。
+  - `pages/edit/edit.js`：`shell.init` 回调先校验 `layout.editor`，失败清空 `g/info/ready/w/h` 并提示，重试可恢复。
+  - `pages/read/read.js`：初始 `layout.reader` 与 `settingGet` 回调内重排均捕获异常；已存字号放不下时回落 normal 重排，仍失败则 `g=null/ready=false/w=h=0/loaded=false` 并提示。
+  - `pages/menu/menu.js`：`onInit` 与 `onShow` 的 `measure` 抛错均转为非就绪失败态（`allowed=false`、清几何与提示），不逃逸异常。
+- 测试：
+  - `tests/shell-app.test.mjs`：超时清旧几何断言；页面回调抛错后诚实失败态并可重试成功。
+  - `tests/edit-runtime.test.mjs`：布局抛错不建键盘、重试恢复；草稿定时写入失败提示且不伪造保存，后续草稿/留草稿失败保留状态、成功才导航。
+  - `tests/lifecycle-guards.test.mjs`：阅读布局抛错不加载正文、不伪造就绪。
+  - `tests/list-menu.test.mjs`：合法但过小窗口下列表/菜单/菜单 `onShow` 均保持失败可重试且无 store 调用。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，16 个测试文件，`TOTAL tests=134 pass=133 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 311, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/shell.js`、`common/list-page.js` 与 edit/read/menu 页面源码，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言的缺口：优先 `pages/read/read.js` 字号切换后锚点/进度一致性与 `reader.locate` 边界，`pages/edit/edit.js` 保存失败后“继续编辑→再次保存”与旧正文保留的整合用例（用真实 `common/store.js` + 文件宿主），以及 `common/keyboard.js` 横滑越界/类型切换时拼音提交与 3072 预算边界。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
