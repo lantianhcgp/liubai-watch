@@ -829,8 +829,6 @@ test('punctuation-only record pages and edits without unrecoverable layout failu
 
     const edit = await rt.page('edit', {id: 'punct1'});
     edit.onInit();
-    await sleep(400); console.log("DBG",edit.kb?"kb":"nokb",edit.ready,edit.text.length,body.length,JSON.stringify(edit.message),JSON.stringify(edit.params),edit.id);
-    await sleep(400); console.log("DBG",edit.kb?"kb":"nokb",edit.ready,edit.text.length,body.length,JSON.stringify(edit.message),JSON.stringify(edit.params),edit.id);
     await until(() => edit.kb && edit.ready && edit.text === body);
     edit.kb.setCursor(body.length);
     assert.equal(edit.kb.insert('。'), true);
@@ -953,4 +951,121 @@ test('extreme record with long unbroken text, marks after newline and lone CR re
     edit.onDestroy();
     await settle(rt.host);
   } finally { await shutdown(rt); }
+});
+
+test('continuous taps, type switch commits pinyin and rapid save submits exactly once', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    await navGap();
+    for (const ch of 'ni') tapLetter(edit, ch);
+    await until(() => edit.pinyin === 'ni');
+    await until(() => edit.candidates.length > 0);
+    edit.mode();
+    await until(() => edit.type === 1 && edit.text === 'ni' && edit.pinyin === '');
+    edit.mode();
+    await until(() => edit.type === 2);
+    await navGap();
+    tapLetter(edit, 'q');
+    await until(() => edit.text === 'niQ');
+
+    const before = rt.navs.length;
+    edit.save(); edit.save(); edit.applyAction('save');
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    await settle(rt.host);
+    assert.equal(rt.navs.length, before + 1, 'rapid save taps navigate once');
+    const listed = await call(rt.store, 'list', {offset: 0, limit: 12, filter: 'all'});
+    assert.equal(listed.items.length, 1);
+    assert.equal(listed.items[0].id, nav.params.id);
+    const saved = await call(rt.store, 'load', nav.params.id);
+    assert.equal(saved.body, 'niQ');
+    assert.equal(saved.revision, 1);
+
+    await navGap();
+    const edit2 = await rt.page('edit', {id: saved.id});
+    edit2.onInit();
+    await until(() => edit2.kb && edit2.ready && edit2.text === 'niQ');
+    edit2.kb.setCursor(edit2.text.length);
+    assert.equal(edit2.kb.insert('!'), true);
+    await until(() => edit2.text === 'niQ!');
+    const before2 = rt.navs.length;
+    edit2.save(); edit2.applyAction('save');
+    await nextNav(rt, before2);
+    await settle(rt.host);
+    assert.equal(rt.navs.length, before2 + 1, 'rapid update save never double submits');
+    const again = await call(rt.store, 'load', saved.id);
+    assert.equal(again.body, 'niQ!');
+    assert.equal(again.revision, 2, 'one save bumps revision exactly once');
+    assert.equal(again.created, saved.created);
+
+    await navGap();
+    const edit3 = await rt.page('edit', {action: 'new'});
+    edit3.onInit();
+    await until(() => edit3.kb && edit3.ready);
+    await navGap();
+    for (const ch of 'ma') tapLetter(edit3, ch);
+    await until(() => edit3.pinyin === 'ma');
+    const before3 = rt.navs.length;
+    edit3.applyAction('discard');
+    const nav3 = await nextNav(rt, before3);
+    assert.equal(nav3.uri, 'pages/index/index');
+    await settle(rt.host);
+    assert.equal(await call(rt.store, 'draftGet'), null);
+    const listed2 = await call(rt.store, 'list', {offset: 0, limit: 12, filter: 'all'});
+    assert.equal(listed2.items.length, 1, 'discard with pending pinyin creates no record');
+    assert.equal((await call(rt.store, 'load', saved.id)).body, 'niQ!');
+  } finally { await shutdown(rt); }
+});
+
+test('interrupted index commit and orphan page recover the last complete version on reload', async () => {
+  const rt = await boot();
+  let rt2 = null;
+  try {
+    await call(rt.store, 'save', {id: 'int1', body: '版本一', created: 1700000000000});
+    await call(rt.store, 'save', {id: 'int1', body: '版本二', created: 1700000000000});
+    for (let i = 1; i <= 5; i++) await call(rt.store, 'save', {id: 'f' + i, body: '填充' + i});
+    await settle(rt.host);
+
+    const dir = rt.host.local('internal://app/lb1/p0');
+    const slots = [];
+    for (const n of ['i0.json', 'i1.json']) slots.push({n, seq: JSON.parse(await fs.readFile(dir + '/' + n, 'utf8')).seq});
+    slots.sort((a, b) => b.seq - a.seq);
+    const next = 'i' + ((slots[0].seq + 1) % 2) + '.json';
+    await fs.writeFile(dir + '/' + next, '{"v":1,"seq":' + (slots[0].seq + 1) + ',"data":{"items":[');
+
+    rt.host.inject('writeText', /\/p1\/i1\.json$/, 'partial');
+    let failed = false;
+    try { await call(rt.store, 'save', {id: 'int2', body: '孤儿正文'}); } catch (e) { failed = true; }
+    assert.equal(failed, true);
+    await settle(rt.host);
+    await fs.writeFile(rt.host.local('internal://app/lb1/p1/i1.json'), '{"v":1,"seq":1,"data":{"items":[');
+
+    const root = rt.host.root;
+    rt.host.clock.dispose();
+
+    rt2 = await boot(root);
+    const recovered = await call(rt2.store, 'load', 'int1');
+    assert.equal(recovered.body, '版本二');
+    assert.equal(recovered.created, 1700000000000);
+    const listed = await call(rt2.store, 'list', {offset: 0, limit: 12, filter: 'all'});
+    assert.deepEqual(Array.from(listed.items, x => x.id).sort(), ['f1', 'f2', 'f3', 'f4', 'f5', 'int1']);
+    let missing = false;
+    try { await call(rt2.store, 'load', 'int2'); } catch (e) { missing = /Record not found/.test(String(e)); }
+    assert.equal(missing, true, 'interrupted orphan record must not appear');
+
+    const nextVersion = await call(rt2.store, 'save', {id: 'int1', body: '版本三'});
+    assert.equal(nextVersion.revision, 3);
+    const orphanRetry = await call(rt2.store, 'save', {id: 'int2', body: '恢复后新记录'});
+    assert.equal(orphanRetry.revision, 1);
+    await settle(rt2.host);
+    const all = await call(rt2.store, 'list', {offset: 0, limit: 12, filter: 'all'});
+    assert.deepEqual(Array.from(all.items, x => x.id).sort(), ['f1', 'f2', 'f3', 'f4', 'f5', 'int1', 'int2']);
+    assert.equal((await call(rt2.store, 'load', 'int1')).body, '版本三');
+  } finally {
+    if (rt2) await shutdown(rt2);
+    else { try { await rt.host.cleanup(); } catch (e) {} }
+  }
 });

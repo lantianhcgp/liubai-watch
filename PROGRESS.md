@@ -548,3 +548,30 @@
 ### 下一阶段
 - 对照 `docs/acceptance.md` 继续补可自动断言缺口：键盘连续类型切换/候选未提交时的保存与放弃竞态、真实 store 中断恢复（进程中断后恢复最后完整版本）与磁盘满/写盘停滞路径、阅读三档字号切换后锚点与 `reader.locate` 边界核对。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 17 轮（2026-12-19）
+
+### 本轮目标
+补真实 store 流程下的键盘连续输入/类型切换提交拼音、连点保存单次提交不多建 ID、带未提交拼音放弃不落库，以及进程中断（索引半写、孤立新页）后重载恢复最后完整版本的自动化整合回归；清理测试中残留调试输出。
+
+### 本轮完成项
+- `tests/pages-integration.test.mjs`：
+  - 移除 `punctuation-only record pages...` 用例中残留的两行 `console.log("DBG",...)` 调试输出与多余等待。
+  - 新增 `continuous taps, type switch commits pinyin and rapid save submits exactly once`：真实编辑器点按输入拼音 `ni`（flash 候选命中）→ `mode()` 类型切换原子提交拼音为正文并循环到英文大写类型 → 再点按生成 `niQ`；连续 `save()/save()/applyAction('save')` 仅导航一次、列表仅 1 条记录、revision=1；编辑现有记录再次连点保存仅导航一次、revision 精确 +1、created 不变；新建页输入未提交拼音 `ma` 后 `discard` 不创建记录、无草稿残留、原记录正文不变。
+  - 新增 `interrupted index commit and orphan page recover the last complete version on reload`：真实磁盘写入双代索引后，向下一代会覆盖的槽位写入半截 JSON 模拟提交中断，并在新建第 7 条记录（新页 p1）索引写入时注入 partial 故障后再补写半截 i1.json 模拟进程死亡；在同一磁盘目录启动全新运行时，已存 6 条记录完整恢复（int1 为最新完整版本「版本二」且 created 保留），孤立记录不可见（`Record not found`），随后继续编辑现有记录（revision=3）与新记录均成功，列表最终 7 条。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，17 个测试文件，`TOTAL tests=163 pass=162 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `pages-integration.test.mjs`：19/19 通过。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 372, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮未修改应用源码，仅新增测试与清理调试输出；此前轮次的源码改动仍需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact。
+
+### 下一阶段
+- 对照 `docs/acceptance.md` 继续补可自动断言缺口：阅读三档字号切换后锚点/进度与 `reader.locate` 边界、剪贴板多条引用与容量受控的更多真实路径、列表月回看 24 年/闰年与跨月边界（已有跨年/空月/同日多条），以及 `shell.js` 设备失败后重试时序的页面级整合。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
