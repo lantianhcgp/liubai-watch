@@ -1,0 +1,431 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import {FileHost} from './file-host.mjs';
+import {fileURLToPath} from 'node:url';
+
+const base = new URL('../entry/src/main/js/MainAbility/', import.meta.url);
+
+async function createRuntime() {
+  const host = await FileHost.temporary();
+  const origLocal = host.local.bind(host);
+  host.local = uri => {
+    if (uri.startsWith('internal://app/rawfile/')) {
+      return fileURLToPath(new URL('../entry/src/main/resources/' + uri.slice('internal://app/rawfile/'.length), import.meta.url));
+    }
+    return origLocal(uri);
+  };
+  const navs = [];
+  let routeParams = {};
+  const context = vm.createContext({
+    console,
+    setTimeout: (fn, ms) => host.clock.setTimeout(fn, ms),
+    clearTimeout: id => host.clock.clearTimeout(id),
+    Date, Math, JSON, Number, String, Array, Object, Error, isFinite, parseInt, parseFloat, RegExp, Uint8Array
+  });
+  const systemFile = new vm.SyntheticModule(['default'], function () { this.setExport('default', host); }, { context });
+  const systemDevice = new vm.SyntheticModule(['default'], function () {
+    this.setExport('default', { getInfo(o) { o.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' }); } });
+  }, { context });
+  const systemRouter = new vm.SyntheticModule(['default'], function () {
+    this.setExport('default', { replace(o) { navs.push({ uri: o.uri, params: o.params }); } });
+  }, { context });
+  const cache = new Map();
+  function source(url) {
+    let id = typeof url === 'string' ? url : url.href;
+    if (!/\.js(\?|$)/.test(id) && !id.includes('?')) id = new URL(id + '.js', 'file:///').href;
+    if (cache.has(id)) return cache.get(id);
+    const promise = (async () => {
+      let realId = id, text;
+      try { text = await fs.readFile(new URL(realId), 'utf8'); }
+      catch (e) {
+        if (e.code !== 'ENOENT' && e.code !== 'EISDIR') throw e;
+        try { text = await fs.readFile(new URL(id + '.js'), 'utf8'); realId = new URL(id + '.js').href; }
+        catch (e2) { if (e2.code !== 'ENOENT') throw e2; text = 'export default {};'; }
+      }
+      const mod = new vm.SourceTextModule(text, { context, identifier: realId });
+      await mod.link(spec => {
+        if (spec === '@system.file') return systemFile;
+        if (spec === '@system.device') return systemDevice;
+        if (spec === '@system.router') return systemRouter;
+        return source(new URL(spec, realId).href);
+      });
+      return mod;
+    })();
+    cache.set(id, promise);
+    return promise;
+  }
+  async function load(rel) {
+    const url = new URL(rel, base);
+    const mod = await source(url.href);
+    if (mod.status === 'unlinked') await mod.link(() => { throw new Error('unexpected'); });
+    if (mod.status !== 'evaluated') await mod.evaluate();
+    return mod.namespace.default;
+  }
+  const app = await load('app.js');
+  app.getLiubaiParams = () => routeParams;
+  app.setLiubaiParams = p => { routeParams = p || {}; };
+  const pages = [];
+  async function page(name, params) {
+    routeParams = params || {};
+    const def = await load('pages/' + name + '/' + name + '.js');
+    const p = Object.create(def.data ? Object.assign({}, def.data) : {});
+    Object.assign(p, JSON.parse(JSON.stringify(def.data || {})));
+    for (const k of Object.keys(def)) if (!(k in p) || typeof def[k] === 'function') p[k] = def[k];
+    p.$vm = { $app: { $def: app } };
+    pages.push(p);
+    return p;
+  }
+  return { host, app, navs, page, load, pages };
+}
+
+async function until(fn, ms = 4000) {
+  const start = Date.now();
+  while (!fn()) {
+    if (Date.now() - start > ms) throw new Error('timeout waiting');
+    await new Promise(r => setTimeout(r, 3));
+  }
+}
+
+async function settle(host) { await host.idle(); await new Promise(r => setTimeout(r, 5)); await host.idle(); }
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const navGap = () => sleep(220);
+
+function call(store, method, ...args) {
+  return new Promise((res, rej) => store[method](...args, (e, v) => e ? rej(e) : res(v)));
+}
+
+async function boot() {
+  const rt = await createRuntime();
+  rt.app.onCreate();
+  await until(() => rt.app.getLiubaiStoreState() === 'ready');
+  rt.store = rt.app.getStore();
+  return rt;
+}
+
+async function shutdown(rt) {
+  for (const p of rt.pages) {
+    try { if (p && typeof p.onDestroy === 'function') p.onDestroy(); } catch (e) {}
+  }
+  try { rt.app.onDestroy(); } catch (e) {}
+  await rt.host.cleanup();
+}
+
+async function nextNav(rt, before) {
+  await until(() => rt.navs.length > before);
+  return rt.navs.at(-1);
+}
+
+test('real store round-trip: edit update preserves created/revision and new note persists', async () => {
+  const rt = await boot();
+  try {
+    const seeded = await call(rt.store, 'save', {id: 'rec1', body: '原始正文第一段。\n\n第二段内容。', created: 1700000000000});
+    assert.equal(seeded.created, 1700000000000);
+    const edit = await rt.page('edit', {id: 'rec1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text.length > 0);
+    assert.equal(edit.open, false);
+    assert.equal(edit.text, '原始正文第一段。\n\n第二段内容。');
+    edit.kb.setCursor(edit.text.length);
+    assert.equal(edit.kb.insert('\n新增内容'), true);
+    await until(() => edit.text.endsWith('新增内容'));
+    const before = rt.navs.length;
+    edit.save();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    assert.equal(nav.params.id, 'rec1');
+    await settle(rt.host);
+    const saved = await call(rt.store, 'load', 'rec1');
+    assert.equal(saved.body, '原始正文第一段。\n\n第二段内容。\n新增内容');
+    assert.equal(saved.created, 1700000000000);
+    assert.ok(saved.revision > seeded.revision);
+
+    await navGap();
+    const fresh = await rt.page('edit', {action: 'new'});
+    fresh.onInit();
+    await until(() => fresh.kb && fresh.ready);
+    assert.equal(fresh.id, '');
+    assert.equal(fresh.kb.insert('新记录正文'), true);
+    await until(() => fresh.text === '新记录正文');
+    const beforeNew = rt.navs.length;
+    fresh.save();
+    const nav2 = await nextNav(rt, beforeNew);
+    assert.equal(nav2.uri, 'pages/read/read');
+    assert.ok(nav2.params.id);
+    await settle(rt.host);
+    const created = await call(rt.store, 'load', nav2.params.id);
+    assert.equal(created.body, '新记录正文');
+  } finally { await shutdown(rt); }
+});
+
+test('save failure keeps old body and editor snapshot, retry writes real edit', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'rec1', body: '原始正文第一段。\n\n第二段内容。', created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'rec1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text.length > 0);
+    edit.kb.setCursor(edit.text.length);
+    edit.kb.insert('\n新增内容');
+    await until(() => edit.text.endsWith('新增内容'));
+
+    rt.host.inject('writeText', /\/b/, 'partial');
+    edit.save();
+    await until(() => !edit.saving && edit.message.indexOf('没存上') >= 0);
+    assert.equal(edit.text.endsWith('新增内容'), true);
+    assert.equal(edit.id, 'rec1');
+    await settle(rt.host);
+    const preserved = await call(rt.store, 'load', 'rec1');
+    assert.equal(preserved.body, '原始正文第一段。\n\n第二段内容。');
+    assert.equal(preserved.created, 1700000000000);
+    assert.equal(rt.navs.length, 0);
+
+    edit.kb.insert('！');
+    await until(() => edit.text.endsWith('！'));
+    edit.save();
+    const nav = await nextNav(rt, 0);
+    assert.equal(nav.uri, 'pages/read/read');
+    await settle(rt.host);
+    const after = await call(rt.store, 'load', 'rec1');
+    assert.equal(after.body, '原始正文第一段。\n\n第二段内容。\n新增内容！');
+    assert.equal(after.created, 1700000000000);
+    assert.ok(after.revision > preserved.revision);
+  } finally { await shutdown(rt); }
+});
+
+test('draft failure is honest, retry persists, and complete draft state restores', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('草稿正文');
+    await until(() => edit.text === '草稿正文');
+
+    rt.host.inject('writeText', /\/b/, 'partial');
+    edit.leaveDraft();
+    await until(() => !edit.saving && edit.message.indexOf('草稿没存上') >= 0);
+    assert.equal(rt.navs.length, 0);
+    await settle(rt.host);
+    assert.equal(await call(rt.store, 'draftGet'), null);
+
+    edit.leaveDraft();
+    const nav = await nextNav(rt, 0);
+    assert.equal(nav.uri, 'pages/index/index');
+    await settle(rt.host);
+    const saved = await call(rt.store, 'draftGet');
+    assert.equal(saved.body, '草稿正文');
+
+    await navGap();
+    const edit2 = await rt.page('edit', {action: 'new'});
+    edit2.onInit();
+    await until(() => edit2.kb && edit2.ready);
+    edit2.kb.insert('草稿正文');
+    await until(() => edit2.text === '草稿正文');
+    edit2.kb.setCursor(2);
+    edit2.kb.insert('😀');
+    await until(() => edit2.text.includes('😀'));
+    edit2.kb.typeNext();
+    edit2.kb.typeNext();
+    await until(() => edit2.type === 2);
+    edit2.open = false;
+    await navGap();
+    const before = rt.navs.length;
+    edit2.leaveDraft();
+    await nextNav(rt, before);
+    await settle(rt.host);
+    const draft = await call(rt.store, 'draftGet');
+    assert.equal(draft.body, '草稿😀正文');
+    assert.equal(draft.type, 2);
+    assert.equal(draft.open, false);
+    assert.equal(draft.cursor, 4);
+
+    await navGap();
+    const restored = await rt.page('edit', {id: draft.id, draft: true});
+    restored.onInit();
+    await until(() => restored.kb && restored.ready);
+    assert.equal(restored.text, '草稿😀正文');
+    assert.equal(restored.cursor, 4);
+    assert.equal(restored.type, 2);
+    assert.equal(restored.open, false);
+    assert.equal(restored.base, draft.original);
+  } finally { await shutdown(rt); }
+});
+
+test('keyboard byte budget rejects overflow atomically and boundary body saves exactly', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    assert.equal(edit.kb.insert('a'.repeat(3072)), true);
+    await until(() => edit.text.length === 3072);
+    assert.equal(edit.counter, '3072 / 3072');
+
+    assert.equal(edit.kb.insert('b'), false);
+    await until(() => edit.message === 'LIMIT');
+    assert.equal(edit.text.length, 3072);
+    assert.equal(edit.kb.insert('中'), false);
+
+    assert.equal(edit.kb.backspace(), true);
+    await until(() => edit.text.length === 3071);
+    assert.equal(edit.message, '');
+    assert.equal(edit.kb.insert('b'), true);
+    await until(() => edit.text.length === 3072);
+    assert.equal(edit.kb.insert('中'), false);
+    await until(() => edit.message === 'LIMIT');
+    assert.equal(edit.text.length, 3072);
+
+    const before = rt.navs.length;
+    edit.save();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    await settle(rt.host);
+    const saved = await call(rt.store, 'load', nav.params.id);
+    assert.equal(saved.body, 'a'.repeat(3071) + 'b');
+    assert.equal(Buffer.byteLength(saved.body, 'utf8'), 3072);
+  } finally { await shutdown(rt); }
+});
+
+test('reading keeps anchor across font change, reaches last line and restores setting', async () => {
+  const rt = await boot();
+  try {
+    const body = '今日随记\n\n' + ('这是一段完整正文，不能摘要。Hello world!\n下一段保持原文与换行。\n\n').repeat(24) + '这是全文最后一句。';
+    await call(rt.store, 'save', {id: 'long1', body, created: 1700000000000});
+    const read = await rt.page('read', {id: 'long1'});
+    read.onInit();
+    await until(() => read.loaded);
+    assert.equal(read.font, 'normal');
+    assert.equal(read.anchor, 0);
+    assert.ok(read.total > 1);
+    read.turn(1);
+    read.turn(1);
+    await settle(rt.host);
+    const keepAnchor = read.anchor;
+    assert.ok(keepAnchor > 0);
+    assert.ok(read.progressW > 0 && read.progressW <= read.trackW);
+
+    await navGap();
+    const beforeMore = rt.navs.length;
+    read.more();
+    const more = await nextNav(rt, beforeMore);
+    assert.equal(more.uri, 'pages/menu/menu');
+    assert.equal(more.params.mode, 'read');
+    assert.equal(more.params.anchor, keepAnchor);
+
+    const menu = await rt.page('menu', more.params);
+    menu.onInit();
+    await until(() => menu.allowed);
+    assert.deepEqual(Array.from(menu.rows, r => r.action), ['reader-start', 'edit', 'record']);
+    menu.setFont('large');
+    await until(() => !menu.busy && menu.font === 'large');
+    await settle(rt.host);
+    const setting = await call(rt.store, 'settingGet', 'read-long1');
+    assert.equal(setting.font, 'large');
+    assert.equal(setting.anchor, keepAnchor);
+
+    await navGap();
+    const beforeBack = rt.navs.length;
+    menu.back();
+    const back = await nextNav(rt, beforeBack);
+    assert.equal(back.uri, 'pages/read/read');
+    assert.equal(back.params.font, 'large');
+    const read2 = await rt.page('read', back.params);
+    read2.onInit();
+    await until(() => read2.loaded);
+    assert.equal(read2.font, 'large');
+    assert.ok(read2.page.start <= keepAnchor);
+    assert.ok(read2.page.end > keepAnchor);
+    assert.equal(read2.text, body);
+
+    let guard = 0;
+    while (read2.page.end < read2.text.length && guard++ < 500) read2.turn(1);
+    assert.equal(read2.page.end, read2.text.length);
+    assert.equal(read2.lines.at(-1).text, '这是全文最后一句。');
+    assert.ok(read2.counter.startsWith('已读完'));
+    const lastAnchor = read2.anchor;
+    await settle(rt.host);
+
+    await navGap();
+    const read3 = await rt.page('read', {id: 'long1'});
+    read3.onInit();
+    await until(() => read3.loaded);
+    assert.equal(read3.font, 'large');
+    assert.ok(read3.page.start <= lastAnchor);
+    assert.ok(read3.page.end > lastAnchor || lastAnchor === read3.text.length);
+  } finally { await shutdown(rt); }
+});
+
+test('list pages page, filter pinned, aggregate month, page day and restore trash with real store', async () => {
+  const rt = await boot();
+  try {
+    for (let i = 0; i < 8; i++) {
+      const day = i < 5 ? 3 : 10;
+      await call(rt.store, 'save', {id: 'n' + i, body: '第' + i + '条正文\n内容', created: new Date(2026, 10, day, 12, i).getTime(), pinned: i === 0});
+    }
+    await call(rt.store, 'save', {id: 'old', body: '十月记录', created: new Date(2026, 9, 20, 9, 0).getTime()});
+
+    const index = await rt.page('index', {});
+    index.onInit();
+    await until(() => index.ready && !index.loading);
+    assert.ok(index.rows.length > 0 && index.rows.length <= index.slots);
+    assert.equal(index.rows[0].id, 'n0');
+    assert.ok(index.rows.every(r => r.body === undefined));
+    assert.equal(index.hasMore, true);
+    assert.equal(index.offset, 0);
+    index.next();
+    await until(() => !index.loading);
+    assert.equal(index.offset, index.slots);
+    assert.equal(index.hasPrev, true);
+    assert.ok(!index.rows.some(r => r.id === 'n0'));
+    index.toggleFilter();
+    await until(() => !index.loading);
+    assert.equal(index.filter, 'pinned');
+    assert.deepEqual(Array.from(index.rows, r => r.id), ['n0']);
+    assert.equal(index.hasMore, false);
+
+    await navGap();
+    const hist = await rt.page('history', {month: '2026-11'});
+    hist.onInit();
+    await until(() => hist.ready && !hist.loading);
+    assert.equal(hist.monthLabel, '2026 年 11 月');
+    assert.deepEqual(Array.from(hist.rows, r => r.date), ['2026-11-10', '2026-11-03']);
+    hist.monthPrev();
+    await until(() => !hist.loading);
+    assert.equal(hist.monthLabel, '2026 年 10 月');
+    assert.deepEqual(Array.from(hist.rows, r => r.id), ['2026-10-20']);
+
+    await navGap();
+    const day = await rt.page('day', {day: '2026-11-03', month: '2026-11'});
+    day.onInit();
+    await until(() => day.ready && !day.loading);
+    assert.equal(day.rows[0].id, 'n0');
+    assert.equal(day.hasMore, true);
+    const firstIds = Array.from(day.rows, r => r.id);
+    day.next();
+    await until(() => !day.loading);
+    assert.equal(day.hasPrev, true);
+    assert.equal(day.hasMore, false);
+    assert.ok(!firstIds.includes(day.rows[0].id));
+    assert.ok(day.rows.every(r => r.date === '2026-11-03'));
+
+    await navGap();
+    await call(rt.store, 'flag', 'n1', {deleted: true});
+    const trash = await rt.page('trash', {});
+    trash.onInit();
+    await until(() => trash.ready && !trash.loading);
+    assert.deepEqual(Array.from(trash.rows, r => r.id), ['n1']);
+    const beforeOpen = rt.navs.length;
+    trash.open(trash.rows[0]);
+    const nav = await nextNav(rt, beforeOpen);
+    assert.equal(nav.uri, 'pages/read/read');
+    assert.equal(nav.params.id, 'n1');
+    assert.equal(nav.params.notice, 'restored');
+    await settle(rt.host);
+    const restored = await call(rt.store, 'load', 'n1');
+    assert.equal(restored.deleted, false);
+    assert.equal(restored.body, '第1条正文\n内容');
+  } finally { await shutdown(rt); }
+});
