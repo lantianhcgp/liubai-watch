@@ -896,3 +896,31 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：短标题与行距边界在编辑页/折叠键盘下的排版一致性、`menu` 退出菜单各动作遇到会话缺失/损坏时的恢复路径、以及键盘类型横滑失败后的偏移复位与候选隔离边界。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 28 轮（2026-12-19）
+
+### 本轮目标
+修复键盘触摸结束时的面板偏移残留：边缘横滑触发类型切换失败（拼音提交超 3072 预算）后偏移停在越界值，抖动点按与斜向/竖向滑动后偏移漂移，并补边界回归。
+
+### 本轮完成项
+- 实际复现（真实加载 `common/keyboard.js`）：`text='a'.repeat(3071), pinyin='ni', type=1` 左滑到边后 `touchEnd` 返回 `false` 但 `sheetOffset=-252.67`（越出正常范围 `[-166.5, 0]`）；横向拖到 `dx=-25` 再以 `dx=-10` 松手（点按）后 `sheetOffset=-25`；斜向下滑 `dx=-30→-20, dy=40` 后 `sheetOffset=-30` 且无输入。
+- `common/keyboard.js`：`end()` 重算当前类型下的合法最小偏移 `min`；非横向切换手势（点按、竖向/斜向滑动、长按抑制）若偏移偏离触摸前值，则夹回 `[min, 0]` 并同步 `emit()`；边缘横滑调用 `typeTo` 失败时恢复夹紧后的触摸前偏移并 `emit()`，不再停留在越界橡皮筋偏移上（类型、拼音与候选保持不变）。仍保持纯 ASCII、pre-ES6。
+- `tests/keyboard.test.mjs` 新增 2 个用例：
+  - `negative: failed edge type switch restores sheet offset and keeps composition`：超预算拼音在边缘横滑切换类型失败后返回 `false`、类型/拼音/正文不变、报 `LIMIT`、`sheetOffset` 回到 0；清空拼音后正常点按仍依据正确偏移输入。
+  - `negative: wobble taps and vertical or diagonal drags never leave sheet offset drifted`：抖动点按仍输入正确键且偏移归零；斜向下滑不输入且偏移归零；上滑（shift）输入 `1` 且偏移归零。
+
+### 验证结果（真实记录）
+- `node --experimental-vm-modules tests/keyboard.test.mjs`：exit 0，`tests=26 pass=25 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=205 pass=204 fail=0 skipped=1`；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 460, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/keyboard.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：`menu` 退出菜单各动作遇到会话缺失/损坏时的恢复路径、阅读三档字号切换后锚点/进度与 `reader.locate` 的页面级整合边界、以及编辑页在折叠/展开键盘下短标题与行距排版一致性。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

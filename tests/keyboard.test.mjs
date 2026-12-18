@@ -163,6 +163,43 @@ test('watch keyboard sources stay ASCII and pre-ES6; MIT license retained',async
   for(const name of ['keyboard.js','lookupDictV5.js']){const s=await fs.readFile(new URL(name,base),'utf8');assert.ok(/^[\x00-\x7f]*$/.test(s));assert.ok(!/\basync\s|\bawait\s|\?\.|\?\?|\bPromise\b|\bMap\b|\bBuffer\b|\.\.\./.test(s));}
   assert.match(await fs.readFile(new URL('keyboard/LICENSE',base),'utf8'),/MIT License/);
 });
+test('negative: failed edge type switch restores sheet offset and keeps composition',async()=>{
+  const {keyboard}=await load(),errors=[],c=keyboard.create({text:'a'.repeat(3071),pinyin:'ni',type:1,onError:e=>errors.push(e)});
+  const e=key(0,0),left=event(e.globalX-400,e.globalY);
+  assert.equal(c.touchStart(e,geom),true);
+  assert.equal(c.touchMove(left,geom),true);
+  assert.ok(c.snapshot().sheetOffset<0,'drag moves sheet while touching');
+  assert.equal(c.touchEnd(left,geom),false);
+  assert.equal(c.snapshot().type,1);
+  assert.equal(c.snapshot().pinyin,'ni');
+  assert.equal(c.snapshot().text,'a'.repeat(3071));
+  assert.equal(c.snapshot().sheetOffset,0);
+  assert.equal(errors.at(-1),'LIMIT');
+  c.backspace();c.backspace();assert.equal(c.snapshot().pinyin,'');
+  tap(c,0,0);assert.equal(c.snapshot().text,'a'.repeat(3071)+'q');
+  assert.equal(c.snapshot().sheetOffset,0);
+  c.dispose();
+});
+test('negative: wobble taps and vertical or diagonal drags never leave sheet offset drifted',async()=>{
+  const {keyboard}=await load(),c=keyboard.create({type:1});
+  const s=key(0,0);
+  assert.equal(c.touchStart(s,geom),true);
+  assert.equal(c.touchMove(event(s.globalX-25,s.globalY),geom),true);
+  assert.equal(c.touchEnd(event(s.globalX-10,s.globalY),geom),true);
+  assert.equal(c.snapshot().text,'q');
+  assert.equal(c.snapshot().sheetOffset,0);
+  assert.equal(c.touchStart(s,geom),true);
+  assert.equal(c.touchMove(event(s.globalX-30,s.globalY+5),geom),true);
+  assert.equal(c.touchEnd(event(s.globalX-20,s.globalY+40),geom),true);
+  assert.equal(c.snapshot().text,'q');
+  assert.equal(c.snapshot().sheetOffset,0);
+  assert.equal(c.touchStart(s,geom),true);
+  assert.equal(c.touchMove(event(s.globalX,s.globalY-30),geom),true);
+  assert.equal(c.touchEnd(event(s.globalX,s.globalY-30),geom),true);
+  assert.equal(c.snapshot().text,'q1');
+  assert.equal(c.snapshot().sheetOffset,0);
+  c.dispose();
+});
 test('newline-adjacent combining marks and dangling ZWJ stay separate clusters',async()=>{
   const {keyboard}=await load(),seg=new Intl.Segmenter('en',{granularity:'grapheme'});
   const corpus=['a\n\u0301b','a\r\n\u0301b','a\u200d\nb','a\u200d\r\nb'];
