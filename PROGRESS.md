@@ -642,3 +642,30 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘连续类型切换/候选未提交时的保存与放弃竞态后续边界（保存时未提交拼音、flash 查询返回时切换/销毁）、阅读三档字号切换后锚点/进度与 `reader.locate` 的真实 store 页面级整合、剪贴板多条引用与容量受控的更多真实路径。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 20 轮（2026-12-19）
+
+### 本轮目标
+修复跨页面导航在 200ms 窗口内被模块级节流静默丢弃的竞态：菜单动作导航到新页面后，新页面在就绪/会话恢复完成后立即发起的异步导航（如 action=save/discard 回读或写盘完成）不应因上一页面的导航时间戳被吞掉；同页连点仍只导航一次。
+
+### 本轮完成项
+- `common/shell.js`：`nav` 的 200ms 节流由模块级 `lastNav` 改为按页面实例 `p.navAt` 记录与校验；同一页面连续点击仍节流，Router.replace 后的新页面实例拥有独立时间戳，不会被上一页面的导航窗口误伤。
+- 测试：
+  - `tests/shell-app.test.mjs` 新增 `shell.nav throttles per page so a fresh page can navigate after a transition`：断言同一页面连续两次 nav 仅一次路由；不同页面实例在 200ms 内可从新页面继续导航并携带正确 params。
+  - `tests/pages-integration.test.mjs` 新增 `menu exit save carries the fresh edit page through to read within one throttle window`：真实 store + 文件宿主下，编辑改动→取消进退出菜单→菜单选“完成并保存”导航到 edit（action=save）→新 edit 页面加载会话并真实保存后立即导航 read（不插入 navGap），断言最终正文已更新、创建日期不变、草稿清空。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=182 pass=181 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `shell-app.test.mjs` 13/13、`pages-integration.test.mjs` 24/24。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 401, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/shell.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：核对保存/草稿执行期间（写盘停滞）编辑交互与状态语义、`menu` 各失败提示后的重试不泄露半提交状态，以及剪贴板/草稿容量边界在真实页面整合中的表现。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

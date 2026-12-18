@@ -182,6 +182,19 @@ test('shell.nav throttles repeated navigation and forwards params via app', () =
   assert.deepEqual(JSON.parse(JSON.stringify(fixture.shell.params({}))), {});
 });
 
+test('shell.nav throttles per page so a fresh page can navigate after a transition', () => {
+  const fixture = shellFixture();
+  const make = () => ({ $vm: { $app: { $def: { setLiubaiParams() {} } } } });
+  const menu = make(), edit = make();
+  fixture.shell.nav(menu, 'menu', { mode: 'exit', id: 'x' });
+  fixture.shell.nav(menu, 'edit', { action: 'save' });
+  assert.equal(fixture.routerCalls.length, 1, 'same page double tap stays throttled');
+  fixture.shell.nav(edit, 'read', { id: 'x' });
+  assert.equal(fixture.routerCalls.length, 2, 'new page async navigation is not dropped');
+  assert.equal(fixture.routerCalls[1].uri, 'pages/read/read');
+  assert.equal(fixture.routerCalls[1].params.id, 'x');
+});
+
 test('shell.ensure binds sandboxed store/session and surfaces unavailability', () => {
   const fixture = shellFixture();
   const calls = [];

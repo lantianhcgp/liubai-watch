@@ -3,10 +3,9 @@ import sharedSession from './session';
 import Device from '@system.device';
 import Router from '@system.router';
 import layout from './layout';
-var lastNav=0;
 function app(p){return p&&p.$vm&&p.$vm.$app&&p.$vm.$app.$def;}
 function params(p){var a=app(p);if(a&&typeof a.getLiubaiParams==='function'){var v=a.getLiubaiParams();if(v&&typeof v==='object')return v;}return {};}
-function nav(p,page,values){if(Date.now()-lastNav<200)return;lastNav=Date.now();if(!values||typeof values!=='object')values={};var a=app(p);if(a&&typeof a.setLiubaiParams==='function')a.setLiubaiParams(values);Router.replace({uri:'pages/'+page+'/'+page,params:values});}
+function nav(p,page,values){var now=Date.now();if(p&&p.navAt&&now-p.navAt<200)return;if(p)p.navAt=now;if(!values||typeof values!=='object')values={};var a=app(p);if(a&&typeof a.setLiubaiParams==='function')a.setLiubaiParams(values);Router.replace({uri:'pages/'+page+'/'+page,params:values});}
 function init(p,cb){
  p.ready=false;p.message='\u6b63\u5728\u8bfb\u53d6\u8bbe\u5907';
  var token=(p.deviceGen||0)+1;p.deviceGen=token;clearTimeout(p.deviceTimer);

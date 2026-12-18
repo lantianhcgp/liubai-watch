@@ -680,6 +680,44 @@ test('edit cancel through exit menu round-trip: discard preserves original body 
   } finally { await shutdown(rt); }
 });
 
+test('menu exit save carries the fresh edit page through to read within one throttle window', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'fast1', body: '原始正文', created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'fast1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === '原始正文');
+    edit.kb.setCursor(edit.text.length);
+    edit.kb.insert('修改');
+    await until(() => edit.text === '原始正文修改');
+    const beforeExit = rt.navs.length;
+    edit.cancel();
+    const exit = await nextNav(rt, beforeExit);
+    assert.equal(exit.uri, 'pages/menu/menu');
+
+    await navGap();
+    const menu = await rt.page('menu', exit.params);
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    const before = rt.navs.length;
+    menu.choose('save');
+    const toEdit = await nextNav(rt, before);
+    assert.equal(toEdit.uri, 'pages/edit/edit');
+    assert.equal(toEdit.params.action, 'save');
+
+    const edit2 = await rt.page('edit', toEdit.params);
+    edit2.onInit();
+    const read = await nextNav(rt, before + 1);
+    assert.equal(read.uri, 'pages/read/read');
+    assert.equal(read.params.id, 'fast1');
+    await settle(rt.host);
+    const stored = await call(rt.store, 'load', 'fast1');
+    assert.equal(stored.body, '原始正文修改');
+    assert.equal(stored.created, 1700000000000);
+    assert.equal(await call(rt.store, 'draftGet'), null);
+  } finally { await shutdown(rt); }
+});
+
 test('menu pin/unpin updates index pinned filter and confirm delete restores through trash', async () => {
   const rt = await boot();
   try {
