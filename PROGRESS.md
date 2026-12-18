@@ -958,3 +958,36 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页在折叠/展开键盘下短标题与行距排版一致性、菜单只读模式参数与阅读页菜单切换的更多边界、列表/历史页剩余负向分支。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 30 轮（2026-12-19）
+
+### 本轮目标
+收紧编辑页词典查询失败后的过期提示清理与路由 `id` 参数类型清洗，并补齐列表页索引元数据字段校验（时间/修订号/字节数/置顶与删除标记类型），负向损坏元数据诚实失败而非渲染 `undefined`，附回归断言。
+
+### 本轮完成项
+- `pages/edit/edit.js`：
+  - `changed()` 增加词典错误清理逻辑：`onError` 记录 `dictErrorEmit` 标记并按原路径先把错误写入 `message`，紧随其后的 `emit()` 触发的 `changed()` 保留当前刚发生的 `DICT_*` 错误；后续任意健康键盘状态（下一次按键/清空拼音/候选返回）会清除过期 `DICT_*` 提示。原有 `LIMIT/UNICODE/GEOMETRY/PINYIN_LIMIT`、剪切板/复制/点按坐标及“内容不能为空”清理规则保持不变。
+  - `onInit` 的 `params.id` 仅接受字符串（与阅读页第 29 轮清洗一致），非字符串 id 不再进入 `store.load`，回落为新记录编辑。
+- `common/list-page.js`：
+  - `metaRows` 新增元数据字段校验：`time` 必须是合法的 `HH:MM` 字符串（00-23:00-59），`revision`/`bytes` 必须是非负有限整数，`pinned`/`deleted` 若存在必须是布尔值；损坏索引条目统一抛 `Invalid index metadata` 进入错误态，不会拼接出 `undefined` 时间或把字符串标记静默当作 false。
+- 测试：
+  - `tests/edit-runtime.test.mjs` 新增 2 个用例（共 10 项）：词典错误在错误 `emit` 当次保持可见，下一次按键、空拼音健康状态与真实候选返回三种路径均能清除过期 `DICT_*`；非字符串路由 id（数字、对象、数组、布尔）被丢弃、标题为“写一条”且不调用 `store.load`。
+  - `tests/list-menu.test.mjs` 新增 1 个用例（共 53 项）：覆盖非法 `time`/`revision`/`bytes`/`pinned`/`deleted` 的 23 种损坏元数据组合均不渲染行并显示失败，合法条目缺省布尔标记仍按 false 处理，历史页同样拒绝非法时间。
+
+### 验证结果（真实记录）
+- `node --test tests/edit-runtime.test.mjs tests/list-menu.test.mjs`：exit 0，`tests=63 pass=63 fail=0 skipped=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=214 pass=213 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `edit-runtime.test.mjs` 10/10、`list-menu.test.mjs` 53/53、`pages-integration.test.mjs` 34/34。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 474, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- 额外观测：本地监视日志显示现有远端 CI run#56 已 `conclusion=success`（对应此前已推送代码，不含本轮改动）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `pages/edit/edit.js`、`common/list-page.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页在折叠/展开键盘下短标题与行距排版一致性、`menu` 只读模式参数与阅读页菜单切换的更多边界、编辑页自动草稿在 `onShow` 后的重排/失败提示边界，以及历史/日页剩余负向分支。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

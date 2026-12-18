@@ -292,3 +292,38 @@ test('editor draft write failure is honest and later draft/save callbacks stay r
   assert.equal(calls.at(-1)[0], 'nav');
   assert.equal(calls.at(-1)[1], 'index');
 });
+
+test('dict errors clear only after a new healthy keyboard state, not during the error emit', () => {
+  const snap = (o = {}) => ({ text: '', cursor: 0, type: 0, pinyin: '', candidates: [], image: '/common/keyboard/common/0.png', sheetWidth: 446.5, sheetOffset: 0, ...o });
+  const { page: p } = loadEdit();
+  p.onInit();
+  p.dictErrorEmit = true;
+  p.message = 'DICT_IO';
+  p.changed(snap({ pinyin: 'ni' }));
+  assert.equal(p.message, 'DICT_IO', 'the error emit itself must stay visible');
+  assert.equal(p.dictErrorEmit, false);
+  p.changed(snap({ pinyin: 'nih' }));
+  assert.equal(p.message, '', 'next key must clear the stale dict error before lookup settles');
+  p.dictErrorEmit = true;
+  p.message = 'DICT_DATA';
+  p.changed(snap());
+  assert.equal(p.message, 'DICT_DATA');
+  p.changed(snap({ text: 'a', cursor: 1 }));
+  assert.equal(p.message, '', 'healthy empty-pinyin state clears the stale dict error');
+  p.dictErrorEmit = true;
+  p.message = 'DICT_TIMEOUT';
+  p.changed(snap({ pinyin: 'ni' }));
+  p.message = 'DICT_TIMEOUT';
+  p.changed(snap({ pinyin: 'ni', candidates: [{ text: '你', matchLength: 2 }] }));
+  assert.equal(p.message, '', 'real candidates clear the stale dict error');
+});
+
+test('non-string route id is discarded instead of loading an invalid record', () => {
+  for (const id of [7, {}, [], true]) {
+    const { page: p, calls } = loadEdit({ params: { id } });
+    p.onInit();
+    assert.equal(p.id, '');
+    assert.equal(p.title, '写一条');
+    assert.equal(calls.filter(c => c[0] === 'load').length, 0);
+  }
+});

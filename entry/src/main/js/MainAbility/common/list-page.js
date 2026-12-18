@@ -15,9 +15,10 @@ function geometry(p,info,kind) {
   else if(kind==='day'||kind==='trash'){p.listY=g.hy+g.hit+8;p.listH=g.dockY-p.listY-8;p.slots=Math.max(1,Math.floor(p.listH/Math.max(58,60*g.w/412)));p.rowH=p.listH/p.slots;}
   p.titleH=Math.max(26,p.titleFont*1.26);p.metaH=Math.max(18,p.metaFont*1.25);p.rowCopyH=p.titleH+p.metaH+3;p.rowPad=Math.max(0,(p.rowH-p.rowCopyH)/2);p.titleW=p.contentW-6;p.dayCopyW=p.contentW-66;p.listBottom=p.listY+p.listH;p.headCenterW=p.hw-2*p.hit;
 }
+function count(v) { return typeof v==='number' && isFinite(v) && v>=0 && Math.floor(v)===v; }
 function metaRows(items,limit) {
   if(!Array.isArray(items)||items.length>limit)throw new Error('Invalid index page');var out=[],seen={},m,i;
-  for(i=0;i<items.length;i++){m=items[i];if(!m||typeof m.id!=='string'||!m.id||seen[m.id]||m.body!==undefined||typeof m.title!=='string'||typeof m.preview!=='string')throw new Error('Invalid index metadata');validDay(m.date);seen[m.id]=true;out.push({id:m.id,date:m.date,time:m.time,title:m.title,preview:m.preview,pinned:m.pinned===true,deleted:m.deleted===true,revision:m.revision,bytes:m.bytes,meta:m.date.slice(5).replace('-',' / ')+' \u00b7 '+m.time+'  '+m.preview,pinColor:m.pinned?'#e6c78c':'#f1f0e8'});}
+  for(i=0;i<items.length;i++){m=items[i];if(!m||typeof m.id!=='string'||!m.id||seen[m.id]||m.body!==undefined||typeof m.title!=='string'||typeof m.preview!=='string'||typeof m.time!=='string'||!/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(m.time)||!count(m.revision)||!count(m.bytes)||(m.pinned!==undefined&&typeof m.pinned!=='boolean')||(m.deleted!==undefined&&typeof m.deleted!=='boolean'))throw new Error('Invalid index metadata');validDay(m.date);seen[m.id]=true;out.push({id:m.id,date:m.date,time:m.time,title:m.title,preview:m.preview,pinned:m.pinned===true,deleted:m.deleted===true,revision:m.revision,bytes:m.bytes,meta:m.date.slice(5).replace('-',' / ')+' \u00b7 '+m.time+'  '+m.preview,pinColor:m.pinned?'#e6c78c':'#f1f0e8'});}
   return out;
 }
 function error(p,e) {p.loading=false;p.busy=false;p.message='\u6ca1\u8bfb\u5230\uff0c\u70b9\u6309\u91cd\u8bd5';p.errorDetail=String(e&&e.message||e);}

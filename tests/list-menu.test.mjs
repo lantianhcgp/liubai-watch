@@ -481,3 +481,29 @@ test('menu exit missing or corrupt session refuses actions without writes and ba
   assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1))),['nav','edit',{id:'a'}]);
  }
 });
+test('index metadata rejects malformed time, revision, bytes and flag fields',()=>{
+ const bads=[
+  {time:undefined},{time:''},{time:'9:05'},{time:'24:00'},{time:'12:60'},{time:'12:00x'},{time:1200},
+  {revision:undefined},{revision:'1'},{revision:-1},{revision:1.5},{revision:NaN},{revision:Infinity},
+  {bytes:undefined},{bytes:'20'},{bytes:-1},{bytes:2.5},{bytes:NaN},{bytes:Infinity},
+  {pinned:'true'},{pinned:1},{deleted:0},{deleted:'false'}
+ ];
+ for(const patch of bads){
+  const f=fixture();
+  f.pending.shift()(null,{items:[{...meta('a'),...patch}],hasMore:false});
+  assert.equal(f.p.rows.length,0,'malformed metadata must not paint rows: '+JSON.stringify(patch));
+  assert.equal(f.p.empty,false);
+  assert.ok(f.p.message,'malformed metadata must show failure: '+JSON.stringify(patch));
+ }
+ const ok=fixture();
+ const base=meta('a');delete base.pinned;delete base.deleted;
+ ok.pending.shift()(null,{items:[base],hasMore:false});
+ assert.equal(ok.p.rows.length,1);
+ assert.equal(ok.p.message,'');
+ assert.equal(ok.p.rows[0].pinned,false);
+ assert.equal(ok.p.rows[0].deleted,false);
+ const hist=fixture('history',{month:'2024-02'});
+ hist.pending.shift()(null,{items:[{...meta('b','2024-02-29'),time:'25:00'}],hasMore:false});
+ assert.equal(hist.p.days.length,0);
+ assert.ok(hist.p.message);
+});
