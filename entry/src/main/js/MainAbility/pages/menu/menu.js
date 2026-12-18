@@ -9,7 +9,7 @@ function anchorOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.flo
 function revisionOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.floor(v)):0;}
 function isObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
 function sessionOk(s,id){return isObj(s)&&typeof s.id==='string'&&s.id===id&&typeof s.text==='string';}
-function draftOk(d){if(!isObj(d))return false;return (typeof d.text==='string'&&d.text.length>0)||(typeof d.body==='string'&&d.body.length>0)||(typeof d.pinyin==='string'&&d.pinyin.length>0);}
+function draftOk(d){if(!isObj(d))return false;if(d.body!==undefined&&typeof d.body!=='string')return false;if(d.text!==undefined&&typeof d.text!=='string')return false;if(typeof d.body!=='string'&&typeof d.text!=='string')return false;if(typeof d.body==='string'&&typeof d.text==='string'&&d.body!==d.text)return false;return (typeof d.text==='string'&&d.text.length>0)||(typeof d.body==='string'&&d.body.length>0)||(typeof d.pinyin==='string'&&d.pinyin.length>0);}
 export default {
  data:{ready:false,mode:'app',loading:true,message:'',w:0,h:0,hx:0,hy:0,hw:0,hit:46,title:'',titleFont:24,titleH:32,rows:[],visibleRows:[],displayRows:[],fonts:[],font:'normal',bodyX:0,bodyW:0,bodyY:0,rowH:50,slots:3,offset:0,listY:0,listH:0,contentX:0,contentW:0,fontW:0,fontLabel:'\u5b57\u53f7 \u00b7 \u4e0d\u6539\u53d8\u6b63\u6587\u5185\u5bb9',hint:'',hintH:0,hintFont:13,quiet:false,dock:[],dockX:0,dockY:0,dockW:0,dockCellW:0,dockFont:18,toolControls:[],toolW:0,typeImage:'',empty:false,emptyIcon:'book',emptyTitle:'',emptyPrompt:'',emptyX:0,emptyW:0,emptyY:0,emptyH:0,emptyIconSize:43,emptyIconGap:18,emptyTitleFont:25,emptyTitleH:34,emptyTitleGap:13,emptyPromptFont:18,emptyPromptH:58,rowFont:24,rowIcon:23,rowGap:16,rowTextH:36,noticeY:0},
  onInit:function(){
@@ -19,7 +19,7 @@ export default {
   this.w=0;this.h=0;this.info=null;
   this.rows=[];this.displayRows=[];this.visibleRows=[];this.fonts=[];this.dock=[];this.offset=0;this.hint='';this.quiet=false;this.empty=false;
   if(['app','read','record','tool','confirm','exit','clipboard'].indexOf(this.mode)<0){this.loading=false;this.message='Invalid menu mode';return;}
-  this.id=this.params.id||'';this.anchor=anchorOf(this.params.anchor);this.revision=revisionOf(this.params.revision);this.font=this.params.font||'normal';
+  this.id=typeof this.params.id==='string'?this.params.id:'';this.pinned=this.params.pinned===true;this.anchor=anchorOf(this.params.anchor);this.revision=revisionOf(this.params.revision);this.font=this.params.font||'normal';
   if(['compact','normal','large'].indexOf(this.font)<0)this.font='normal';
   this.title=this.mode==='read'?'\u66f4\u591a\u64cd\u4f5c':this.mode==='record'?'\u8fd9\u6761\u8bb0\u5f55':this.mode==='tool'?'\u952e\u76d8\u5de5\u5177':this.mode==='confirm'?'\u79fb\u5165\u56de\u6536\u7ad9':this.mode==='exit'?'\u9000\u51fa\u7f16\u8f91':this.mode==='clipboard'?'\u526a\u5207\u677f':'\u7b14\u8bb0\u672c';
   shell.init(this,function(info){
@@ -56,14 +56,14 @@ export default {
    this.hint='\u6309\u6b63\u6587\u4f4d\u7f6e\u8bb0\u4f4f\u8fdb\u5ea6\n\u6362\u5b57\u53f7\u6216\u5c4f\u5e55\u540e\u4ecd\u4ece\u9644\u8fd1\u7ee7\u7eed';
    this.dock=[control('back','\u8fd4\u56de\u9605\u8bfb','back')];
   }else if(this.mode==='record'){
-   this.rows=[row('pin',this.params.pinned?'\u53d6\u6d88\u7f6e\u9876':'\u7f6e\u9876\u8bb0\u5f55','pin'),row('copy','\u590d\u5236\u5230\u5e94\u7528\u5185','copy'),row('delete-confirm','\u79fb\u5230\u56de\u6536\u7ad9','trash')];
+   this.rows=[row('pin',this.pinned?'\u53d6\u6d88\u7f6e\u9876':'\u7f6e\u9876\u8bb0\u5f55','pin'),row('copy','\u590d\u5236\u5230\u5e94\u7528\u5185','copy'),row('delete-confirm','\u79fb\u5230\u56de\u6536\u7ad9','trash')];
    this.dock=[control('back','\u8fd4\u56de\u9605\u8bfb','back')];
   }else if(this.mode==='tool'){
    // Keep these callback action tokens/order for existing callers; only V3's two text rows render.
    this.rows=[row('left','\u524d\u79fb'),row('right','\u540e\u79fb'),row('home','\u79fb\u5230\u6b63\u6587\u5f00\u5934','back'),row('end','\u79fb\u5230\u6b63\u6587\u7ed3\u5c3e','right'),row('type','\u7c7b\u578b'),row('copy','\u590d\u5236\u5168\u6587'),row('paste','\u526a\u5207\u677f')];
    this.displayRows=[this.rows[2],this.rows[3]];
    this.toolControls=[control('left','\u524d\u79fb'),control('type','\u7c7b\u578b'),control('paste','\u526a\u5207\u677f'),control('right','\u540e\u79fb')];
-   var s=session.get(),type=s&&s.id===this.id&&s.type>=0&&s.type<4?s.type:0;
+   var s=session.get(),type=isObj(s)&&s.id===this.id&&typeof s.type==='number'&&isFinite(s.type)&&s.type>=0&&s.type<=3?Math.floor(s.type):0;
    this.typeImage='/common/keyboard/common/key'+type+'.png';
    this.hint='\u5de5\u5177\u53ea\u8c03\u6574\u8f93\u5165\u4f4d\u7f6e\uff0c\u4e0d\u6539\u52a8\u5df2\u4fdd\u5b58\u7684\u539f\u6587\u3002';
    this.dock=[control('back','\u8fd4\u56de\u7f16\u8f91','back')];
@@ -115,7 +115,7 @@ export default {
  // Native lists own scrolling. Retained method names are harmless legacy seams.
  next:function(){shell.focus(this);},prev:function(){shell.focus(this);},onScrollEnd:function(){},onSwipe:function(){},
  choose:function(a){
-  if(!this.allowed||!this.ready||this.busy)return;var p=this,gen=this.gen,q=this.params;
+  if(!this.allowed||!this.ready||this.busy||typeof a!=='string'||!a)return;var p=this,gen=this.gen;
   function live(){return p.alive&&p.gen===gen;}
   function failed(e){p.busy=false;if(e)p.message=String(e);return !!e;}
   if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard'){
@@ -125,16 +125,16 @@ export default {
   }
   if(a==='reader-start')shell.nav(this,'read',{id:this.id,font:this.font,anchor:0,fromStart:true});
   else if(a==='edit')shell.nav(this,'edit',{id:this.id,anchor:this.anchor});
-  else if(a==='record'||a==='delete-confirm'||a==='cancel')shell.nav(this,'menu',{mode:a==='delete-confirm'?'confirm':'record',id:this.id,anchor:this.anchor,font:this.font,revision:this.revision,pinned:q.pinned});
+  else if(a==='record'||a==='delete-confirm'||a==='cancel')shell.nav(this,'menu',{mode:a==='delete-confirm'?'confirm':'record',id:this.id,anchor:this.anchor,font:this.font,revision:this.revision,pinned:this.pinned});
   else if(a==='delete'){
    this.busy=true;store.flag(this.id,{deleted:true},function(e){if(!live()||failed(e))return;shell.nav(p,'index',{});});
   }else if(a==='pin'){
-   this.busy=true;store.flag(this.id,{pinned:!q.pinned},function(e){if(!live()||failed(e))return;shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
+   this.busy=true;store.flag(this.id,{pinned:!this.pinned},function(e){if(!live()||failed(e))return;shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
   }else if(a==='copy'){
    this.busy=true;store.load(this.id,function(e,n){if(!live()||failed(e))return;if(!session.clipboardPut(n&&n.body)){p.busy=false;p.message='\u590d\u5236\u8d85\u51fa\u5e94\u7528\u5185\u4e0a\u9650';return;}p.message='\u5df2\u590d\u5236\u5230\u5e94\u7528\u5185';shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
   }else if(a==='trash')shell.nav(this,'trash',{});
   else if(a==='draft'){
-   this.busy=true;store.draftGet(function(e,d){if(!live()||failed(e))return;if(!draftOk(d)){p.busy=false;p.message='\u6ca1\u6709\u8349\u7a3f';return;}shell.nav(p,'edit',{id:d.id||'',draft:true});});
+   this.busy=true;store.draftGet(function(e,d){if(!live()||failed(e))return;if(!draftOk(d)){p.busy=false;p.message='\u6ca1\u6709\u8349\u7a3f';return;}shell.nav(p,'edit',{id:typeof d.id==='string'?d.id:'',draft:true});});
   }
  },
  setFont:function(k){

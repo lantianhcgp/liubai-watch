@@ -427,3 +427,57 @@ test('menu ignores corrupt draft metadata in app rows and refuses to open it',()
  ok.p.choose('draft');
  assert.deepEqual(JSON.parse(JSON.stringify(ok.calls.at(-1))),['nav','edit',{id:'d1',draft:true}]);
 });
+test('menu draft validation matches editor shape and sanitizes draft id',()=>{
+ for(const draft of [{id:'x',body:'a',text:'b'},{id:'x',pinyin:'zh'},{id:'x',pinyin:5},{id:'x',body:'',text:''}]){
+  const f=fixture('menu',{mode:'app'},{draft});
+  assert.deepEqual(Array.from(f.p.rows,x=>x.action),['trash']);
+  f.p.choose('draft');
+  assert.match(f.p.message,/\u6ca1\u6709\u8349\u7a3f/);
+  assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);
+ }
+ for(const draft of [{id:'d1',body:'saved draft'},{id:7,body:'numeric id'},{id:'d2',body:'',text:'',pinyin:'zh'}]){
+  const ok=fixture('menu',{mode:'app'},{draft});
+  assert.deepEqual(Array.from(ok.p.rows,x=>x.action),['trash','draft']);
+  ok.p.choose('draft');
+  assert.deepEqual(JSON.parse(JSON.stringify(ok.calls.at(-1))),['nav','edit',{id:typeof draft.id==='string'?draft.id:'',draft:true}]);
+ }
+});
+test('menu tool icon ignores invalid session type and non-string actions are inert',()=>{
+ for(const [type,key] of [[1.5,'1'],[3.9,'0'],[7,'0'],[-1,'0'],[NaN,'0'],['2','0'],[null,'0'],[2,'2'],[3,'3']]){
+  const f=fixture('menu',{mode:'tool',id:'a'},{session:{id:'a',text:'t',type}});
+  assert.equal(f.p.typeImage,'/common/keyboard/common/key'+key+'.png');
+ }
+ const f=fixture('menu',{mode:'tool',id:'a'});
+ const before=f.calls.length;
+ f.p.choose(undefined);f.p.choose(12);f.p.choose({});f.p.choose('');
+ assert.equal(f.calls.length,before);
+ assert.equal(f.p.busy,false);
+});
+test('menu pinned param only treats boolean true as pinned',()=>{
+ for(const raw of ['false',1,'true',{},null]){
+  const f=fixture('menu',{mode:'record',id:'a',pinned:raw});
+  assert.equal(f.p.rows[0].title,'\u7f6e\u9876\u8bb0\u5f55');
+  f.p.choose('pin');
+  assert.deepEqual(JSON.parse(JSON.stringify(f.calls.find(x=>x[0]==='flag'))),['flag','a',{pinned:true}]);
+ }
+ const t=fixture('menu',{mode:'record',id:'a',pinned:true});
+ assert.equal(t.p.rows[0].title,'\u53d6\u6d88\u7f6e\u9876');
+ t.p.choose('pin');
+ assert.deepEqual(JSON.parse(JSON.stringify(t.calls.find(x=>x[0]==='flag'))),['flag','a',{pinned:false}]);
+});
+test('menu exit missing or corrupt session refuses actions without writes and back recovers',()=>{
+ for(const s of [null,{id:'a'},{id:'b',text:'x'},{id:'a',text:5}]){
+  for(const action of ['continue','draft','discard','save']){
+   const f=fixture('menu',{mode:'exit',id:'a'},{session:s});
+   f.p.choose(action);
+   assert.match(f.p.message,/\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);
+   assert.equal(f.calls.filter(x=>['nav','load','save','draftPut','draftClear','flag'].includes(x[0])).length,0);
+  }
+  const f=fixture('menu',{mode:'exit',id:'a'},{session:s});
+  f.p.activate('draft');f.p.activate('discard');
+  assert.match(f.p.message,/\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);
+  assert.equal(f.calls.filter(x=>x[0]==='nav').length,0);
+  f.p.back();
+  assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1))),['nav','edit',{id:'a'}]);
+ }
+});

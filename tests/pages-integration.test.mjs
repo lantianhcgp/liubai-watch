@@ -1672,3 +1672,87 @@ test('CRLF record with short title keeps heading hierarchy on the read page', as
     await settle(rt.host);
   } finally { await shutdown(rt); }
 });
+
+test('read ignores invalid font, anchor and fromStart params and restores persisted setting', async () => {
+  const rt = await boot();
+  try {
+    const body = '第一段正文。\n' + ('这是一段用于分页的完整正文内容。\n').repeat(30);
+    await call(rt.store, 'save', { id: 'set1', body, created: 1700000000000 });
+    const read = await rt.page('read', { id: 'set1' });
+    read.onInit();
+    await until(() => read.loaded);
+    read.turn(1);
+    await settle(rt.host);
+    const savedAnchor = read.anchor;
+    assert.ok(savedAnchor > 0);
+    await call(rt.store, 'settingPut', 'read-set1', {revision: read.revision, font: 'large', anchor: savedAnchor});
+
+    await navGap();
+    const bad = await rt.page('read', { id: 'set1', font: 'huge', anchor: 'oops', fromStart: 'yes' });
+    bad.onInit();
+    await until(() => bad.loaded || bad.message);
+    assert.equal(bad.loaded, true, bad.message);
+    assert.equal(bad.font, 'large');
+    assert.ok(bad.page.start <= savedAnchor && bad.page.end > savedAnchor);
+
+    await navGap();
+    const valid = await rt.page('read', { id: 'set1', font: 'compact', anchor: 0 });
+    valid.onInit();
+    await until(() => valid.loaded || valid.message);
+    assert.equal(valid.loaded, true, valid.message);
+    assert.equal(valid.font, 'compact');
+    assert.equal(valid.page.start, 0);
+
+    await navGap();
+    const fromStart = await rt.page('read', { id: 'set1', font: 'large', fromStart: true });
+    fromStart.onInit();
+    await until(() => fromStart.loaded || fromStart.message);
+    assert.equal(fromStart.loaded, true, fromStart.message);
+    assert.equal(fromStart.font, 'large');
+    assert.equal(fromStart.page.start, 0);
+  } finally { await shutdown(rt); }
+});
+
+test('menu exit with missing session refuses actions and recovers via back to saved record', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', { id: 'rec2', body: '原始正文段落', created: 1700000000000 });
+    const edit = await rt.page('edit', { id: 'rec2' });
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === '原始正文段落');
+    edit.kb.setCursor(edit.text.length);
+    edit.kb.insert('未保存');
+    await until(() => edit.text === '原始正文段落未保存');
+    const beforeExit = rt.navs.length;
+    edit.cancel();
+    const exit = await nextNav(rt, beforeExit);
+    assert.equal(exit.uri, 'pages/menu/menu');
+    assert.equal(exit.params.mode, 'exit');
+
+    rt.app.getSession().clear();
+    await navGap();
+    const menu = await rt.page('menu', exit.params);
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    const before = rt.navs.length;
+    for (const action of ['continue', 'draft', 'discard', 'save']) {
+      menu.choose(action);
+      assert.match(menu.message, /\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);
+    }
+    assert.equal(rt.navs.length, before);
+    await settle(rt.host);
+    assert.equal((await call(rt.store, 'load', 'rec2')).body, '原始正文段落');
+
+    menu.back();
+    const back = await nextNav(rt, before);
+    assert.equal(back.uri, 'pages/edit/edit');
+    assert.equal(back.params.id, 'rec2');
+
+    await navGap();
+    const edit2 = await rt.page('edit', back.params);
+    edit2.onInit();
+    await until(() => edit2.kb && edit2.ready);
+    assert.equal(edit2.text, '原始正文段落');
+    assert.equal(edit2.open, false);
+  } finally { await shutdown(rt); }
+});

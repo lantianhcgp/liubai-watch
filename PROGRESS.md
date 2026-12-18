@@ -924,3 +924,37 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：`menu` 退出菜单各动作遇到会话缺失/损坏时的恢复路径、阅读三档字号切换后锚点/进度与 `reader.locate` 的页面级整合边界、以及编辑页在折叠/展开键盘下短标题与行距排版一致性。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 29 轮（2026-12-19）
+
+### 本轮目标
+修复阅读页非法路由参数（无效字号/锚点/非布尔 fromStart）会压过已持久化阅读设置的问题；收紧菜单页草稿校验与会话/参数清洗，使菜单与编辑页判定一致，并补退出菜单会话缺失时的恢复路径回归。
+
+### 本轮完成项
+- `pages/read/read.js`：
+  - `onInit` 仅把合法字号（`compact/normal/large`）记入 `paramFont`、仅把有限数字锚点记入 `paramAnchor`、仅把 `fromStart===true` 记作从头阅读；`id` 仅接受字符串。
+  - `settingGet` 回调改为依据上述有效标记决定是否采用已存 `font`/`anchor`；无效字号、非数字锚点或 `fromStart:'yes'` 等伪布尔参数不再阻止恢复设置。
+- `pages/menu/menu.js`：
+  - `id` 仅接受字符串；`pinned` 仅接受布尔 `true`，记录菜单标题、置顶写入与记录子菜单传参统一使用清洗后的 `this.pinned`。
+  - `draftOk` 与编辑页判定对齐：拒绝缺失/混合类型 `body`/`text`、拒绝二者冲突、拒绝仅拼音而无正文或空草稿；打开草稿导航的 `id` 仅接受字符串。修复冲突或纯拼音损坏草稿在首页显示入口并导航到编辑后才报损坏的不一致。
+  - 工具菜单类型图标按编辑页同口径清洗 `session.type`（有限数、0..3 后取整），非法类型回落 key0。
+  - `choose` 拒绝非字符串/空动作，避免对非法动作调用 `indexOf` 或产生导航。
+- 测试：
+  - `tests/list-menu.test.mjs` 新增 4 个用例（共 52 项）：菜单草稿校验与编辑一致并清洗草稿 id；工具类型图标清洗与非字符串动作惰性；`pinned` 仅布尔 true 生效；退出菜单会话缺失/损坏时 continue/draft/discard/save 与底栏按钮全部拒绝且无写操作，`back()` 仍可返回编辑页恢复。
+  - `tests/pages-integration.test.mjs` 新增 2 个用例（共 34 项）：真实 store 中非法字号/锚点/伪 fromStart 参数不覆盖已保存的 large 字号与正文锚点，合法参数仍生效；退出菜单会话丢失时动作全部拒绝、已保存正文不变，经 `back()` 返回编辑页重载出原始正文。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=211 pass=210 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `list-menu.test.mjs` 52/52、`pages-integration.test.mjs` 34/34。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 465, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `pages/read/read.js`、`pages/menu/menu.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页在折叠/展开键盘下短标题与行距排版一致性、菜单只读模式参数与阅读页菜单切换的更多边界、列表/历史页剩余负向分支。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
