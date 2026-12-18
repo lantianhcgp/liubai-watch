@@ -1013,11 +1013,12 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 490, "risk_count": 0, "risks": []}`。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`a7cbfc5..b0b7900`）；GitHub Actions `build.yml` run #59（head `b0b7900`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50411503910`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-59` 已产出（`size_in_bytes=907951`，未过期）。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
 - **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
-- 本轮按用户授权自动 push 并核对 CI（结果见本轮末尾补充）。
+- 本轮已按用户授权自动 push 并核对 CI：run #59 构建成功且 artifact 已产出。
 
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页在折叠/展开键盘下空行与行距排版一致性、`menu` 只读模式 `onShow` 刷新后的会话/几何边界、编辑页自动草稿在隐藏/显示切换后的重排与失败提示边界，以及历史/日页剩余负向分支。
