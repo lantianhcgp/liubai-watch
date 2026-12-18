@@ -575,3 +575,37 @@
 ### 下一阶段
 - 对照 `docs/acceptance.md` 继续补可自动断言缺口：阅读三档字号切换后锚点/进度与 `reader.locate` 边界、剪贴板多条引用与容量受控的更多真实路径、列表月回看 24 年/闰年与跨月边界（已有跨年/空月/同日多条），以及 `shell.js` 设备失败后重试时序的页面级整合。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 18 轮（2026-12-19）
+
+### 本轮目标
+修复列表/历史页查询切换与月份切换失败后的旧数据/旧分页残留及年份边界抛错，并让编辑页加载失败进入诚实可重试状态、阅读页错误提示可直接点按重试；补自动化回归。
+
+### 本轮完成项
+- 实际复现（真实加载 `common/list-page.js`）：历史页切到 `2026-11` 后查询失败仍保留 `2026-12` 的 5 条 day 摘要与 `hasMore=true`，随后 `next()` 竟把旧月份 day 行以 `2026-11` 标签重绘并清掉错误提示；`0001-01` 点 `monthPrev()` 直接抛出未捕获的 `Invalid month`。
+- `common/list-page.js`：
+  - `toggle()` 重置 `hasMore/hasPrev`，筛选切换失败后不会以旧分页标志请求跳过首页。
+  - `month()` 先校验 `shiftMonth`，越界（如 `0001-01` 往前、`9999-12` 往后）时保留当前月份并提示“日期超出范围”，不再抛异常；切换成功后清空旧 `days` 与 `hasMore/hasPrev` 再请求，失败时不残留旧月份数据，重试按当前月份重新查询。
+- `pages/edit/edit.js`：`shell.ensure` 失败、`store.draftGet` 失败/无草稿、`store.load` 失败时统一进入 `ready=false`、清空 `info/g/w/h`、保留错误消息的加载重试态（此前 `ready=true` 且无键盘，错误文案无重试入口、取消也无效，页面卡死）。
+- `pages/read/read.hml`：错误提示 `.error` 绑定 `@click="retry"`，加载失败时保留页头返回能力并可点按重试（此前 `ready=true` 错误文案不可点）。
+- 测试：
+  - `tests/list-menu.test.mjs` 新增 3 个用例：月份切换失败清空旧 days/分页标志且 next/prev 不请求、retry 按当前月份重查；低/高年份越界导航不抛错不查询；筛选切换失败重置分页标志且不请求旧偏移。
+  - `tests/lifecycle-guards.test.mjs` 新增 2 个用例：编辑页 load/ensure/draft 失败进入可重试加载态且 retry 真实重载；阅读页 load 失败保留页头、禁止 more 写入并可 retry 重载。
+  - `tests/page-bindings.test.mjs` 新增断言：`read.hml` 的 `.error` 元素带 `@click="retry"`。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，17 个测试文件，`TOTAL tests=169 pass=168 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `list-menu.test.mjs` 36/36、`lifecycle-guards.test.mjs` 14/14、`page-bindings.test.mjs` 3/3。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 378, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- 复现脚本复跑：月份失败后 `days 0 / hasMore false / rows 0`，`next()` 不再改月/重绘；`0001-01` 边界返回 `year boundary ok 0001-01`。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/list-page.js`、`pages/edit/edit.js`、`pages/read/read.hml`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘连续类型切换/候选未提交时的保存与放弃竞态后续边界、列表月回看闰年 2 月 29 日/非闰年拒绝与跨月边界、shell 设备失败重试时序页面级整合。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

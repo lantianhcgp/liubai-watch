@@ -97,3 +97,8 @@ test('read page prefers explicit navigation anchor/font over stored setting', ()
   assert.equal(p.font, 'compact');
   assert.equal(p.anchor, 12);
 });
+
+test('read error overlay exposes retry without hiding header navigation', () => {
+  const hml = fs.readFileSync(root + 'pages/read/read.hml', 'utf8');
+  assert.match(hml, /<text class="error"[^>]*@click="retry"/);
+});

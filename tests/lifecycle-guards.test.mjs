@@ -605,3 +605,97 @@ test('read turn failure keeps the current page, anchor and stored position intac
   assert.equal(p.anchor, 0);
   assert.equal(f.puts.length, 2);
 });
+
+test('edit load, readiness and draft failures enter honest retryable loading state', () => {
+  const keyboard = {
+    create(o) {
+      return { snapshot() { return { text: o.text, cursor: o.cursor, type: o.type, pinyin: o.pinyin, candidates: [], image: '', sheetWidth: 0, sheetOffset: 0 }; }, dispose() {} };
+    }
+  };
+  const reader = {
+    locate() { return { page: { start: 0, end: 1, lines: [] }, index: 0 }; },
+    count() { return 1; }, measure() { return 0; },
+    page() { return { start: 0, end: 1, lines: [] }; }
+  };
+  const session = { get() { return null; }, set() {}, clear() {}, clipboardPut() { return true; }, clipboardGet() { return ''; } };
+  const utf8 = { bytes(s) { return Buffer.byteLength(s, 'utf8'); } };
+  const build = (params, opts = {}) => {
+    const mocks = [];
+    const shell = {
+      init(p, cb) { p.info = { windowWidth: 412, windowHeight: 484, screenShape: 'rect' }; p.w = 412; p.h = 484; p.ready = true; cb(p.info); },
+      ensure(p, cb) { if (opts.ensurePending) mocks.push(['ensure', cb]); else cb(opts.ensureError || null); },
+      params() { return params; }, focus() {}, clear() {}, nav() {}
+    };
+    const store = {
+      load(id, cb) { if (opts.loads) opts.loads.push(cb); },
+      draftGet(cb) { if (opts.drafts) opts.drafts.push(cb); },
+      draftPut(d, cb) { cb(null); }, save(r, cb) { cb(new Error('unexpected save')); }, draftClear(cb) { cb(null); }
+    };
+    const p = loadPage('edit', {
+      '../../common/shell': shell, '../../common/layout': { editor() { return Object.assign({}, geometry); } },
+      '../../common/reader': reader, '../../common/store-page': store, '../../common/keyboard': keyboard,
+      '../../common/session': session, '../../common/utf8': utf8
+    });
+    return { p, mocks };
+  };
+  const loads = [];
+  const a = build({ id: 'x' }, { loads });
+  a.p.onInit();
+  loads.shift()(new Error('Record not found'));
+  assert.equal(a.p.ready, false);
+  assert.equal(a.p.kb, null);
+  assert.equal(a.p.g, null);
+  assert.equal(a.p.info, null);
+  assert.equal(a.p.w, 0); assert.equal(a.p.h, 0);
+  assert.match(a.p.message, /Record not found/);
+  a.p.retry();
+  loads.shift()(null, { body: 'ok', created: 1, revision: 1 });
+  assert.equal(a.p.ready, true);
+  assert.equal(a.p.text, 'ok');
+  assert.ok(a.p.kb);
+
+  const b = build({ id: 'y' }, { ensurePending: true });
+  b.p.onInit();
+  assert.equal(b.mocks.length, 1);
+  b.mocks.shift()[1](new Error('app not ready'));
+  assert.equal(b.p.ready, false);
+  assert.equal(b.p.kb, null);
+  assert.equal(b.p.w, 0); assert.equal(b.p.h, 0);
+  assert.match(b.p.message, /app not ready/);
+
+  const drafts = [];
+  const c = build({ id: '', draft: true }, { drafts });
+  c.p.onInit();
+  drafts.shift()(new Error('disk error'));
+  assert.equal(c.p.ready, false);
+  assert.equal(c.p.kb, null);
+  assert.match(c.p.message, /disk error/);
+
+  const d = build({ id: '', draft: true }, { drafts });
+  d.p.onInit();
+  drafts.shift()(null, null);
+  assert.equal(d.p.ready, false);
+  assert.equal(d.p.kb, null);
+  assert.match(d.p.message, /没有草稿/);
+});
+
+test('read load failure keeps header accessible and retry reloads the record', () => {
+  const f = readFixture();
+  const p = f.p;
+  p.onInit();
+  f.loads.shift()(new Error('Record not found'));
+  assert.equal(p.ready, true);
+  assert.equal(p.loaded, false);
+  assert.match(p.message, /Record not found/);
+  p.more();
+  assert.equal(f.navs.length, 0);
+  assert.equal(f.puts.length, 0);
+  p.retry();
+  assert.equal(f.loads.length, 1);
+  f.loads.shift()(null, { id: 'a', body: '01234567', date: '2026-11-01', time: '10:00', revision: 1, pinned: false });
+  f.settings.shift()(null, null);
+  assert.equal(p.ready, true);
+  assert.equal(p.loaded, true);
+  assert.equal(p.message, '');
+  assert.equal(p.lines.length, 1);
+});

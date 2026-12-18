@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-18T19:47:03.279Z",
+  "generatedAt": "2026-12-18T20:07:14.677Z",
   "node": "v22.23.4",
   "totals": {
     "files": 17,
-    "tests": 163,
-    "pass": 162,
+    "tests": 169,
+    "pass": 168,
     "fail": 0,
     "skipped": 1
   },
@@ -84,8 +84,8 @@
     {
       "file": "lifecycle-guards.test.mjs",
       "exitCode": 0,
-      "tests": 12,
-      "pass": 12,
+      "tests": 14,
+      "pass": 14,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -94,8 +94,8 @@
     {
       "file": "list-menu.test.mjs",
       "exitCode": 0,
-      "tests": 33,
-      "pass": 33,
+      "tests": 36,
+      "pass": 36,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -104,8 +104,8 @@
     {
       "file": "page-bindings.test.mjs",
       "exitCode": 0,
-      "tests": 2,
-      "pass": 2,
+      "tests": 3,
+      "pass": 3,
       "fail": 0,
       "skipped": 0,
       "failed": [],

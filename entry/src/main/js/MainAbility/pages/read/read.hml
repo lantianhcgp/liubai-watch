@@ -10,6 +10,6 @@
   </div>
   <text class="counter" style="left: {{ trackX }}px; top: {{ footerY }}px; width: {{ trackW }}px;">{{ counter }}</text>
   <div class="track" style="left: {{ trackX }}px; top: {{ footerY + 20 }}px; width: {{ trackW }}px;"><div class="progress" style="width: {{ progressW }}px;"></div></div>
-  <text class="error" if="{{ message !== '' }}" style="left: {{ hx }}px; top: {{ hy + hit }}px; width: {{ hw }}px;">{{ message }}</text>
+  <text class="error" if="{{ message !== '' }}" @click="retry" style="left: {{ hx }}px; top: {{ hy + hit }}px; width: {{ hw }}px;">{{ message }}</text>
  </stack>
 </stack>
