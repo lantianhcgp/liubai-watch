@@ -424,3 +424,35 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言的缺口：补充应用内剪切板在 edit/menu 真实流程中的复制/粘贴往返（含超限与多行）、草稿恢复含未提交拼音/光标/展开状态的整合断言，以及列表月回看跨年/空月/同日多条的边界断言。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 13 轮（2026-12-19）
+
+### 本轮目标
+接管自动 checkpoint（c2cb28c）留下的 3 个失败用例：修复月份标签格式，纠正测试宿主与文案不一致；并补真实 store + 文件宿主的端到端流程回归（新建展开/空正文拒绝、取消→退出菜单→放弃保留原文、置顶/取消置顶与首页过滤、确认移入回收站/恢复、真正应用重载恢复已存记录与草稿）。
+
+### 本轮完成项
+- `common/list-page.js`：新增 `monthLabel()`，月份标签按中文习惯去掉前导零（`2027 年 1 月`），`init` 与 `month()` 统一使用。
+- `tests/pages-integration.test.mjs`：
+  - 修复测试宿主 rawfile 路径映射（补上 `resources/rawfile/`，此前漏了 `rawfile/` 导致真实词典读取 `DICT_IO`）。
+  - 纠正空剪切板提示断言为项目/设计文档统一用词「剪切板内容不可用」。
+  - 新增 4 个真实流程用例：
+    1. 新建编辑默认展开、纯空白正文拒绝保存且不创建记录；
+    2. 编辑现有记录→取消→退出菜单→放弃：原正文/创建日期不变、无草稿残留、回到阅读页；
+    3. 记录菜单置顶/取消置顶与首页置顶过滤、确认移入回收站后原正文保留、回收站恢复；
+    4. 真实应用重载（关闭旧运行时后在同一磁盘目录重新启动）：已存记录与含未提交拼音/光标/收起键盘的草稿均恢复，展开后拼音与正文不丢。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，17 个测试文件，`TOTAL tests=150 pass=149 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `pages-integration.test.mjs`：14/14 通过。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 341, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/list-page.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言的缺口：优先阅读页定位失败兜底（`reader.page` 在极端几何/标点下抛错时不得半就绪）、剪切板在编辑工具菜单多条目粘贴与超限提示、以及键盘连续类型切换/候选未提交时的保存与丢弃竞态。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

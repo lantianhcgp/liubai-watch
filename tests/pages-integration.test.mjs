@@ -12,7 +12,7 @@ async function createRuntime(root) {
   const origLocal = host.local.bind(host);
   host.local = uri => {
     if (uri.startsWith('internal://app/rawfile/')) {
-      return fileURLToPath(new URL('../entry/src/main/resources/' + uri.slice('internal://app/rawfile/'.length), import.meta.url));
+      return fileURLToPath(new URL('../entry/src/main/resources/rawfile/' + uri.slice('internal://app/rawfile/'.length), import.meta.url));
     }
     return origLocal(uri);
   };
@@ -488,7 +488,7 @@ test('edit paste pastes whole clipboard atomically or rejects without partial in
     assert.equal(edit.text, before, 'over-budget paste must not insert a partial clipboard value');
     assert.equal(edit.applyAction('paste:7'), undefined);
     assert.equal(edit.text, before, 'missing clipboard index never inserts');
-    await until(() => edit.message === '剪贴板内容不可用');
+    await until(() => edit.message === '剪切板内容不可用');
     assert.equal(edit.kb.insert('c'), true);
     await until(() => edit.text.length === 3071);
     assert.equal(edit.applyAction('paste'), undefined);
@@ -601,4 +601,206 @@ test('month history handles year rollover, empty month and multiple same-day rec
     assert.equal(dayNav.params.month, '2026-11');
     await settle(rt.host);
   } finally { await shutdown(rt); }
+});
+
+test('new note starts expanded and refuses whitespace-only save without creating a record', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    assert.equal(edit.open, true);
+    assert.equal(edit.id, '');
+    assert.equal(edit.kb.insert(' \n '), true);
+    await until(() => edit.text === ' \n ');
+    edit.save();
+    await until(() => edit.message === '内容不能为空');
+    assert.equal(rt.navs.length, 0);
+    await settle(rt.host);
+    const listed = await call(rt.store, 'list', {offset: 0, limit: 12, filter: 'all'});
+    assert.equal(listed.items.length, 0);
+    assert.equal(listed.hasMore, false);
+  } finally { await shutdown(rt); }
+});
+
+test('edit cancel through exit menu round-trip: discard preserves original body and leaves no draft', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'keep1', body: '原始正文\n第二段', created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'keep1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text.length > 0);
+    assert.equal(edit.open, false);
+    edit.kb.setCursor(edit.text.length);
+    assert.equal(edit.kb.insert('\n改动内容'), true);
+    await until(() => edit.text.endsWith('改动内容'));
+
+    const beforeExit = rt.navs.length;
+    edit.cancel();
+    const exit = await nextNav(rt, beforeExit);
+    assert.equal(exit.uri, 'pages/menu/menu');
+    assert.equal(exit.params.mode, 'exit');
+    assert.equal(exit.params.id, 'keep1');
+
+    await navGap();
+    const menu = await rt.page('menu', exit.params);
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    assert.ok(menu.rows.some(r => r.action === 'discard'));
+    const beforeDiscard = rt.navs.length;
+    menu.choose('discard');
+    const back = await nextNav(rt, beforeDiscard);
+    assert.equal(back.uri, 'pages/edit/edit');
+    assert.equal(back.params.id, 'keep1');
+    assert.equal(back.params.action, 'discard');
+
+    await navGap();
+    const edit2 = await rt.page('edit', back.params);
+    const beforeRead = rt.navs.length;
+    edit2.onInit();
+    const read = await nextNav(rt, beforeRead);
+    assert.equal(read.uri, 'pages/read/read');
+    assert.equal(read.params.id, 'keep1');
+    await settle(rt.host);
+    const stored = await call(rt.store, 'load', 'keep1');
+    assert.equal(stored.body, '原始正文\n第二段');
+    assert.equal(stored.created, 1700000000000);
+    assert.equal(await call(rt.store, 'draftGet'), null);
+  } finally { await shutdown(rt); }
+});
+
+test('menu pin/unpin updates index pinned filter and confirm delete restores through trash', async () => {
+  const rt = await boot();
+  try {
+    const seed1 = await call(rt.store, 'save', {id: 'p1', body: '第一条正文', created: new Date(2026, 10, 3, 12, 0).getTime()});
+    const seed2 = await call(rt.store, 'save', {id: 'p2', body: '第二条正文\n保持完整', created: new Date(2026, 10, 4, 12, 0).getTime()});
+
+    await navGap();
+    const m1 = await rt.page('menu', {mode: 'record', id: 'p1', anchor: 0, pinned: false, revision: seed1.revision});
+    m1.onInit();
+    await until(() => m1.ready && m1.allowed);
+    const beforePin = rt.navs.length;
+    m1.choose('pin');
+    const pinNav = await nextNav(rt, beforePin);
+    assert.equal(pinNav.uri, 'pages/read/read');
+    await settle(rt.host);
+    assert.equal((await call(rt.store, 'load', 'p1')).pinned, true);
+
+    await navGap();
+    const pinnedIndex = await rt.page('index', {});
+    pinnedIndex.onInit();
+    await until(() => pinnedIndex.ready && !pinnedIndex.loading);
+    pinnedIndex.toggleFilter();
+    await until(() => !pinnedIndex.loading && pinnedIndex.filter === 'pinned');
+    assert.deepEqual(Array.from(pinnedIndex.rows, r => r.id), ['p1']);
+
+    await navGap();
+    const m2 = await rt.page('menu', {mode: 'record', id: 'p1', anchor: 0, pinned: true, revision: seed1.revision});
+    m2.onInit();
+    await until(() => m2.ready && m2.allowed);
+    const beforeUnpin = rt.navs.length;
+    m2.choose('pin');
+    await nextNav(rt, beforeUnpin);
+    await settle(rt.host);
+    assert.equal((await call(rt.store, 'load', 'p1')).pinned, false);
+
+    await navGap();
+    const m3 = await rt.page('menu', {mode: 'record', id: 'p2', anchor: 0, pinned: false, revision: seed2.revision});
+    m3.onInit();
+    await until(() => m3.ready && m3.allowed);
+    const beforeConfirm = rt.navs.length;
+    m3.choose('delete-confirm');
+    const confirmNav = await nextNav(rt, beforeConfirm);
+    assert.equal(confirmNav.uri, 'pages/menu/menu');
+    assert.equal(confirmNav.params.mode, 'confirm');
+    await settle(rt.host);
+    assert.equal((await call(rt.store, 'load', 'p2')).deleted, false);
+
+    await navGap();
+    const confirm = await rt.page('menu', confirmNav.params);
+    confirm.onInit();
+    await until(() => confirm.ready && confirm.allowed);
+    const beforeDelete = rt.navs.length;
+    confirm.choose('delete');
+    const delNav = await nextNav(rt, beforeDelete);
+    assert.equal(delNav.uri, 'pages/index/index');
+    await settle(rt.host);
+    const trashed = await call(rt.store, 'load', 'p2');
+    assert.equal(trashed.deleted, true);
+    assert.equal(trashed.body, '第二条正文\n保持完整');
+
+    await navGap();
+    const trash = await rt.page('trash', {});
+    trash.onInit();
+    await until(() => trash.ready && !trash.loading);
+    assert.deepEqual(Array.from(trash.rows, r => r.id), ['p2']);
+    const beforeRestore = rt.navs.length;
+    trash.open(trash.rows[0]);
+    const restoreNav = await nextNav(rt, beforeRestore);
+    assert.equal(restoreNav.uri, 'pages/read/read');
+    assert.equal(restoreNav.params.notice, 'restored');
+    await settle(rt.host);
+    const restored = await call(rt.store, 'load', 'p2');
+    assert.equal(restored.deleted, false);
+    assert.equal(restored.body, '第二条正文\n保持完整');
+  } finally { await shutdown(rt); }
+});
+
+test('true app reload restores saved record and persisted draft with pinyin, cursor and collapsed keyboard', async () => {
+  const rt = await boot();
+  let rt2 = null;
+  try {
+    await call(rt.store, 'save', {id: 'persist1', body: '持久化正文', created: 1700000000000});
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('开头');
+    await until(() => edit.text === '开头');
+    await navGap();
+    for (const ch of 'nih') tapLetter(edit, ch);
+    await until(() => edit.pinyin === 'nih');
+    await until(() => edit.candidates.length > 0);
+    edit.kb.setCursor(1);
+    await until(() => edit.cursor === 1);
+    edit.toggle();
+    await until(() => edit.open === false);
+    const before = rt.navs.length;
+    edit.leaveDraft();
+    await nextNav(rt, before);
+    await settle(rt.host);
+    const stored = await call(rt.store, 'draftGet');
+    assert.equal(stored.body, '开头');
+    assert.equal(stored.pinyin, 'nih');
+
+    const root = rt.host.root;
+    await closeRuntime(rt);
+    rt.host.clock.dispose();
+
+    rt2 = await boot(root);
+    const saved = await call(rt2.store, 'load', 'persist1');
+    assert.equal(saved.body, '持久化正文');
+    assert.equal(saved.created, 1700000000000);
+    const draft = await call(rt2.store, 'draftGet');
+    assert.equal(draft.body, '开头');
+    assert.equal(draft.pinyin, 'nih');
+    assert.equal(draft.cursor, 1);
+    assert.equal(draft.open, false);
+
+    const restored = await rt2.page('edit', {id: draft.id, draft: true});
+    restored.onInit();
+    await until(() => restored.kb && restored.ready);
+    assert.equal(restored.text, '开头');
+    assert.equal(restored.pinyin, 'nih');
+    assert.equal(restored.cursor, 1);
+    assert.equal(restored.open, false);
+    await until(() => restored.candidates.length > 0);
+    assert.ok(restored.candidates.some(c => c.text === '你' || c.text === '你好'));
+    restored.toggle();
+    await until(() => restored.open === true);
+    assert.equal(restored.pinyin, 'nih');
+    assert.equal(restored.text, '开头');
+  } finally {
+    if (rt2) await shutdown(rt2);
+    else { try { await rt.host.cleanup(); } catch (e) {} }
+  }
 });
