@@ -7,8 +7,8 @@ import {fileURLToPath} from 'node:url';
 
 const base = new URL('../entry/src/main/js/MainAbility/', import.meta.url);
 
-async function createRuntime() {
-  const host = await FileHost.temporary();
+async function createRuntime(root) {
+  const host = root ? new FileHost(root) : await FileHost.temporary();
   const origLocal = host.local.bind(host);
   host.local = uri => {
     if (uri.startsWith('internal://app/rawfile/')) {
@@ -97,19 +97,24 @@ function call(store, method, ...args) {
   return new Promise((res, rej) => store[method](...args, (e, v) => e ? rej(e) : res(v)));
 }
 
-async function boot() {
-  const rt = await createRuntime();
+async function boot(root) {
+  const rt = await createRuntime(root);
   rt.app.onCreate();
   await until(() => rt.app.getLiubaiStoreState() === 'ready');
   rt.store = rt.app.getStore();
   return rt;
 }
 
-async function shutdown(rt) {
+async function closeRuntime(rt) {
   for (const p of rt.pages) {
     try { if (p && typeof p.onDestroy === 'function') p.onDestroy(); } catch (e) {}
   }
   try { rt.app.onDestroy(); } catch (e) {}
+  await rt.host.idle();
+}
+
+async function shutdown(rt) {
+  await closeRuntime(rt);
   await rt.host.cleanup();
 }
 
@@ -427,5 +432,173 @@ test('list pages page, filter pinned, aggregate month, page day and restore tras
     const restored = await call(rt.store, 'load', 'n1');
     assert.equal(restored.deleted, false);
     assert.equal(restored.body, '第1条正文\n内容');
+  } finally { await shutdown(rt); }
+});
+
+test('menu clipboard copy and edit paste round-trip on real store with atomic budget refusal', async () => {
+  const rt = await boot();
+  try {
+    const long = '第一段原文。\n' + '内容'.repeat(200);
+    await call(rt.store, 'save', {id: 'clip1', body: long, created: 1700000000000});
+    const menu = await rt.page('menu', {mode: 'record', id: 'clip1', anchor: 0});
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    const beforeCopy = rt.navs.length;
+    menu.choose('copy');
+    const copied = await nextNav(rt, beforeCopy);
+    assert.equal(copied.uri, 'pages/read/read');
+    await settle(rt.host);
+    assert.equal(rt.app.getSession().clipboardGet(0), long);
+    assert.equal(rt.app.getSession().clipboardList().length, 1);
+
+    await navGap();
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('前缀');
+    await until(() => edit.text === '前缀');
+    edit.applyAction('paste');
+    await until(() => edit.text.startsWith('前缀第一段原文。'));
+    assert.equal(edit.text, '前缀' + long);
+    assert.equal(edit.kb.snapshot().cursor, edit.text.length);
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});
+
+test('edit paste pastes whole clipboard atomically or rejects without partial insertion', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'short1', body: '短正文', created: 1700000000001});
+    const menu = await rt.page('menu', {mode: 'record', id: 'short1', anchor: 0});
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed);
+    menu.choose('copy');
+    await nextNav(rt, rt.navs.length);
+    await settle(rt.host);
+    assert.equal(rt.app.getSession().clipboardGet(0), '短正文');
+
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    assert.equal(edit.kb.insert('b'.repeat(3070)), true);
+    await until(() => edit.text.length === 3070);
+    const before = edit.text;
+    edit.applyAction('paste');
+    await until(() => edit.message === 'LIMIT');
+    assert.equal(edit.text, before, 'over-budget paste must not insert a partial clipboard value');
+    assert.equal(edit.applyAction('paste:7'), undefined);
+    assert.equal(edit.text, before, 'missing clipboard index never inserts');
+    await until(() => edit.message === '剪贴板内容不可用');
+    assert.equal(edit.kb.insert('c'), true);
+    await until(() => edit.text.length === 3071);
+    assert.equal(edit.applyAction('paste'), undefined);
+    await until(() => edit.message === 'LIMIT');
+    assert.equal(edit.text, before + 'c', 'clipboard value that does not fit any more must be refused atomically');
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});
+
+async function tapLetter(page, ch) {
+  const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm,'];
+  const row = rows.findIndex(r => r.includes(ch));
+  const col = rows[row].indexOf(ch);
+  const scale = 141 / 180;
+  const x = page.keyX + page.sheetOffset + (col * 57 + row * 29 + 28) * scale;
+  const y = page.keysY + (row * 60 + 30) * scale;
+  const ev = {globalX: x, globalY: y};
+  page.startKey(ev);
+  page.endKey(ev);
+}
+
+test('draft reload restores uncommitted pinyin, cursor and collapsed keyboard with real dictionary', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('开头');
+    await until(() => edit.text === '开头');
+    await navGap();
+    for (const ch of 'nih') tapLetter(edit, ch);
+    await until(() => edit.pinyin === 'nih');
+    await until(() => edit.candidates.length > 0);
+    edit.kb.setCursor(1);
+    await until(() => edit.cursor === 1);
+    edit.toggle();
+    await until(() => edit.open === false);
+    const before = rt.navs.length;
+    edit.leaveDraft();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/index/index');
+    await settle(rt.host);
+    const stored = await call(rt.store, 'draftGet');
+    assert.equal(stored.body, '开头');
+    assert.equal(stored.pinyin, 'nih');
+    assert.equal(stored.cursor, 1);
+    assert.equal(stored.open, false);
+
+    await navGap();
+    const restored = await rt.page('edit', {id: stored.id, draft: true});
+    restored.onInit();
+    await until(() => restored.kb && restored.ready);
+    assert.equal(restored.text, '开头');
+    assert.equal(restored.pinyin, 'nih');
+    assert.equal(restored.open, false);
+    assert.equal(restored.cursor, 1);
+    await until(() => restored.candidates.length > 0);
+    assert.ok(restored.candidates.some(c => c.text === '你' || c.text === '你好'));
+    restored.toggle();
+    await until(() => restored.open === true);
+    assert.equal(restored.pinyin, 'nih', 'expanding keyboard keeps uncommitted pinyin');
+    assert.equal(restored.cursor, 1, 'expanding keyboard keeps cursor');
+    assert.equal(restored.text, '开头');
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});
+
+test('month history handles year rollover, empty month and multiple same-day records', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'dec1', body: '十二月一\n内容', created: new Date(2026, 11, 31, 23, 0).getTime()});
+    await call(rt.store, 'save', {id: 'dec2', body: '十二月二\n内容', created: new Date(2026, 11, 31, 8, 0).getTime()});
+    await call(rt.store, 'save', {id: 'jan1', body: '一月\n内容', created: new Date(2027, 0, 2, 9, 0).getTime()});
+    await call(rt.store, 'save', {id: 'nov1', body: '十一月\n内容', created: new Date(2026, 10, 5, 9, 0).getTime()});
+
+    const hist = await rt.page('history', {month: '2026-12'});
+    hist.onInit();
+    await until(() => hist.ready && !hist.loading);
+    assert.equal(hist.monthLabel, '2026 年 12 月');
+    assert.deepEqual(Array.from(hist.rows, r => r.id), ['2026-12-31']);
+    assert.match(hist.rows[0].meta, /2 条/);
+
+    hist.monthNext();
+    await until(() => !hist.loading);
+    assert.equal(hist.month, '2027-01');
+    assert.equal(hist.monthLabel, '2027 年 1 月');
+    assert.deepEqual(Array.from(hist.rows, r => r.id), ['2027-01-02']);
+
+    hist.monthPrev();
+    await until(() => !hist.loading);
+    assert.equal(hist.month, '2026-12');
+    hist.monthPrev();
+    await until(() => !hist.loading);
+    assert.equal(hist.month, '2026-11');
+    assert.deepEqual(Array.from(hist.rows, r => r.id), ['2026-11-05']);
+
+    hist.monthPrev();
+    await until(() => !hist.loading);
+    assert.equal(hist.month, '2026-10');
+    assert.equal(hist.empty, true);
+    assert.equal(hist.rows.length, 0);
+
+    const beforeOpen = rt.navs.length;
+    hist.monthNext();
+    await until(() => !hist.loading && hist.month === '2026-11');
+    hist.open(hist.rows[0]);
+    const dayNav = await nextNav(rt, beforeOpen);
+    assert.equal(dayNav.uri, 'pages/day/day');
+    assert.equal(dayNav.params.day, '2026-11-05');
+    assert.equal(dayNav.params.month, '2026-11');
+    await settle(rt.host);
   } finally { await shutdown(rt); }
 });
