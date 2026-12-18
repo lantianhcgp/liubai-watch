@@ -991,3 +991,34 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页在折叠/展开键盘下短标题与行距排版一致性、`menu` 只读模式参数与阅读页菜单切换的更多边界、编辑页自动草稿在 `onShow` 后的重排/失败提示边界，以及历史/日页剩余负向分支。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 31 轮（2026-12-19）
+
+### 本轮目标
+修复存储元数据标题提取与剪贴板菜单行高计算只按 `\n` 分行、对 CRLF 与孤立 CR 换行不一致的缺陷，使存储索引、阅读/编辑与菜单对 LF / CRLF / 孤立 CR 采用一致的换行语义，并补回归断言。
+
+### 本轮完成项
+- 实际复现：
+  - `store.metadata` 对 `'lone CR title\rsecond'` 生成的 `title` 为 `"lone CR title\rsecond"`（含 `\r` 与后续行），而非首个非空行。
+  - 菜单剪贴板模式对含 4 行孤立 CR 分隔的条目只按 1 行计算行高（70px，正确应约 143.2px），行内容会被裁切。
+- `common/store.js`：`metadata()` 标题提取改为在当前位置取 `\n` 与 `\r` 中较早者作为行结束；CRLF 在 `\r` 处结束首行并在下一轮跳过 `\n`，空行跳过、空白裁剪与 72 UTF-8 字节截断逻辑保持不变；保存/加载正文仍原样完整保留。
+- `pages/menu/menu.js`：剪贴板行高换行切分由 `split('\n')` 改为 `split(/\r\n|\r|\n/)`，与阅读/编辑的换行识别一致。
+- 测试：
+  - `tests/store.test.mjs` 新增 `title takes the first non-empty line for LF, CRLF and lone CR breaks`（23/23）：覆盖 LF、CRLF、孤立 CR、前导空行、混合换行与 emoji 标题，断言保存返回、`load` 回读与 `list` 索引标题一致且正文完整。
+  - `tests/list-menu.test.mjs` 新增 `clipboard rows count LF, CRLF and lone CR line breaks with equal height`（54/54）：LF / CRLF / 孤立 CR 四行剪贴板条目行高相同且符合公式，单行条目保持 70px。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=216 pass=215 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `store.test.mjs` 23/23、`list-menu.test.mjs` 54/54。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 490, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- 本轮按用户授权自动 push 并核对 CI（结果见本轮末尾补充）。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页在折叠/展开键盘下空行与行距排版一致性、`menu` 只读模式 `onShow` 刷新后的会话/几何边界、编辑页自动草稿在隐藏/显示切换后的重排与失败提示边界，以及历史/日页剩余负向分支。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。

@@ -94,6 +94,23 @@ test('tool clipboard menu lists newest entries and pastes only the selected vali
  const stale=f.calls.filter(x=>x[0]==='nav').length;
  f.p.choose('paste:0');assert.match(f.p.message,/\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528/);assert.equal(f.calls.filter(x=>x[0]==='nav').length,stale);
 });
+test('clipboard rows count LF, CRLF and lone CR line breaks with equal height',()=>{
+ const lines=['one','two','three','four'];
+ const expected=lines.length*22*1.4+20;
+ for(const sep of ['\n','\r\n','\r']){
+  const f=fixture('menu',{mode:'clipboard',id:'a'});
+  f.session.clipboardPut(lines.join(sep));
+  f.p.retry();
+  assert.equal(f.p.rows.length,1);
+  assert.equal(f.p.displayRows.length,1);
+  assert.ok(Math.abs(f.p.displayRows[0].height-expected)<1e-6,'height for separator '+JSON.stringify(sep));
+  assert.ok(Math.abs(f.p.displayRows[0].textH-(expected-20))<1e-6);
+ }
+ const g=fixture('menu',{mode:'clipboard',id:'a'});
+ g.session.clipboardPut('short');
+ g.p.retry();
+ assert.equal(g.p.displayRows[0].height,70);
+});
 test('record copy over clipboard limit stays on menu with a real failure message',()=>{
  const f=fixture('menu',{mode:'record',id:'a'});
  f.store.load=(id,cb)=>cb(null,{id,body:'x'.repeat(3073),pinned:false});

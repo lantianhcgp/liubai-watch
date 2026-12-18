@@ -209,3 +209,21 @@ test('unicode combining ZWJ variation roundtrip remains valid across 2800-byte s
   await call(s,'save',{id:'unicode',body});assert.equal((await call(s,'load','unicode')).body,body);assert.equal(u.valid(body),true);
   for(const n of (await fs.readdir(host.root+'/lb1/p0')).filter(n=>/\.txt$/.test(n))){const b=await fs.readFile(host.root+'/lb1/p0/'+n);assert.equal(Buffer.from(b.toString('utf8')).equals(b),true);assert.ok(b.length<=2800);}
 });
+test('title takes the first non-empty line for LF, CRLF and lone CR breaks', async t => {
+  const {store:s}=await fixture(t);await call(s,'init');
+  const cases=[
+    ['lf-record','\n \nFirst line\nsecond','First line'],
+    ['crlf-record','\r\n  \r\nCRLF title\r\nbody','CRLF title'],
+    ['cr-record','lone CR title\rsecond\rthird','lone CR title'],
+    ['cr-blank','\r\r\rAfter blanks\rtail','After blanks'],
+    ['cr-mixed','\rmixed\r\ntitle\rbody','mixed'],
+    ['cr-emoji','\ud83d\ude00\rnext','\ud83d\ude00']
+  ];
+  for(const [id,body,title] of cases){
+    const saved=await call(s,'save',{id,body});
+    assert.equal(saved.title,title,'title for '+JSON.stringify(body));
+    assert.equal((await call(s,'load',id)).body,body,'body must load intact');
+    const listed=(await call(s,'list',{filter:'all',limit:12})).items.find(x=>x.id===id);
+    assert.equal(listed.title,title,'index title for '+JSON.stringify(body));
+  }
+});

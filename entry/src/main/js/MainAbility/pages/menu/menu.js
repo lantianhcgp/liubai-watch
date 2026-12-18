@@ -95,7 +95,7 @@ export default {
    // Native list scrolls whole clipboard values; never put record text in router params.
    var cols=Math.max(1,Math.floor(this.contentW/this.rowFont)),u=this.w/412;
    for(var i=0;i<this.displayRows.length;i++){
-    var parts=this.displayRows[i].title.split('\n'),lines=0;
+    var parts=this.displayRows[i].title.split(/\r\n|\r|\n/),lines=0;
     for(var j=0;j<parts.length;j++)lines+=Math.max(1,Math.ceil(parts[j].length/cols));
     this.displayRows[i].height=Math.max(70*u,lines*this.rowFont*1.4+20*u);
     this.displayRows[i].textH=this.displayRows[i].height-20*u;

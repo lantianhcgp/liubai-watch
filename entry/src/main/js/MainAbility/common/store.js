@@ -363,9 +363,11 @@ function blobRead(dir, blob, cb) {
 }
 function two(n) { return n < 10 ? '0' + n : String(n); }
 function metadata(id, body, created, revision, pinned, deleted) {
-  var date = new Date(created), title = '', pos = 0, end, line;
+  var date = new Date(created), title = '', pos = 0, end, line, nl, cr;
   while (pos < body.length) {
-    end = body.indexOf('\n', pos); if (end < 0) end = body.length;
+    nl = body.indexOf('\n', pos); cr = body.indexOf('\r', pos);
+    end = nl < 0 ? cr : (cr < 0 || nl < cr ? nl : cr);
+    if (end < 0) end = body.length;
     line = body.slice(pos, end).replace(/^\s+|\s+$/g, '');
     if (line) { title = U.sliceBytes(line, 72); break; }
     pos = end + 1;
