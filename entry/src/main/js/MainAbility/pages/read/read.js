@@ -15,5 +15,5 @@ export default {
  onRotate:function(e){var v=e&&(e.rotate||e.rotation||e.delta||e);if(typeof v==='number'&&v!==0)this.turn(v>0?1:-1);},
  more:function(){if(!this.loaded)return;this.remember();shell.nav(this,'menu',{mode:'read',id:this.id,anchor:this.anchor,font:this.font,revision:this.revision,pinned:this.pinned});},
  back:function(){this.remember();shell.nav(this,'index',{});},
- retry:function(){this.onInit();},onShow:function(){if(this.g)shell.focus(this);},onHide:function(){this.remember();shell.clear(this);},onDestroy:function(){this.token=(this.token||0)+1;this.loaded=false;this.text='';this.lines=[];this.starts=[];this.page=null;this.g=null;shell.clear(this);},onBackPress:function(){this.back();return true;}
+ retry:function(){this.onInit();},onShow:function(){if(this.g)shell.focus(this);},onHide:function(){this.remember();shell.clear(this);},onDestroy:function(){this.token=(this.token||0)+1;this.loaded=false;this.text='';this.lines=[];this.starts=[];this.page=null;this.g=null;if(shell.cancel)shell.cancel(this);else shell.clear(this);},onBackPress:function(){this.back();return true;}
 };

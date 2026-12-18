@@ -312,3 +312,48 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 核查负向与压力条目：核对 `edit` 保存失败后继续编辑/重试走真实 store 回调（不合成成功）与草稿失败提示路径，`menu` 复制/置顶/删除失败后可重试且不丢状态，`common/shell.js` 设备失败/0/NaN 与重试时序。
 - 保持小阶段改动，每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后提交。
+
+## 第 10 轮（2026-12-19）
+
+### 本轮目标
+补齐公共 shell / 应用入口 / store-page 的生命周期与设备失败语义，并用直接单元回归验证：
+- `shell.init` 代际与超时/重复回调处理；
+- `shell.clear`（隐藏/显示）与 `shell.cancel`（销毁）分离；
+- `app.js` 就绪广播的重试、并发等待、旧回调与销毁隔离；
+- `store-page.js` 绑定与缺失方法显式报错。
+
+（注：loop 第 9、10 次调用因超时 rc=124 无进度条目，仅自动 checkpoint 了 test-logs；本轮未运行到新改动。）
+
+### 本轮完成项
+- `common/shell.js`：
+  - `init` 增加本地 `settled` 标记与 `stop()`：成功后清超时定时器；失败/尺寸无效同步清定时器；成功/失败/超时/尺寸无效任一路径只结算一次，超时后迟到的 `success`/`fail` 不再改写页面状态与回调。
+  - 尺寸无效判断仍仅由 `layout.valid` 抛出/返回 false 触发，`cb(d)` 抛错不再被误判为设备无效（与既有语义一致，callback 在状态写入之后调用并受 `settled` 保护）。
+  - 新增 `cancel(p)`：递增 `deviceGen`、清 `deviceTimer` 与焦点定时器并收起 crown，供页面 `onDestroy` 使用；`clear(p)` 仅释放焦点与定时器，不失效 `deviceGen`，供 `onHide` 使用，使 hide/show 期间挂起的设备回调仍可完成。
+  - `params` 读取前校验 `getLiubaiParams` 为函数且返回对象；`nav` 校验 `setLiubaiParams` 为函数并规范化 params 对象；`focus`/`clear` 兼容 `$refs` 缺失。
+  - `ensure` 校验 `getStore`/`getSession`/`whenLiubaiReady` 为函数后再绑定与回调，避免半就绪应用抛异常。
+- 页面销毁改为调用 `shell.cancel(this)`（兼容旧 mock 回落 `shell.clear`）：`common/list-page.js`、`pages/edit/edit.js`、`pages/read/read.js`、`pages/menu/menu.js` 的 `destroy/onDestroy`。
+- `app.js`：
+  - 引入递增 `gen` 与单次 `settled` 回调：`onCreate` 重置状态和监听；`Store.init` 的重复回调、旧代际回调均被忽略；
+  - `whenLiubaiReady` 在 `failed` 状态由下一个等待者触发一次真实重试（重试中并发等待者继续排队，不再重复 init）；
+  - 广播使用 `try/catch` 隔离单个等待者异常，避免阻塞其余页面；
+  - `onDestroy` 递增 `gen`、清空监听与路由参数，之后到达的初始化回调不再改写状态。
+- `common/store-page.js`：`bind` 只接受对象并返回布尔；`call` 在未绑定或目标缺少该方法时通过回调显式报错（`Store unavailable` / `Store method unavailable: <name>`）。
+- 新增 `tests/shell-app.test.mjs`（11 个用例）：覆盖上述 shell / app / store-page 行为（设备成功、0/NaN/负值/非法 shape 拒绝、fail/同步异常、6 秒超时与迟到回调、重复回调只结算一次、nav 节流与参数转发、ensure 绑定与不可用报错、clear vs cancel 差异、app 并发/重试/旧回调/销毁隔离、store-page 绑定与缺失方法报错）。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，16 个测试文件，`TOTAL tests=129 pass=128 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - 本次新增 `shell-app.test.mjs`：11/11 通过。
+- `python3 scripts/verify-source.py`：通过（`PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`）。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 300, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- 本机无 ohpm/hvigorw/hdc，未在本机执行 `scripts/build.sh`；按 `docs/TOOLCHAIN-CI.md`，构建以 GitHub Actions CI 为准，本轮改动涉及 `entry/src/main/js/MainAbility` 源码，需 push 后由 CI 核对（本轮未获 push 授权，仅本地 commit）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权**：本轮修改了 `common/shell.js`、`app.js`、`store-page.js` 与多个页面的销毁路径，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 是否仍绿；若用户允许 push，下一轮核对最新 run 结论与 artifact。
+
+### 下一阶段
+- 继续逐项对照 `docs/acceptance.md` 补可自动断言缺口：优先核对 `pages/edit/edit.js` 保存失败后“继续编辑/重试/留草稿/放弃”全路径与 `menu` 退出草稿/剪贴板粘贴在真实 store 回调下的行为（结合已有 `editor-page`/`list-menu` 测试补齐未覆盖场景）。
+- 核对 `common/list-page.js` 月回看分页边界（多月、31 日、同日多条、空月）与 `pages/read/read.js` 字号切换后锚点定位一致性。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

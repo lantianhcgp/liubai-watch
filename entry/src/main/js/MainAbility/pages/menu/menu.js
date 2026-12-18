@@ -139,6 +139,6 @@ export default {
  retry:function(){this.onInit();},
  onShow:function(){var p=this,gen=this.gen;if(!this.alive)return;if(!this.allowed){shell.focus(this);return;}shell.init(this,function(info){if(!p.alive||p.gen!==gen)return;p.measure(info);p.paint();});},
  onHide:function(){shell.clear(this);},
- onDestroy:function(){this.alive=false;this.gen++;this.allowed=false;this.busy=false;this.ready=false;this.info=null;this.rows=[];this.visibleRows=[];this.displayRows=[];this.fonts=[];this.toolControls=[];this.dock=[];shell.clear(this);},
+ onDestroy:function(){this.alive=false;this.gen++;this.allowed=false;this.busy=false;this.ready=false;this.info=null;this.rows=[];this.visibleRows=[];this.displayRows=[];this.fonts=[];this.toolControls=[];this.dock=[];if(shell.cancel)shell.cancel(this);else shell.clear(this);},
  onBackPress:function(){this.back();return true;}
 };
