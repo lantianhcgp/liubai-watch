@@ -16,7 +16,9 @@
 - 本地工作目录（就是你当前所在目录）：`C:/Users/Administrator/liubai-rewrite`。所有开发在此进行。
 - Git Bash / MSYS；原生 git 用 `C:/...` 正斜杠路径，不用 `/c/...`。
 - GitHub 为唯一工作区，独立文件单独 commit 直推分支，默认不开 PR。
-- 无 gh CLI；如需 GitHub API 用 Python urllib 直连。凭据若不可用，不要硬编码，直接说明阻塞。
+- 无 gh CLI；如需 GitHub API 用 Python urllib 直连。凭据在运行时从 Git 凭据管理器取，绝不写入任何文件。
+- ★ 工具链不阻塞（用户 2026-12-18 指示）：构建走 GitHub Actions CI（`.github/workflows/build.yml`，CLT 6.1.1.280，实测成功），本机无需装 SDK。详见 `docs/TOOLCHAIN-CI.md` 与 starter 工作流文档 `docs/STARTER-README.md`、`docs/SKILL-*.md`。不要再把「本机无 ohpm/hvigorw/hdc」登记为工具链阻塞。
+- push 会改变远端仓库：只在用户明确要求时执行；日常每轮只本地 commit。本机 Git 凭据可用，但能力可用 ≠ 授权 push。
 
 ## 2. 设计基线（唯一权威，不可自行改设计）
 

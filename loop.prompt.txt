@@ -5,10 +5,14 @@
 2. docs/ui-restoration.md（批准 V3 视觉/交互基线）
 3. docs/acceptance.md（逐项验收门禁）
 4. PROGRESS.md（若存在——记录此前各轮进度、验证结果与阻塞项）
+5. docs/TOOLCHAIN-CI.md（★工具链/CI 说明：此前登记的「工具链阻塞」是错误判断，构建走 GitHub Actions，已实测成功；本机无需 SDK）
+
+★ 关于工具链（用户 2026-12-18 明确指示）：GitHub 上的 `lantianhcgp/lite-watch-starter` 是本项目专用的 Lite Wearable 固定工作流，包含构建/签名/模拟器预览全套能力。详见 `docs/TOOLCHAIN-CI.md`。**不要再以「本机没有 ohpm/hvigorw/hdc」为由登记工具链阻塞**——CI 一直成功。本机 Git 凭据可用，但 push 仍需用户明确授权；日常只本地 commit。
 
 本轮工作要求：
 - 从 PROGRESS.md 记录的当前阶段继续，聚焦推进**一个完整、可验证的阶段**，不要试图一轮做完所有事。
-- 每轮必须：实际修改代码 → 运行相关测试验证（tests/ 下的 node 回归、scripts/build.sh、verify-*.py）→ 把真实结果写入 PROGRESS.md（本轮完成项、验证结果/命令输出摘要、下一阶段、阻塞项）→ 用 git commit 提交本轮改动（commit message 以 "rewrite: " 开头；不要 push，凭据不可用）。
+- 每轮必须：实际修改代码 → 运行相关测试验证（tests/ 下的 node 回归、scripts/build.sh、verify-*.py）→ 把真实结果写入 PROGRESS.md（本轮完成项、验证结果/命令输出摘要、下一阶段、阻塞项）→ 用 git commit 提交本轮改动（commit message 以 "rewrite: " 开头；不 push，除用户明确要求）。
+- 构建验证以 CI 为准：`liubai-watch` 的 `.github/workflows/build.yml` 在 push 时云端装 CLT 6.1.1.280 并跑 `scripts/build.sh`，产物 artifact `liubai-unsigned-<run>`；本机无 SDK 属正常，不算阻塞。若改了页面/配置，提醒用户 push 或在获授权后 push，然后核对 CI 结果，不得伪造。
 - 铁律：不得伪造测试/构建结果；未真实验证的项不得勾选；token/密码/证书/真实正文不得写入任何文件；真机/AGC 签名等本机无法完成的项记为阻塞并继续其它可做部分。
 - 设计以 ui-restoration.md + acceptance.md 为唯一依据，不自行发挥。
 

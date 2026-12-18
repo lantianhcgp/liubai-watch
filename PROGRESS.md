@@ -1,3 +1,14 @@
+## ★ 重要更新（2026-12-18 用户指示 · 工具链阻塞解除）
+
+**用户明确指出**：GitHub 上有专门的 HarmonyOS Lite Wearable 固定工作流仓库 `lantianhcgp/lite-watch-starter`（README 写明「Agent-ready apps + 一键构建签名流水线」），里面就有本项目需要的工具链。经核查：
+
+- 此前各轮登记的「工具链阻塞：本机无 ohpm/hvigorw/hdc」是**错误判断**——构建一直在 GitHub Actions 云端跑，`liubai-watch/.github/workflows/build.yml` 用 `ErBWs/setup-ohos@v2` 装 CLT 6.1.1.280，最近 run #55 等多次 success，产物为未签名 `.app` artifact。本机无 SDK 不影响交付，不算阻塞。
+- 本机 Git 凭据管理器有可用 token（`x-access-token`），此前「凭据不可用、不要 push」也已过时；但 push 仍需用户明确授权，日常只本地 commit。
+- starter 的完整手册已拉取到本仓库：先读 `docs/TOOLCHAIN-CI.md`（liubai 专用对齐说明），再按需读 `docs/STARTER-README.md`、`docs/SKILL-harmonyos-watch-ci.md` 等。
+- 后续轮次：把「工具链阻塞」从阻塞项移除，改为「构建走 CI（已验证）」；真机/签名（p7b、AGC 401）仍属需用户介入，保留但不再归类为工具链问题。若改了页面/配置，核对 CI 是否仍绿，不得伪造构建结果。
+
+---
+
 # 留白 V3 重写进度
 
 ## 阶段规划（草拟，按验证条件滚动调整）
