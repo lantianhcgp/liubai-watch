@@ -1756,3 +1756,32 @@ test('menu exit with missing session refuses actions and recovers via back to sa
     assert.equal(edit2.open, false);
   } finally { await shutdown(rt); }
 });
+
+test('hiding the editor before the debounce flushes the draft to the real store', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', { action: 'new' });
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('隐藏前正文');
+    await until(() => edit.text === '隐藏前正文');
+    assert.equal(await call(rt.store, 'draftGet'), null, 'debounce has not written yet');
+    edit.onHide();
+    await settle(rt.host);
+    const draft = await call(rt.store, 'draftGet');
+    assert.ok(draft, 'hide must flush the pending draft');
+    assert.equal(draft.body, '隐藏前正文');
+    assert.equal(draft.cursor, 5);
+    edit.onDestroy();
+    await settle(rt.host);
+
+    await navGap();
+    const restored = await rt.page('edit', { id: draft.id, draft: true });
+    restored.onInit();
+    await until(() => restored.kb && restored.ready);
+    assert.equal(restored.text, '隐藏前正文');
+    assert.equal(restored.cursor, 5);
+    restored.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});

@@ -9,7 +9,7 @@ const info = { windowWidth: 412, windowHeight: 484, screenShape: 'rect' };
 function loadEdit(options = {}) {
   const timers = new Map();
   let nextTimer = 1;
-  const setTimeout = (fn, ms) => { const id = nextTimer++; timers.set(id, { fn, ms }); return id; };
+  const setTimeout = (fn, ms) => { const id = nextTimer++; timers.set(id, { fn: () => { timers.delete(id); fn(); }, ms }); return id; };
   const clearTimeout = id => { timers.delete(id); };
   let code = fs.readFileSync(new URL('pages/edit/edit.js', root), 'utf8');
   code = code
@@ -141,22 +141,49 @@ test('editor toggle re-measures from saved device info and retry clears stale ge
   assert.equal(p.open, true);
 });
 
-test('editor stops pending draft timer on hide and destroy and ignores late timer callbacks', () => {
+test('editor flushes pending draft on hide and stops late timer callbacks after destroy', () => {
   const { page: p, timers, drafts, keyboards } = loadEdit();
   p.onInit();
   assert.equal(timers.size, 1);
   p.onHide();
   assert.equal(timers.size, 0);
+  assert.equal(drafts.length, 1, 'hiding flushes the pending debounced draft instead of dropping it');
+  assert.equal(drafts[0].body, '');
   p.onShow();
+  assert.equal(timers.size, 0, 'healthy hide does not schedule a redundant retry on show');
   p.onInit();
   assert.equal(timers.size, 1);
   const pending = [...timers.values()][0];
   p.onDestroy();
   assert.equal(timers.size, 0);
   pending.fn();
-  assert.equal(drafts.length, 0);
+  assert.equal(drafts.length, 1, 'late timer callback after destroy must not write');
   assert.equal(keyboards.length, 2);
   assert.equal(keyboards.every(k => k.disposed), true);
+});
+
+test('editor hides with typed edits, keeps draft failure honest and retries after show', () => {
+  const { page: p, timers, drafts, state, keyboards } = loadEdit();
+  p.onInit();
+  p.text = 'typed before background';
+  p.kb.snapshot = () => ({ text: 'typed before background', cursor: 20, type: 0, pinyin: '' });
+  p.changed(p.kb.snapshot());
+  assert.equal(timers.size, 1);
+  state.draftFail = true;
+  p.onHide();
+  assert.equal(timers.size, 0);
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].body, 'typed before background');
+  assert.match(p.message, /草稿未存/, 'failed hide flush must not claim success');
+  state.draftFail = false;
+  p.onShow();
+  assert.equal(timers.size, 1, 'show reschedules a retry after a failed hidden flush');
+  assert.equal(drafts.length, 1, 'retry wait is debounced, not an immediate duplicate write');
+  [...timers.values()][0].fn();
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts[1].body, 'typed before background');
+  assert.equal(p.message, '', 'successful retry clears the stale draft failure');
+  assert.equal(keyboards.length, 1);
 });
 
 test('editor rejects unfittable layout honestly and retry recovers real geometry', () => {

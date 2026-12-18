@@ -1024,3 +1024,35 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页在折叠/展开键盘下空行与行距排版一致性、`menu` 只读模式 `onShow` 刷新后的会话/几何边界、编辑页自动草稿在隐藏/显示切换后的重排与失败提示边界，以及历史/日页剩余负向分支。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 第 32 轮（2026-12-19）
+
+### 本轮目标
+修复编辑页 `onHide` 直接丢弃尚未触发（700ms 防抖内）的草稿写盘、导致切后台/重载丢失最后编辑状态的问题；改为隐藏时立即冲刷待写草稿并在隐藏写盘失败后显示时自动重试，补真实 store 集成回归。
+
+### 本轮完成项
+- 实际复现：`pages/edit/edit.js` 的 `onHide` 仅 `clearTimeout(this.draftTimer)` 并 `shell.clear(this)`，在 700ms 防抖窗口内切后台时待写草稿被直接丢弃且不会在 `onShow` 重排，重载后无法恢复最后一次编辑/拼音/光标。
+- `pages/edit/edit.js`：
+  - 新增 `flushDraft()` 抽出草稿快照写入 `store.draftPut` 与 `草稿未存：` 失败提示/成功清理逻辑；`queueDraft()` 防抖计时器到期后调用 `flushDraft()`，并在触发/重建时维护 `draftTimer` 句柄。
+  - `onHide` 先判断是否存在待触发计时器，清除后对存活页面立即 `flushDraft()`，不再静默丢弃待写草稿；无待写草稿（已写盘/保存中）时不产生额外写。
+  - `onShow` 在几何可用 `shell.focus(this)` 后，若上次隐藏冲刷失败留下 `草稿未存：` 提示且当前非保存中，则重新 `queueDraft()` 走真实 700ms 防抖重试路径；成功写盘后清除过期失败提示。
+- 测试：
+  - `tests/edit-runtime.test.mjs`：更新隐藏/销毁用例为断言 `onHide` 立即冲刷草稿（`drafts.length=1`、无残留计时器、健康隐藏后 `onShow` 不重复排程、销毁后迟到回调不写盘）；新增 `editor hides with typed edits, keeps draft failure honest and retries after show` 覆盖隐藏冲刷失败保留正文并显示 `草稿未存`、`onShow` 后按防抖重试、成功写盘清除提示。
+  - `tests/pages-integration.test.mjs` 新增 `hiding the editor before the debounce flushes the draft to the real store`（35/35）：真实隔离磁盘下防抖未触发前 `draftGet` 为空，`onHide` 后草稿完整落盘（正文/光标），以 `draft:true` 重开恢复正文与光标。
+  - 测试计时器 mock 改为触发时自删，贴近真实 Timer 语义。
+
+### 验证结果（真实记录）
+- `node --test tests/edit-runtime.test.mjs tests/editor-page.test.mjs tests/lifecycle-guards.test.mjs`：exit 0，`tests=26 pass=26 fail=0`。
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=35 pass=35 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=218 pass=217 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 499, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支及列表页空态/错误态细节。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
