@@ -204,3 +204,34 @@
 ### 下一阶段
 - 继续逐一核对页面与公共模块的运行时集成路径（页面 HML 绑定字段与 JS 初始化是否一致、menu 模式与 read/edit 往返参数、列表分页/月份回看边界），发现缺陷即修复并补 node 回归。
 - 对照 `docs/acceptance.md` 梳理未被现有测试覆盖的负向条目，优先补充可自动断言的用例；无本机工具链/真机条件时继续登记阻塞。
+
+## 第 7 轮（2026-12-18）
+
+### 本轮目标
+核对 7 个页面 HML 绑定字段与页面 data/事件处理器的一致性，并核查 read/menu/edit 往返参数优先级；修复缺陷并新增自动断言。
+
+### 本轮完成项
+- 补齐 HML 引用但未在页面 `data` 初始化的字段（原生绑定可见性风险）：
+  - `pages/index/index.js`、`pages/day/day.js`、`pages/history/history.js`、`pages/trash/trash.js`：`data` 增加 `filter:''`（HML 绑定 `filter==='pinned'`）。
+  - `pages/menu/menu.js`：`data` 增加 `mode:'app'`（HML 按 `mode` 分支渲染多个区块）。
+- `pages/read/read.js`：settingGet 回调中仅在导航参数未显式提供 `anchor`（且非 `fromStart`）时才用已存 `anchor` 覆盖，避免 menu 返回 read 时显式锚点被旧设置覆盖；`font` 逻辑保持一致。
+- 新增 `tests/page-bindings.test.mjs`（2 个用例）：
+  - 解析全部 7 个 `.hml` 的 `{{...}}` 数据绑定（含 `for` 循环变量作用域）与事件处理器，断言每个绑定标识符都声明在页面 `data` 中、每个 `@event` 处理器都在页面上存在。
+  - 断言 read 页显式 `anchor/font` 参数优先于已存 setting，且未传参时仍按 revision 匹配恢复 setting。
+
+### 验证结果（真实记录）
+- `node --experimental-vm-modules tests/page-bindings.test.mjs`：exit 0，`tests=2 pass=2 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，14 个测试文件，`TOTAL tests=109 pass=108 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实结果已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，`PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 257, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 test-logs 的 CRLF 提示，无空白错误）。
+- 工具链：`ohpm` / `hvigorw` / `hdc` 仍不在本机 PATH，`scripts/build.sh` 真实 SDK 构建无法在本机执行。
+
+### 阻塞项
+- **工具链阻塞（延续）**：无 `ohpm` / `hvigorw` / `hdc` 与 SDK/模拟器二进制，无法执行 `scripts/build.sh`、`verify-app.py` 与 hmlwsim 交互/视觉采集；构建与视觉门禁项保持未勾选。
+- **外部参考缺失（延续）**：无 `crabKeyboard` 参考检出，1 个资产逐字节比对用例显式 skip。
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机与签名项维持阻塞。
+
+### 下一阶段
+- 继续核对负向与压力条目：`common/keyboard.js` 连续触摸/长按计时器停止与候选异步清理、`common/reader.js` 锚点与三档字号边界、`common/store.js` 中断恢复/3072 原子拒绝已有测试覆盖情况；对照 `docs/acceptance.md` 补可自动断言的缺口。
+- 检查 `common/session.js` 剪切板容量受控与 emoji/组合边界，以及 menu `onShow` 的设备刷新失败路径；保持小阶段验证与提交。
