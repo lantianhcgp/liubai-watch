@@ -11,7 +11,7 @@ STOP="$WORKDIR/STOP.sentinel"
 MAX_ROUNDS=60
 ROUND=0
 
-echo "===== LOOP START $(date '+%F %T') model=$MODEL =====" >> "$LOG"
+echo "===== LOOP RESUME $(date '+%F %T') model=$MODEL mode=bypassPermissions =====" >> "$LOG"
 
 while [ $ROUND -lt $MAX_ROUNDS ]; do
   if [ -f "$SENTINEL" ]; then
@@ -28,11 +28,16 @@ while [ $ROUND -lt $MAX_ROUNDS ]; do
 
   timeout 900 "$CLAUDE" -p \
     --model "$MODEL" \
-    --permission-mode "acceptEdits" \
+    --permission-mode "bypassPermissions" \
     < "$WORKDIR/loop.prompt.txt" >> "$LOG" 2>&1
 
   RC=$?
   echo "----- ROUND $ROUND END $(date '+%F %T') rc=$RC -----" >> "$LOG"
+
+  # 兜底提交：每轮结束固化成果，防止意外中断(蓝屏/断电)丢失未提交改动
+  git add -A >> "$LOG" 2>&1
+  git -c user.name="WorkBuddy" -c user.email="workbuddy@local" commit -m "loop round $ROUND: auto checkpoint" >> "$LOG" 2>&1
+  echo "----- CHECKPOINT $ROUND $(date '+%F %T') -----" >> "$LOG"
 
   # CC 写完成哨兵：把 PROGRESS.md 里的 TASK_COMPLETE 行转成文件哨兵
   if grep -q "TASK_COMPLETE" "$WORKDIR/PROGRESS.md" 2>/dev/null && [ ! -f "$SENTINEL" ]; then
@@ -40,6 +45,9 @@ while [ $ROUND -lt $MAX_ROUNDS ]; do
     echo "===== TASK COMPLETE detected in PROGRESS.md, stopping =====" >> "$LOG"
     break
   fi
+
+  # 轮间冷却：本机 5.5GB 内存 + HDD，避免连续多轮叠加内存/IO 峰值
+  sleep 20
 done
 
 if [ $ROUND -ge $MAX_ROUNDS ]; then
