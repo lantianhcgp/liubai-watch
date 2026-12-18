@@ -120,6 +120,45 @@ test('English prefers a whole word and Chinese closing/opening punctuation stays
   for(const l of validate('甲乙（丙丁）甲乙《丙丁》',narrow).flatMap(p=>p.lines))
     assert.ok(!/[（《【〔「『(]$/.test(l.text),'opening punctuation stranded');
 });
+test('punctuation-only runs paginate with emergency breaks instead of failing the body',()=>{
+  const closingRun=/^[，。！？；：、）》】〕」』…,.!?;:]/;
+  const openingEnd=/[（《【〔「『(]$/;
+  const corpora=['。'.repeat(80),'（'.repeat(80),'……'.repeat(60),'甲乙'+'。'.repeat(60)+'丙丁','段一。\n'+'！'.repeat(70)+'\n段末。'];
+  for(const info of windows)for(const key of ['compact','normal','large']){
+    const g=layout.reader(info,key);
+    for(const text of corpora){
+      const pages=allPages(text,g);
+      assert.equal(pages.at(-1).end,text.length);
+      assert.equal(pages.map(p=>p.lines.map(l=>l.text).join('')).join(''),text.replace(/[\r\n]/g,''));
+      assert.equal(reader.count(text,g),pages.length);
+      let prev=null;
+      for(let i=0;i<pages.length;i++){
+        const loc=reader.locate(text,pages[i].start,g);
+        assert.equal(loc.index,i);assert.deepEqual(loc.page,pages[i]);
+        for(const l of pages[i].lines){
+          assert.ok(l.end>l.start);
+          assert.ok(reader.measure(l.text,l.font)<=l.width+.001);
+          const band=layout.shapeBand(g.w,g.h,g.round,l.y,l.y+l.height,g.pad);
+          assert.ok(l.x>=band.x-.001&&l.x+l.width<=band.x+band.width+.001);
+          if(closingRun.test(l.text)&&l.start>0&&text.charAt(l.start-1)!=='\n')
+            assert.ok(prev&&closingRun.test(prev.text.slice(-1)),'closing punctuation stranded outside a punctuation run');
+          if(openingEnd.test(l.text)&&l.end<text.length&&text.charAt(l.end)!=='\n'&&text.charAt(l.end)!=='\r')
+            assert.ok(/^[（《【〔「『(]+$/.test(l.text),'opening punctuation stranded mid-line');
+          prev=l;
+        }
+      }
+    }
+  }
+  for(const info of windows)for(const open of [true,false]){
+    const g=layout.editor(info,open),text='。'.repeat(100)+'（'.repeat(100);
+    assert.ok(reader.count(text,g,{editor:true})>1);
+    for(const cursor of [0,1,40,41,text.length]){
+      const loc=reader.locate(text,cursor,g,{editor:true,cursor});
+      assert.ok(loc.page.start<=cursor&&loc.page.end>=cursor);
+    }
+    assert.equal(reader.locate(text,text.length,g,{editor:true,cursor:text.length}).page.end,text.length);
+  }
+});
 test('surrogates, combining marks, flags, skin tones, keycaps and ZWJ emoji stay whole',()=>{
   const unit='a\u0301中👩🏽‍💻🇨🇳1️⃣👨‍👩‍👧‍👦क\u093f✈️';
   const text=(unit+' ').repeat(80);

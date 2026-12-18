@@ -17,7 +17,7 @@ if(!o.editor&&(s.charAt(i)==='\n'||s.charAt(i)==='\r')){while(i<s.length&&(s.cha
 var font=title&&i===0?g.font*1.08:g.font,height=g.lineHeight*(font/g.font);if(y+height>g.bottom)break;var band=layout.shapeBand(g.w,g.h,g.round,y,y+height,g.pad),a=i,end=i,width=0,lastSpace=-1;
 while(end<s.length&&s.charAt(end)!=='\n'&&s.charAt(end)!=='\r'){var j=next(s,end),w=glyph(s,end,font);if(width+w>band.width+.0001)break;width+=w;end=j;if(/\s/.test(s.charAt(end-1)))lastSpace=end;}
 if(end===a&&s.charAt(a)!=='\n'&&s.charAt(a)!=='\r')throw new Error('Glyph cannot fit without clipping');
-if(end<s.length&&end>a&&s.charAt(end)!=='\n'&&s.charAt(end)!=='\r'){if(/[A-Za-z]/.test(s.charAt(end))&&/[A-Za-z]/.test(s.charAt(end-1))&&lastSpace>a)end=lastSpace;while(end>a&&(closing.indexOf(s.charAt(end))>=0||opening.indexOf(s.charAt(lastStart(s,a,end)))>=0))end=lastStart(s,a,end);if(end===a)throw new Error('Punctuation group cannot fit');}
+if(end<s.length&&end>a&&s.charAt(end)!=='\n'&&s.charAt(end)!=='\r'){var fitEnd=end;if(/[A-Za-z]/.test(s.charAt(end))&&/[A-Za-z]/.test(s.charAt(end-1))&&lastSpace>a)end=lastSpace;while(end>a&&(closing.indexOf(s.charAt(end))>=0||opening.indexOf(s.charAt(lastStart(s,a,end)))>=0))end=lastStart(s,a,end);if(end===a)end=fitEnd;}
 lines.push({start:a,end:end,text:s.slice(a,end),x:band.x,y:y,width:band.width,height:height,font:font,bold:font!==g.font});i=end;y+=height;if(i<s.length&&(s.charAt(i)==='\n'||s.charAt(i)==='\r')){i=next(s,i);if(!o.editor){while(i<s.length&&(s.charAt(i)==='\n'||s.charAt(i)==='\r'))i=next(s,i);y+=Math.min(8,g.lineHeight*.2);}}
 }
 return {start:start,end:i,lines:lines};}

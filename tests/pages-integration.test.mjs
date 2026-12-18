@@ -805,6 +805,41 @@ test('true app reload restores saved record and persisted draft with pinyin, cur
   }
 });
 
+test('punctuation-only record pages and edits without unrecoverable layout failure', async () => {
+  const rt = await boot();
+  try {
+    const body = '。'.repeat(80) + '\n' + '（'.repeat(60) + '正文。';
+    await call(rt.store, 'save', {id: 'punct1', body, created: 1700000000000});
+    const read = await rt.page('read', {id: 'punct1'});
+    read.onInit();
+    await until(() => read.loaded || read.message);
+    assert.equal(read.loaded, true, 'read page must not fail pagination: ' + read.message);
+    assert.ok(read.total > 1);
+    assert.equal(read.page.start, 0);
+    let guard = 0;
+    while (read.page.end < read.text.length && guard++ < 200) read.turn(1);
+    assert.equal(read.page.end, body.length);
+    assert.ok(read.counter.startsWith('已读完'));
+    const lastAnchor = read.anchor;
+    read.onHide();
+    await settle(rt.host);
+    const setting = await call(rt.store, 'settingGet', 'read-punct1');
+    assert.equal(setting.anchor, lastAnchor);
+    read.onDestroy();
+
+    const edit = await rt.page('edit', {id: 'punct1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === body);
+    edit.kb.setCursor(body.length);
+    assert.equal(edit.kb.insert('。'), true);
+    await until(() => edit.text.length === body.length + 1 && edit.text.endsWith('。'));
+    assert.ok(edit.lines.length > 0);
+    assert.equal(edit.counter, Buffer.byteLength(body + '。', 'utf8') + ' / 3072');
+    edit.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});
+
 test('edit tools clipboard picker lists multiple entries and pastes the chosen older entry', async () => {
   const rt = await boot();
   try {

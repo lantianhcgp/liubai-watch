@@ -488,3 +488,30 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言的缺口：键盘连续类型切换/候选未提交时的保存与丢弃竞态、保存失败后继续编辑再保存并保留旧正文的整合用例（真实 store + 文件宿主）、列表月回看跨年/空月/同日多条的边界断言。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 15 轮（2026-12-19）
+
+### 本轮目标
+修复阅读/编辑分页在连续标点串下抛 `Punctuation group cannot fit` 导致整篇无法排版的缺陷（阅读页永久“正文排版失败”，编辑页输入标点串同样无法排版），并补 reader 与真实页面整合回归。
+
+### 本轮完成项
+- 实际复现：`reader.page`/`reader.count` 在 `'。'*40`、`'（'*40`、`'……'*30`、`'a'+'。'*40` 等语料下，于 4 个窗口、全部字号与编辑器开合状态均抛出 `Punctuation group cannot fit`。
+- `common/reader.js`：标点避头尾回退循环退到行首（`end===a`）时不再抛错，而是回退到按行宽贪心填充的断点（`fitEnd`）；仅当整行都是标点时做紧急断行，单字形放不下仍抛 `Glyph cannot fit without clipping`（几何错误语义不变）。改动保持纯 ASCII、pre-ES6。
+- 测试：
+  - `tests/reader.test.mjs` 新增 `punctuation-only runs paginate with emergency breaks instead of failing the body`：覆盖 4 窗口 × 3 字号及编辑器开合状态，断言纯标点/开括号串可完整分页、重建原文、`count`/`locate` 一致、到达 EOF、行矩形与 measure 不越界；闭标点出现在非段首行时仅限标点串内部，开标点留在行尾时仅限纯开标点行。
+  - `tests/pages-integration.test.mjs` 新增 `punctuation-only record pages and edits without unrecoverable layout failure`：真实 store + 文件宿主保存纯标点正文（80 个 `。` + 换行 + 60 个 `（` + `正文。`），阅读页正常加载、可翻到末页并显示 `已读完`、退出记住锚点；编辑页打开后追加 `。` 正常重排与字节计数。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，17 个测试文件，`TOTAL tests=157 pass=156 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 354, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `common/reader.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页保存失败后“继续编辑→再次保存”并保留旧正文的真实 store 整合用例、键盘连续类型切换/候选未提交时的保存与放弃竞态，以及纯换行/超长无空格英文等极端正文的阅读与编辑表现。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
