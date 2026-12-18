@@ -226,6 +226,123 @@ test('read never persists position before load completes or accepts invalid font
   assert.deepEqual(JSON.parse(JSON.stringify(puts[0][1])), { revision: 2, font: 'normal', anchor: 0 });
 });
 
+test('read sanitizes anchors, blocks menu before load, and clears page state on destroy', () => {
+  const loads = [], settings = [], puts = [], navs = [];
+  let params = { id: 'a', anchor: '12' };
+  let deviceCalls = 0;
+  const shell = {
+    init(p, cb) { deviceCalls++; p.info = {}; p.w = 412; p.h = 484; cb(p.info); },
+    ensure(p, cb) { cb(null); },
+    params() { return params; },
+    focus() {}, clear() {}, nav(p, n, q) { navs.push([n, q]); }
+  };
+  const layout = { reader() { return Object.assign({}, geometry); } };
+  const reader = {
+    count() { return 2; },
+    page(text, start) {
+      const end = Math.min(text.length, start + 4);
+      return { start, end, lines: [{ start, end, text: text.slice(start, end), x: 0, y: 0, width: 10, height: 20, font: 22 }] };
+    }
+  };
+  const store = {
+    load(id, cb) { loads.push(cb); },
+    settingGet(key, cb) { settings.push(cb); },
+    settingPut(key, value, cb) { puts.push([key, value]); cb(null); }
+  };
+  const p = loadPage('read', { '../../common/shell': shell, '../../common/layout': layout, '../../common/reader': reader, '../../common/store-page': store });
+  p.onInit();
+  assert.equal(p.anchor, 0);
+  p.more();
+  assert.equal(navs.length, 0);
+  assert.equal(puts.length, 0);
+  loads.shift()(null, { id: 'a', body: 'x'.repeat(12), date: '2026-11-01', time: '10:00', revision: 3, pinned: false });
+  settings.shift()(null, { revision: 3, font: 'compact', anchor: 'bogus' });
+  assert.equal(p.anchor, 0);
+  assert.equal(p.font, 'compact');
+  p.turn(1);
+  assert.equal(p.anchor, 4);
+  p.more();
+  assert.equal(navs.length, 1);
+  assert.equal(navs[0][0], 'menu');
+  assert.equal(navs[0][1].anchor, 4);
+  p.onDestroy();
+  assert.equal(p.page, null);
+  assert.equal(p.g, null);
+  const afterDestroy = puts.length;
+  p.turn(1);
+  assert.equal(puts.length, afterDestroy);
+  assert.equal(navs.length, 1);
+  const beforeShow = deviceCalls;
+  params = { id: 'a', anchor: Infinity };
+  p.onInit();
+  assert.equal(p.anchor, 0);
+  assert.equal(deviceCalls, beforeShow + 1);
+});
+
+test('destroyed menu refuses actions, font writes and device refresh', () => {
+  const calls = [], navs = [], puts = [];
+  const shell = {
+    init(p, cb) { calls.push('init'); p.info = { windowWidth: 412, windowHeight: 484, screenShape: 'rect' }; p.w = 412; p.h = 484; cb(p.info); },
+    ensure(p, cb) { cb(null); },
+    params() { return { mode: 'read', id: 'a', anchor: 2, revision: 1 }; },
+    focus() { calls.push('focus'); }, clear() {}, nav(p, n, q) { navs.push([n, q]); }
+  };
+  const layout = { home() { return Object.assign({}, geometry, { dockX: 0, dockY: 400, dockW: 412 }); }, shapeBand(a, b, c, d, e, f) { return { x: 0, width: 300 }; } };
+  const store = {
+    draftGet(cb) { cb(null, null); },
+    settingPut(k, v, cb) { puts.push([k, v]); cb(null); },
+    flag(id, f, cb) { cb(null); }, load(id, cb) { cb(null, { body: 'x' }); }
+  };
+  const session = { get() { return null; }, clipboardGet() { return ''; }, clipboardPut() { return true; }, clipboardList() { return []; } };
+  const p = loadPage('menu', { '../../common/shell': shell, '../../common/layout': layout, '../../common/store-page': store, '../../common/session': session });
+  p.onInit();
+  p.onDestroy();
+  assert.equal(p.allowed, false);
+  assert.equal(p.ready, false);
+  assert.equal(p.busy, false);
+  const initCalls = calls.filter(x => x === 'init').length;
+  const focusCalls = calls.filter(x => x === 'focus').length;
+  p.onShow();
+  p.activate('reader-start');
+  p.choose('record');
+  p.back();
+  p.setFont('large');
+  assert.equal(calls.filter(x => x === 'init').length, initCalls);
+  assert.equal(calls.filter(x => x === 'focus').length, focusCalls);
+  assert.equal(navs.length, 0);
+  assert.equal(puts.length, 0);
+});
+
+test('menu onShow keeps failure honest instead of fabricating ready geometry', () => {
+  const navs = [];
+  const info = { windowWidth: 412, windowHeight: 484, screenShape: 'rect' };
+  let fail = false;
+  const shell = {
+    init(p, cb) {
+      p.ready = false;
+      if (fail) { p.w = 0; p.h = 0; p.info = null; p.message = 'device failed'; return; }
+      p.info = info; p.w = 412; p.h = 484; p.ready = true; p.message = ''; cb(info);
+    },
+    ensure(p, cb) { cb(null); },
+    params() { return { mode: 'app' }; },
+    focus() {}, clear() {}, nav(p, n, q) { navs.push([n, q]); }
+  };
+  const layout = { home() { return Object.assign({}, geometry, { dockX: 0, dockY: 400, dockW: 412 }); }, shapeBand() { return { x: 0, width: 300 }; } };
+  const store = { draftGet(cb) { cb(null, null); } };
+  const session = { get() { return null; }, clipboardGet() { return ''; }, clipboardPut() { return true; }, clipboardList() { return []; } };
+  const p = loadPage('menu', { '../../common/shell': shell, '../../common/layout': layout, '../../common/store-page': store, '../../common/session': session });
+  p.onInit();
+  assert.equal(p.ready, true);
+  fail = true;
+  p.onShow();
+  assert.equal(p.ready, false);
+  assert.equal(p.w, 0);
+  assert.equal(p.info, null);
+  assert.equal(p.message, 'device failed');
+  p.back();
+  assert.equal(navs.length, 0);
+});
+
 test('edit discard is blocked during save and stale draft clears are ignored', () => {
   const loads = [], clears = [], navs = [];
   const shell = {

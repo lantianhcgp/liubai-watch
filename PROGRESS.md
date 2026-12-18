@@ -277,3 +277,38 @@
 ### 下一阶段
 - 核对 `common/session.js` 剪切板（容量受控、代理对标题切片）与 `pages/menu/menu.js` 的 `onShow` 设备刷新失败/重试路径；核对 `pages/read/read.js` 字号/锚点记忆与 `menu.setFont` 的 revision 一致性。
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口，保持小阶段验证与提交。
+
+## 第 9 轮（2026-12-19）
+
+### 本轮目标
+收紧应用内剪切板（`common/session.js`）的输入/绑定边界，完善阅读页未加载与销毁后的状态隔离及锚点参数清洗，修复菜单页销毁/设备刷新失败后仍可派发动作与写入的问题，并补对应 node 回归。
+
+### 本轮完成项
+- `common/session.js`：
+  - `clipboardPut` 统一返回布尔：空串、非字符串、非法 UTF8（孤立代理项）、超 3072B 均明确返回 `false`；保留 8 条/8192B 总量约束与去重前置。
+  - `bind` 改为白名单：只采纳 `set/get/clear/clipboardPut/clipboardGet/clipboardList/clipboardValues` 中类型为函数的成员，不再复制任意属性或把非函数值写入 API。
+- `pages/read/read.js`：
+  - 新增 `anchorOf` 清洗参数与已存设置的 anchor（仅接受有限数字，取非负整数，其它回落 0），避免 NaN/字符串锚点导致定位异常。
+  - `onInit` 重置 `g/total/revision/pinned/date/time/counter/progressW`，`onDestroy` 清 `page/g`，销毁后迟到 `turn`/`more` 不再写设置或导航；`turn` 增加 `loaded` 守卫。
+  - `more()` 在正文加载完成前不打开菜单，避免把 `revision=undefined`/anchor 0 写入阅读设置。
+- `pages/menu/menu.js`：
+  - `activate/choose/setFont/back` 增加 `ready` 守卫；`onDestroy` 置 `allowed=false`、`busy=false`、`ready=false`、`info=null`；`onShow` 在已销毁页面直接返回，设备刷新失败时保持 `ready=false`、无几何并保留失败提示，不伪造就绪。
+- 测试：
+  - 新增 `tests/session.test.mjs`（4 个用例）：非法/超限输入拒绝、去重与 8 条/8192B 配额、标题不拆分代理对、`bind` 白名单。
+  - `tests/lifecycle-guards.test.mjs` 新增 3 个用例：阅读锚点清洗/未加载禁开菜单/销毁清页状态、销毁菜单拒绝动作与字体写入/设备刷新、`onShow` 设备失败保持失败态。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，15 个测试文件，`TOTAL tests=118 pass=117 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实结果已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，`PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 288, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- 工具链：`command -v ohpm hvigorw hdc` 仍无输出，`scripts/build.sh` 真实 SDK 构建仍无法在本机执行。
+
+### 阻塞项
+- **工具链阻塞（延续）**：无 `ohpm` / `hvigorw` / `hdc` 与 SDK/模拟器二进制，无法执行 `scripts/build.sh`、`verify-app.py` 与 hmlwsim 交互/视觉采集；构建与视觉门禁项保持未勾选。
+- **外部参考缺失（延续）**：无 `crabKeyboard` 参考检出，1 个资产逐字节比对用例显式 skip。
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机与签名项维持阻塞。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 核查负向与压力条目：核对 `edit` 保存失败后继续编辑/重试走真实 store 回调（不合成成功）与草稿失败提示路径，`menu` 复制/置顶/删除失败后可重试且不丢状态，`common/shell.js` 设备失败/0/NaN 与重试时序。
+- 保持小阶段改动，每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后提交。
