@@ -733,3 +733,32 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：核对 `menu` 字号切换对锚点/版本参数的清洗与失败重试一致性，`common/list-page.js` 分页失败后的旧数据/重试边界，以及键盘候选/类型切换在写盘停滞期间的保存语义。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。
+
+## 第 23 轮（2026-12-19）
+
+### 本轮目标
+清洗菜单页路由参数（锚点/版本/模式）并在重试时清空旧几何残留；在列表控制器中阻塞恢复/写盘挂起期间的翻页、筛选与切月，避免旧回调因代际失效后 `busy` 永久卡死；补对应回归。
+
+### 本轮完成项
+- `pages/menu/menu.js`：
+  - 新增 `anchorOf`/`revisionOf`：只接受有限数字并取非负整数，其余回落 0；`onInit` 解析并保存 `this.anchor`/`this.revision`，`choose`/`back`/`setFont` 全部改用清洗后的值，不再把 `params.anchor||0`（字符串/负数/小数/NaN）或未校验 `revision` 写入设置或路由参数。
+  - `setFont` 增加 `mode==='read'` 守卫，非阅读菜单不写入 `read-*` 设置。
+  - `onInit` 开头清空旧 `w/h/info`；非法模式提前返回时置 `loading=false` 并清空 `ready/allowed/busy`，不再停留在加载态或残留上一会话几何。
+- `common/list-page.js`：`next`/`prev`/`toggle`/`month` 统一增加 `busy` 守卫；回收站恢复写盘挂起时不会启动新查询（`listGen` 递增导致恢复回调失效、`busy` 卡死），恢复完成后翻页正常恢复。
+- 测试 `tests/list-menu.test.mjs` 新增 4 个用例：菜单锚点/版本清洗（3.9、-5、'17'、NaN/Infinity 等）与设置写入/导航一致、`setFont` 模式与键值拒绝；非法模式清旧几何且不查询不挂加载；回收站恢复挂起期间 `next/prev/open` 惰性且释放后正常导航、恢复后翻页可用；index/history 忙态拒绝翻页/筛选/切月且解除后恢复。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=192 pass=191 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已写入 `test-logs/results.json` 与 `test-logs/results.log`。
+  - `list-menu.test.mjs`：46/46 通过。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 421, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **CI 核对待授权（延续）**：本轮修改了 `pages/menu/menu.js`、`common/list-page.js`，需用户 push（或授权 push）后在 GitHub Actions 核对 `build.yml` 与 `liubai-unsigned-<run>` artifact；未获授权前不 push。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：键盘 flash 候选异步回调在切换类型/销毁/重新查询时的隔离与候选消费边界、阅读三档字号切换后锚点/进度与 `reader.locate` 真实页面级整合、`menu` 退出菜单各类动作与 edit 会话缺失/损坏时的行为。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后本地提交；获 push 授权后核对 CI。

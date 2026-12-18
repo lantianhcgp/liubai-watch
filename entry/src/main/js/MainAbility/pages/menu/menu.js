@@ -5,15 +5,18 @@ import session from '../../common/session';
 // Frozen approved V3: public action rows and rendered controls are separate.
 function row(a,t,icon){return {action:a,title:t,icon:icon||'right',subtitle:''};}
 function control(a,t,icon,emphasis){return {action:a,label:t,icon:icon||'',emphasis:!!emphasis};}
+function anchorOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.floor(v)):0;}
+function revisionOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.floor(v)):0;}
 export default {
  data:{ready:false,mode:'app',loading:true,message:'',w:0,h:0,hx:0,hy:0,hw:0,hit:46,title:'',titleFont:24,titleH:32,rows:[],visibleRows:[],displayRows:[],fonts:[],font:'normal',bodyX:0,bodyW:0,bodyY:0,rowH:50,slots:3,offset:0,listY:0,listH:0,contentX:0,contentW:0,fontW:0,fontLabel:'\u5b57\u53f7 \u00b7 \u4e0d\u6539\u53d8\u6b63\u6587\u5185\u5bb9',hint:'',hintH:0,hintFont:13,quiet:false,dock:[],dockX:0,dockY:0,dockW:0,dockCellW:0,dockFont:18,toolControls:[],toolW:0,typeImage:'',empty:false,emptyIcon:'book',emptyTitle:'',emptyPrompt:'',emptyX:0,emptyW:0,emptyY:0,emptyH:0,emptyIconSize:43,emptyIconGap:18,emptyTitleFont:25,emptyTitleH:34,emptyTitleGap:13,emptyPromptFont:18,emptyPromptH:58,rowFont:24,rowIcon:23,rowGap:16,rowTextH:36,noticeY:0},
  onInit:function(){
   var p=this;this.alive=true;this.gen=(this.gen||0)+1;var gen=this.gen;
   this.params=shell.params(this);this.mode=this.params.mode||'app';
   this.ready=false;this.allowed=false;this.busy=false;this.message='';this.loading=true;
+  this.w=0;this.h=0;this.info=null;
   this.rows=[];this.displayRows=[];this.visibleRows=[];this.fonts=[];this.dock=[];this.offset=0;this.hint='';this.quiet=false;this.empty=false;
-  if(['app','read','record','tool','confirm','exit','clipboard'].indexOf(this.mode)<0){this.message='Invalid menu mode';return;}
-  this.id=this.params.id||'';this.font=this.params.font||'normal';
+  if(['app','read','record','tool','confirm','exit','clipboard'].indexOf(this.mode)<0){this.loading=false;this.message='Invalid menu mode';return;}
+  this.id=this.params.id||'';this.anchor=anchorOf(this.params.anchor);this.revision=revisionOf(this.params.revision);this.font=this.params.font||'normal';
   if(['compact','normal','large'].indexOf(this.font)<0)this.font='normal';
   this.title=this.mode==='read'?'\u66f4\u591a\u64cd\u4f5c':this.mode==='record'?'\u8fd9\u6761\u8bb0\u5f55':this.mode==='tool'?'\u952e\u76d8\u5de5\u5177':this.mode==='confirm'?'\u79fb\u5165\u56de\u6536\u7ad9':this.mode==='exit'?'\u9000\u51fa\u7f16\u8f91':this.mode==='clipboard'?'\u526a\u5207\u677f':'\u7b14\u8bb0\u672c';
   shell.init(this,function(info){
@@ -118,24 +121,24 @@ export default {
    shell.nav(this,'edit',{id:this.id,action:a==='continue'?'':a});return;
   }
   if(a==='reader-start')shell.nav(this,'read',{id:this.id,font:this.font,anchor:0,fromStart:true});
-  else if(a==='edit')shell.nav(this,'edit',{id:this.id,anchor:q.anchor||0});
-  else if(a==='record'||a==='delete-confirm'||a==='cancel')shell.nav(this,'menu',{mode:a==='delete-confirm'?'confirm':'record',id:this.id,anchor:q.anchor||0,font:this.font,revision:q.revision,pinned:q.pinned});
+  else if(a==='edit')shell.nav(this,'edit',{id:this.id,anchor:this.anchor});
+  else if(a==='record'||a==='delete-confirm'||a==='cancel')shell.nav(this,'menu',{mode:a==='delete-confirm'?'confirm':'record',id:this.id,anchor:this.anchor,font:this.font,revision:this.revision,pinned:q.pinned});
   else if(a==='delete'){
    this.busy=true;store.flag(this.id,{deleted:true},function(e){if(!live()||failed(e))return;shell.nav(p,'index',{});});
   }else if(a==='pin'){
-   this.busy=true;store.flag(this.id,{pinned:!q.pinned},function(e){if(!live()||failed(e))return;shell.nav(p,'read',{id:p.id,anchor:q.anchor||0,font:p.font});});
+   this.busy=true;store.flag(this.id,{pinned:!q.pinned},function(e){if(!live()||failed(e))return;shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
   }else if(a==='copy'){
-   this.busy=true;store.load(this.id,function(e,n){if(!live()||failed(e))return;if(!session.clipboardPut(n&&n.body)){p.busy=false;p.message='\u590d\u5236\u8d85\u51fa\u5e94\u7528\u5185\u4e0a\u9650';return;}p.message='\u5df2\u590d\u5236\u5230\u5e94\u7528\u5185';shell.nav(p,'read',{id:p.id,anchor:q.anchor||0,font:p.font});});
+   this.busy=true;store.load(this.id,function(e,n){if(!live()||failed(e))return;if(!session.clipboardPut(n&&n.body)){p.busy=false;p.message='\u590d\u5236\u8d85\u51fa\u5e94\u7528\u5185\u4e0a\u9650';return;}p.message='\u5df2\u590d\u5236\u5230\u5e94\u7528\u5185';shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
   }else if(a==='trash')shell.nav(this,'trash',{});
   else if(a==='draft'){
    this.busy=true;store.draftGet(function(e,d){if(!live()||failed(e))return;if(!d||(!d.text&&!d.body&&!d.pinyin)){p.busy=false;p.message='\u6ca1\u6709\u8349\u7a3f';return;}shell.nav(p,'edit',{id:d.id||'',draft:true});});
   }
  },
  setFont:function(k){
-  if(!this.allowed||!this.ready||this.busy||['compact','normal','large'].indexOf(k)<0)return;var p=this,gen=this.gen;this.busy=true;
-  store.settingPut('read-'+this.id,{font:k,anchor:this.params.anchor||0,revision:this.params.revision},function(e){if(!p.alive||p.gen!==gen)return;p.busy=false;if(e){p.message=String(e);return;}p.message='';p.font=k;});
+  if(!this.allowed||!this.ready||this.busy||this.mode!=='read'||['compact','normal','large'].indexOf(k)<0)return;var p=this,gen=this.gen;this.busy=true;
+  store.settingPut('read-'+this.id,{font:k,anchor:this.anchor,revision:this.revision},function(e){if(!p.alive||p.gen!==gen)return;p.busy=false;if(e){p.message=String(e);return;}p.message='';p.font=k;});
  },
- back:function(){if(!this.allowed||!this.ready||this.busy)return;if(this.mode==='read')shell.nav(this,'read',{id:this.id,anchor:this.params.anchor||0,font:this.font});else if(this.mode==='record'||this.mode==='confirm')shell.nav(this,'read',{id:this.id,anchor:this.params.anchor||0,font:this.font});else if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard')shell.nav(this,'edit',{id:this.id});else shell.nav(this,'index',{});},
+ back:function(){if(!this.allowed||!this.ready||this.busy)return;if(this.mode==='read')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='record'||this.mode==='confirm')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard')shell.nav(this,'edit',{id:this.id});else shell.nav(this,'index',{});},
  retry:function(){this.onInit();},
  onShow:function(){var p=this,gen=this.gen;if(!this.alive)return;if(!this.allowed){shell.focus(this);return;}shell.init(this,function(info){if(!p.alive||p.gen!==gen)return;try{p.measure(info);}catch(e){p.ready=false;p.w=0;p.h=0;p.info=null;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.paint();});},
  onHide:function(){shell.clear(this);},
