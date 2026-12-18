@@ -1,0 +1,19 @@
+这是留白（liubai-watch）按批准 V3 设计基线全面重写任务的**持续循环轮次**。
+
+开始前必读：
+1. TASK.md（任务定义与铁律）
+2. docs/ui-restoration.md（批准 V3 视觉/交互基线）
+3. docs/acceptance.md（逐项验收门禁）
+4. PROGRESS.md（若存在——记录此前各轮进度、验证结果与阻塞项）
+
+本轮工作要求：
+- 从 PROGRESS.md 记录的当前阶段继续，聚焦推进**一个完整、可验证的阶段**，不要试图一轮做完所有事。
+- 每轮必须：实际修改代码 → 运行相关测试验证（tests/ 下的 node 回归、scripts/build.sh、verify-*.py）→ 把真实结果写入 PROGRESS.md（本轮完成项、验证结果/命令输出摘要、下一阶段、阻塞项）→ 用 git commit 提交本轮改动（commit message 以 "rewrite: " 开头；不要 push，凭据不可用）。
+- 铁律：不得伪造测试/构建结果；未真实验证的项不得勾选；token/密码/证书/真实正文不得写入任何文件；真机/AGC 签名等本机无法完成的项记为阻塞并继续其它可做部分。
+- 设计以 ui-restoration.md + acceptance.md 为唯一依据，不自行发挥。
+
+完成判定：
+- 只有当全部阶段完成且验收门禁逐项核过（可自动化的均已验证通过，不可自动化的已明确登记为阻塞）时，在 PROGRESS.md 末尾写入确切一行：TASK_COMPLETE
+- 否则不要写该行，下一轮会继续。
+
+现在开始本轮：先说明本轮目标，然后执行、验证、提交、更新 PROGRESS.md。

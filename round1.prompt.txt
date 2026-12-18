@@ -1,0 +1,1 @@
+请先完整阅读本目录下的 TASK.md、docs/ui-restoration.md、docs/acceptance.md，以及 entry/src/main/js/MainAbility 的源码结构。然后输出一份简洁的重写实施计划（分阶段、每阶段可验证的产出）。本轮只做阅读和计划，先不要改任何代码。
