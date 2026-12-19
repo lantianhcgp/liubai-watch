@@ -1086,6 +1086,8 @@
 - `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 509, "risk_count": 0, "risks": []}`。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
 
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`0ea2769..fb7374a`，经本地代理 `127.0.0.1:7897`）；GitHub Actions `build.yml` run #64（head `fb7374a`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50416803969`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-64` 已产出（`size_in_bytes=908940`，未过期）。
+
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
 - **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
