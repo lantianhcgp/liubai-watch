@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T18:17:52.711Z",
+  "generatedAt": "2026-12-19T18:29:24.879Z",
   "node": "v22.23.4",
   "totals": {
-    "files": 22,
-    "tests": 281,
-    "pass": 280,
+    "files": 23,
+    "tests": 284,
+    "pass": 283,
     "fail": 0,
     "skipped": 1
   },
@@ -84,6 +84,16 @@
       "exitCode": 0,
       "tests": 2,
       "pass": 2,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "image-budget.test.mjs",
+      "exitCode": 0,
+      "tests": 3,
+      "pass": 3,
       "fail": 0,
       "skipped": 0,
       "failed": [],
