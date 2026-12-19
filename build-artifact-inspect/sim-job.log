@@ -1,0 +1,656 @@
+﻿2026-12-19T04:49:28.8218100Z Current runner version: '2.338.2'
+2026-12-19T04:49:28.8239060Z ##[group]Runner Image Provisioner
+2026-12-19T04:49:28.8239800Z Hosted Compute Agent
+2026-12-19T04:49:28.8240310Z Version: 20261207.648
+2026-12-19T04:49:28.8240850Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-19T04:49:28.8241570Z Build Date: 2026-12-07T12:11:09Z
+2026-12-19T04:49:28.8242080Z Worker ID: {f4e42129-18dd-449f-a4bd-030c41aaf49c}
+2026-12-19T04:49:28.8242620Z Region: westus
+2026-12-19T04:49:28.8243090Z Cloud: MacCloud
+2026-12-19T04:49:28.8243530Z ##[endgroup]
+2026-12-19T04:49:28.8244670Z ##[group]Operating System
+2026-12-19T04:49:28.8245110Z macOS
+2026-12-19T04:49:28.8245510Z 26.7.3
+2026-12-19T04:49:28.8246000Z 25G342
+2026-12-19T04:49:28.8248010Z ##[endgroup]
+2026-12-19T04:49:28.8249710Z ##[group]Runner Image
+2026-12-19T04:49:28.8251100Z Image: macos-26-arm64
+2026-12-19T04:49:28.8252340Z Version: 20261215.0569.1
+2026-12-19T04:49:28.8255220Z Included Software: https://github.com/actions/runner-images/blob/macos-26-arm64/20261215.0569/images/macos/macos-26-arm64-Readme.md
+2026-12-19T04:49:28.8259100Z Image Release: https://github.com/actions/runner-images/releases/tag/macos-26-arm64%2F20261215.0569
+2026-12-19T04:49:28.8261270Z ##[endgroup]
+2026-12-19T04:49:28.8264200Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T04:49:28.8278000Z Contents: read
+2026-12-19T04:49:28.8279250Z Metadata: read
+2026-12-19T04:49:28.8280950Z Packages: read
+2026-12-19T04:49:28.8282380Z ##[endgroup]
+2026-12-19T04:49:28.8289640Z Secret source: Actions
+2026-12-19T04:49:28.8292020Z Cache mode: write
+2026-12-19T04:49:28.8293750Z Prepare workflow directory
+2026-12-19T04:49:28.9012860Z Prepare all required actions
+2026-12-19T04:49:28.9209240Z Getting action download info
+2026-12-19T04:49:29.2964090Z Download action repository 'actions/download-artifact@v4' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-19T04:49:32.4578510Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-19T04:49:32.6618210Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-19T04:49:33.3825240Z Complete job name: sim
+2026-12-19T04:49:33.6209580Z ##[group]Run actions/download-artifact@v4
+2026-12-19T04:49:33.6210170Z with:
+2026-12-19T04:49:33.6210380Z   run-id: 50445196108
+2026-12-19T04:49:33.6213010Z   github-token: ***
+2026-12-19T04:49:33.6213240Z   path: built
+2026-12-19T04:49:33.6213450Z   merge-multiple: false
+2026-12-19T04:49:33.6214030Z   repository: lantianhcgp/liubai-watch
+2026-12-19T04:49:33.6214470Z ##[endgroup]
+2026-12-19T04:49:34.8067150Z Fetching artifact list for workflow run 50445196108 in repository lantianhcgp/liubai-watch
+2026-12-19T04:49:34.8208700Z (node:4795) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T04:49:34.8220640Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T04:49:34.8732470Z (node:4795) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T04:49:35.2397090Z Found 1 artifact(s)
+2026-12-19T04:49:35.2535710Z No input name, artifact-ids or pattern filtered specified, downloading all artifacts
+2026-12-19T04:49:35.2536760Z An extra directory with the artifact name will be created for each download
+2026-12-19T04:49:35.2537990Z Preparing to download the following artifacts:
+2026-12-19T04:49:35.2538890Z - liubai-unsigned-90 (ID: 17291857795, Size: 909918, Expected Digest: sha256:fdea05cc54e2bbae3ddea0a74472e5c7f2ac66cef964c4a70e9a5f97aea3e7c4)
+2026-12-19T04:49:35.2541060Z Downloading artifact '17291857795' from 'lantianhcgp/liubai-watch'
+2026-12-19T04:49:35.5581640Z Redirecting to blob download url: https://productionresultssa0.blob.core.windows.net/actions-results/4abe16e3-dd69-8245-a9d8-da0194ff38fb/workflow-job-run-a8c48bae-1ab9-59ef-9137-2fe9ed947adb/artifacts/6d217a11d9923866eb40bb4cfe14d6e63fe4d292701aebd5d172d6ab7a102594.zip
+2026-12-19T04:49:35.5584460Z Starting download of artifact to: /Users/runner/work/liubai-watch/liubai-watch/built/liubai-unsigned-90
+2026-12-19T04:49:35.6224450Z (node:4795) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-19T04:49:35.6497770Z SHA256 digest of downloaded artifact is fdea05cc54e2bbae3ddea0a74472e5c7f2ac66cef964c4a70e9a5f97aea3e7c4
+2026-12-19T04:49:35.6499550Z Artifact download completed successfully.
+2026-12-19T04:49:35.6500720Z Total of 1 artifact(s) downloaded
+2026-12-19T04:49:35.6503190Z Download artifact has finished successfully
+2026-12-19T04:49:35.6871940Z ##[group]Run actions/checkout@v4
+2026-12-19T04:49:35.6872360Z with:
+2026-12-19T04:49:35.6872720Z   repository: lantianhcgp/deveco-sim-ci
+2026-12-19T04:49:35.6874670Z   ssh-key: ***
+2026-12-19T04:49:35.6875040Z   path: _sim
+2026-12-19T04:49:35.6877440Z   token: ***
+2026-12-19T04:49:35.6877710Z   ssh-strict: true
+2026-12-19T04:49:35.6877960Z   ssh-user: git
+2026-12-19T04:49:35.6878220Z   persist-credentials: true
+2026-12-19T04:49:35.6878490Z   clean: true
+2026-12-19T04:49:35.6878720Z   sparse-checkout-cone-mode: true
+2026-12-19T04:49:35.6878980Z   fetch-depth: 1
+2026-12-19T04:49:35.6879180Z   fetch-tags: false
+2026-12-19T04:49:35.6879420Z   show-progress: true
+2026-12-19T04:49:35.6879640Z   lfs: false
+2026-12-19T04:49:35.6879830Z   submodules: false
+2026-12-19T04:49:35.6880080Z   set-safe-directory: true
+2026-12-19T04:49:35.6880390Z   allow-unsafe-pr-checkout: false
+2026-12-19T04:49:35.6880660Z ##[endgroup]
+2026-12-19T04:49:36.0636470Z Syncing repository: lantianhcgp/deveco-sim-ci
+2026-12-19T04:49:36.0646140Z ##[group]Getting Git version info
+2026-12-19T04:49:36.0647610Z Working directory is '/Users/runner/work/liubai-watch/liubai-watch/_sim'
+2026-12-19T04:49:36.0649790Z [command]/opt/homebrew/bin/git version
+2026-12-19T04:49:36.0650650Z git version 2.56.1
+2026-12-19T04:49:36.0678040Z ##[endgroup]
+2026-12-19T04:49:36.0684330Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/ee32bd94-a1c0-43a3-8e1e-33a1a08a5f50/.gitconfig'
+2026-12-19T04:49:36.0685250Z Temporarily overriding HOME='/Users/runner/work/_temp/ee32bd94-a1c0-43a3-8e1e-33a1a08a5f50' before making global git config changes
+2026-12-19T04:49:36.0686020Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T04:49:36.0691760Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/liubai-watch/liubai-watch/_sim
+2026-12-19T04:49:36.0714550Z ##[group]Initializing the repository
+2026-12-19T04:49:36.0724350Z [command]/opt/homebrew/bin/git init /Users/runner/work/liubai-watch/liubai-watch/_sim
+2026-12-19T04:49:36.1186350Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-19T04:49:36.1189340Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-19T04:49:36.1191110Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-19T04:49:36.1192250Z hint: call:
+2026-12-19T04:49:36.1192930Z hint:
+2026-12-19T04:49:36.1193820Z hint: 	git config --global init.defaultBranch <name>
+2026-12-19T04:49:36.1194710Z hint:
+2026-12-19T04:49:36.1195920Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-19T04:49:36.1196640Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-19T04:49:36.1197460Z hint:
+2026-12-19T04:49:36.1197730Z hint: 	git branch -m <name>
+2026-12-19T04:49:36.1198030Z hint:
+2026-12-19T04:49:36.1198810Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-19T04:49:36.1200150Z Initialized empty Git repository in /Users/runner/work/liubai-watch/liubai-watch/_sim/.git/
+2026-12-19T04:49:36.1207600Z [command]/opt/homebrew/bin/git remote add origin git@github.com:lantianhcgp/deveco-sim-ci.git
+2026-12-19T04:49:36.1454600Z ##[endgroup]
+2026-12-19T04:49:36.1492950Z ##[group]Disabling automatic garbage collection
+2026-12-19T04:49:36.1602670Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+2026-12-19T04:49:36.1888210Z ##[endgroup]
+2026-12-19T04:49:36.1889380Z ##[group]Setting up auth
+2026-12-19T04:49:36.1890090Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T04:49:36.1911250Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T04:49:36.4448080Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T04:49:36.4543600Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T04:49:36.7046480Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T04:49:36.7420180Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T04:49:37.0632870Z Temporarily overriding GIT_SSH_COMMAND="/usr/bin/ssh" -i "$RUNNER_TEMP/41fab51f-cfa4-44b8-9f49-d21502999620" -o StrictHostKeyChecking=yes -o CheckHostIP=no -o "UserKnownHostsFile=$RUNNER_TEMP/41fab51f-cfa4-44b8-9f49-d21502999620_known_hosts"
+2026-12-19T04:49:37.0649130Z [command]/opt/homebrew/bin/git config --local core.sshCommand "/usr/bin/ssh" -i "$RUNNER_TEMP/41fab51f-cfa4-44b8-9f49-d21502999620" -o StrictHostKeyChecking=yes -o CheckHostIP=no -o "UserKnownHostsFile=$RUNNER_TEMP/41fab51f-cfa4-44b8-9f49-d21502999620_known_hosts"
+2026-12-19T04:49:37.0985440Z [command]/opt/homebrew/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-19T04:49:37.1097530Z ##[endgroup]
+2026-12-19T04:49:37.1201410Z ##[group]Determining the default branch
+2026-12-19T04:49:37.1256950Z [command]/opt/homebrew/bin/git ls-remote --quiet --exit-code --symref git@github.com:lantianhcgp/deveco-sim-ci.git HEAD
+2026-12-19T04:49:38.6101340Z ref: refs/heads/master	HEAD
+2026-12-19T04:49:38.6111370Z aa3a315a766f6dd4983ad8dad9eed2c948c6faba	HEAD
+2026-12-19T04:49:38.6137190Z ##[endgroup]
+2026-12-19T04:49:38.6138280Z ##[group]Fetching the repository
+2026-12-19T04:49:38.6195420Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/master:refs/remotes/origin/master
+2026-12-19T04:49:41.4793460Z From github.com:lantianhcgp/deveco-sim-ci
+2026-12-19T04:49:41.4813930Z  * [new branch]      master     -> origin/master
+2026-12-19T04:49:41.4903540Z ##[endgroup]
+2026-12-19T04:49:41.4906530Z ##[group]Determining the checkout info
+2026-12-19T04:49:41.4983600Z ##[endgroup]
+2026-12-19T04:49:41.4993040Z [command]/opt/homebrew/bin/git sparse-checkout disable
+2026-12-19T04:49:41.5206980Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-19T04:49:41.5527960Z ##[group]Checking out the ref
+2026-12-19T04:49:41.5528870Z [command]/opt/homebrew/bin/git checkout --progress --force -B master refs/remotes/origin/master
+2026-12-19T04:49:42.0604310Z Reset branch 'master'
+2026-12-19T04:49:42.0620270Z branch 'master' set up to track 'origin/master'.
+2026-12-19T04:49:42.0634350Z ##[endgroup]
+2026-12-19T04:49:42.0842590Z [command]/opt/homebrew/bin/git log -1 --format=%H
+2026-12-19T04:49:42.1001860Z aa3a315a766f6dd4983ad8dad9eed2c948c6faba
+2026-12-19T04:49:42.1460720Z ##[group]Run chmod +x _sim/sdk/openharmony/previewer/liteWearable/bin/Simulator
+2026-12-19T04:49:42.1462450Z [36;1mchmod +x _sim/sdk/openharmony/previewer/liteWearable/bin/Simulator[0m
+2026-12-19T04:49:42.1463370Z [36;1mpython3 _sim/unpack_app.py built _sim/apps[0m
+2026-12-19T04:49:42.1578130Z shell: /bin/bash -e {0}
+2026-12-19T04:49:42.1578610Z ##[endgroup]
+2026-12-19T04:49:43.2690850Z liubai-watch: OK <- liubai-watch-default-unsigned.app (entry-default.hap)
+2026-12-19T04:49:43.2765870Z APPS=liubai-watch
+2026-12-19T04:49:43.3488070Z ##[group]Run python3 -m pip install --quiet pillow 2>/dev/null || \
+2026-12-19T04:49:43.3488650Z [36;1mpython3 -m pip install --quiet pillow 2>/dev/null || \[0m
+2026-12-19T04:49:43.3489120Z [36;1m  python3 -m pip install --quiet --user pillow 2>/dev/null || \[0m
+2026-12-19T04:49:43.3489790Z [36;1m  python3 -m pip install --quiet --break-system-packages pillow[0m
+2026-12-19T04:49:43.3490300Z [36;1mpython3 capture.py[0m
+2026-12-19T04:49:43.3645910Z shell: /bin/bash -e {0}
+2026-12-19T04:49:43.3646330Z env:
+2026-12-19T04:49:43.3646530Z   CAPTURE_APPS: liubai-watch
+2026-12-19T04:49:43.3646830Z ##[endgroup]
+2026-12-19T04:49:50.2757510Z bin: ['Simulator']
+2026-12-19T04:49:50.2758510Z CAPTURE_APPS override: ['liubai-watch']
+2026-12-19T04:49:50.2759180Z apps: ['liubai-watch'] | profiles: ['fit3', 'circle454', 'circle466', 'circle390', 'rect280x456', 'rect336x480']
+2026-12-19T04:49:50.2760480Z == liubai-watch [fit3] bn=com.hcbiu.liubai pages=['pages/index/index']
+2026-12-19T04:50:02.5381570Z [PASS] liubai-watch__index font=True boot=True pre=1 nav=0 back=0 changed=None back_ok=None ws=3891B errors=5
+2026-12-19T04:50:02.5385740Z     ! [ACELite][ERROR]:Eval JS file failed
+2026-12-19T04:50:02.5386530Z     ! [ACELite][ERROR]:Nothing to render as it is undefined.
+2026-12-19T04:50:02.5388240Z     ! [ACELite][ERROR]:Scroll Layer: AppendScrollLayer function parameter rootComponent error.
+2026-12-19T04:50:02.5389640Z == liubai-watch [circle454] bn=com.hcbiu.liubai pages=['pages/index/index']
+2026-12-19T04:50:14.8713310Z [PASS] liubai-watch__index_circle454 font=True boot=True pre=1 nav=0 back=0 changed=None back_ok=None ws=4031B errors=5
+2026-12-19T04:50:14.8715300Z     ! [ACELite][ERROR]:Eval JS file failed
+2026-12-19T04:50:14.8716420Z     ! [ACELite][ERROR]:Nothing to render as it is undefined.
+2026-12-19T04:50:14.8717880Z     ! [ACELite][ERROR]:Scroll Layer: AppendScrollLayer function parameter rootComponent error.
+2026-12-19T04:50:14.8722210Z == liubai-watch [circle466] bn=com.hcbiu.liubai pages=['pages/index/index']
+2026-12-19T04:50:26.8572770Z [PASS] liubai-watch__index_circle466 font=True boot=True pre=1 nav=0 back=0 changed=None back_ok=None ws=4267B errors=5
+2026-12-19T04:50:26.8574530Z     ! [ACELite][ERROR]:Eval JS file failed
+2026-12-19T04:50:26.8575420Z     ! [ACELite][ERROR]:Nothing to render as it is undefined.
+2026-12-19T04:50:26.8576930Z     ! [ACELite][ERROR]:Scroll Layer: AppendScrollLayer function parameter rootComponent error.
+2026-12-19T04:50:26.8577960Z == liubai-watch [circle390] bn=com.hcbiu.liubai pages=['pages/index/index']
+2026-12-19T04:50:39.2553340Z [PASS] liubai-watch__index_circle390 font=True boot=True pre=1 nav=0 back=0 changed=None back_ok=None ws=3167B errors=5
+2026-12-19T04:50:39.2555070Z     ! [ACELite][ERROR]:Eval JS file failed
+2026-12-19T04:50:39.2556300Z     ! [ACELite][ERROR]:Nothing to render as it is undefined.
+2026-12-19T04:50:39.2557730Z     ! [ACELite][ERROR]:Scroll Layer: AppendScrollLayer function parameter rootComponent error.
+2026-12-19T04:50:39.2563420Z == liubai-watch [rect280x456] bn=com.hcbiu.liubai pages=['pages/index/index']
+2026-12-19T04:50:51.5186180Z [PASS] liubai-watch__index_rect280x456 font=True boot=True pre=1 nav=0 back=0 changed=None back_ok=None ws=2755B errors=5
+2026-12-19T04:50:51.5187830Z     ! [ACELite][ERROR]:Eval JS file failed
+2026-12-19T04:50:51.5190780Z     ! [ACELite][ERROR]:Nothing to render as it is undefined.
+2026-12-19T04:50:51.5192230Z     ! [ACELite][ERROR]:Scroll Layer: AppendScrollLayer function parameter rootComponent error.
+2026-12-19T04:50:51.5192920Z == liubai-watch [rect336x480] bn=com.hcbiu.liubai pages=['pages/index/index']
+2026-12-19T04:51:03.8951840Z [PASS] liubai-watch__index_rect336x480 font=True boot=True pre=1 nav=0 back=0 changed=None back_ok=None ws=3187B errors=5
+2026-12-19T04:51:03.8952740Z     ! [ACELite][ERROR]:Eval JS file failed
+2026-12-19T04:51:03.8953220Z     ! [ACELite][ERROR]:Nothing to render as it is undefined.
+2026-12-19T04:51:03.8963520Z     ! [ACELite][ERROR]:Scroll Layer: AppendScrollLayer function parameter rootComponent error.
+2026-12-19T04:51:04.0019830Z 圆裁后处理: 3 张 *_round.jpg
+2026-12-19T04:51:04.0020470Z 
+2026-12-19T04:51:04.0021130Z === 6/6 PASS | nav_changed: 0/6 | back_confirmed: 0/6 ===
+2026-12-19T04:51:04.0368560Z ##[group]Run actions/checkout@v4
+2026-12-19T04:51:04.0368950Z with:
+2026-12-19T04:51:04.0369200Z   repository: kqakqakqa/hmlwsim
+2026-12-19T04:51:04.0369580Z   path: _hmlwsim
+2026-12-19T04:51:04.0371920Z   token: ***
+2026-12-19T04:51:04.0372150Z   ssh-strict: true
+2026-12-19T04:51:04.0372390Z   ssh-user: git
+2026-12-19T04:51:04.0372570Z   persist-credentials: true
+2026-12-19T04:51:04.0372870Z   clean: true
+2026-12-19T04:51:04.0373040Z   sparse-checkout-cone-mode: true
+2026-12-19T04:51:04.0373310Z   fetch-depth: 1
+2026-12-19T04:51:04.0373560Z   fetch-tags: false
+2026-12-19T04:51:04.0373900Z   show-progress: true
+2026-12-19T04:51:04.0374270Z   lfs: false
+2026-12-19T04:51:04.0374620Z   submodules: false
+2026-12-19T04:51:04.0374910Z   set-safe-directory: true
+2026-12-19T04:51:04.0375180Z   allow-unsafe-pr-checkout: false
+2026-12-19T04:51:04.0375380Z ##[endgroup]
+2026-12-19T04:51:04.2574940Z Syncing repository: kqakqakqa/hmlwsim
+2026-12-19T04:51:04.2575710Z ##[group]Getting Git version info
+2026-12-19T04:51:04.2576120Z Working directory is '/Users/runner/work/liubai-watch/liubai-watch/_hmlwsim'
+2026-12-19T04:51:04.2604240Z [command]/opt/homebrew/bin/git version
+2026-12-19T04:51:04.2812670Z git version 2.56.1
+2026-12-19T04:51:04.2824790Z ##[endgroup]
+2026-12-19T04:51:04.2831440Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/089862a3-62ae-4cc5-a59d-fc2f27cb2688/.gitconfig'
+2026-12-19T04:51:04.2840530Z Temporarily overriding HOME='/Users/runner/work/_temp/089862a3-62ae-4cc5-a59d-fc2f27cb2688' before making global git config changes
+2026-12-19T04:51:04.2841710Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T04:51:04.2842980Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/liubai-watch/liubai-watch/_hmlwsim
+2026-12-19T04:51:04.2985540Z ##[group]Initializing the repository
+2026-12-19T04:51:04.2989130Z [command]/opt/homebrew/bin/git init /Users/runner/work/liubai-watch/liubai-watch/_hmlwsim
+2026-12-19T04:51:04.3680230Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-19T04:51:04.3932190Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-19T04:51:04.4086210Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-19T04:51:04.4268040Z hint: call:
+2026-12-19T04:51:04.4407200Z hint:
+2026-12-19T04:51:04.4524170Z hint: 	git config --global init.defaultBranch <name>
+2026-12-19T04:51:04.4628940Z hint:
+2026-12-19T04:51:04.4732840Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-19T04:51:04.4834230Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-19T04:51:04.4935460Z hint:
+2026-12-19T04:51:04.4970370Z hint: 	git branch -m <name>
+2026-12-19T04:51:04.5035700Z hint:
+2026-12-19T04:51:04.5038570Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-19T04:51:04.5039440Z Initialized empty Git repository in /Users/runner/work/liubai-watch/liubai-watch/_hmlwsim/.git/
+2026-12-19T04:51:04.5043660Z [command]/opt/homebrew/bin/git remote add origin https://github.com/kqakqakqa/hmlwsim
+2026-12-19T04:51:04.5044630Z ##[endgroup]
+2026-12-19T04:51:04.5045030Z ##[group]Disabling automatic garbage collection
+2026-12-19T04:51:04.5045420Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+2026-12-19T04:51:04.5046220Z ##[endgroup]
+2026-12-19T04:51:04.5046640Z ##[group]Setting up auth
+2026-12-19T04:51:04.5047120Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T04:51:04.5048330Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T04:51:04.5710800Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T04:51:04.5788280Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T04:51:04.6981450Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T04:51:04.7058530Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T04:51:04.8099280Z [command]/opt/homebrew/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-19T04:51:04.8193810Z ##[endgroup]
+2026-12-19T04:51:04.8202250Z ##[group]Determining the default branch
+2026-12-19T04:51:04.8203410Z Retrieving the default branch name
+2026-12-19T04:51:05.3065360Z Default branch 'main'
+2026-12-19T04:51:05.3066670Z ##[endgroup]
+2026-12-19T04:51:05.3067820Z ##[group]Fetching the repository
+2026-12-19T04:51:05.3071320Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+2026-12-19T04:51:06.4339980Z From https://github.com/kqakqakqa/hmlwsim
+2026-12-19T04:51:06.4340400Z  * [new branch]      main       -> origin/main
+2026-12-19T04:51:06.4347900Z ##[endgroup]
+2026-12-19T04:51:06.4348920Z ##[group]Determining the checkout info
+2026-12-19T04:51:06.4350020Z ##[endgroup]
+2026-12-19T04:51:06.4353450Z [command]/opt/homebrew/bin/git sparse-checkout disable
+2026-12-19T04:51:06.4456630Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-19T04:51:06.4543330Z ##[group]Checking out the ref
+2026-12-19T04:51:06.4546670Z [command]/opt/homebrew/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-19T04:51:06.4864670Z Switched to a new branch 'main'
+2026-12-19T04:51:06.4966050Z branch 'main' set up to track 'origin/main'.
+2026-12-19T04:51:06.5483160Z ##[endgroup]
+2026-12-19T04:51:06.5785790Z [command]/opt/homebrew/bin/git log -1 --format=%H
+2026-12-19T04:51:06.5887770Z 7e4b69d78c5eeb98c21dc97240638cd2ecd48acd
+2026-12-19T04:51:06.6434830Z ##[group]Run python3 simweb/render.py --built-dir ../built --web-dir ../_hmlwsim \
+2026-12-19T04:51:06.6435540Z [36;1mpython3 simweb/render.py --built-dir ../built --web-dir ../_hmlwsim \[0m
+2026-12-19T04:51:06.6435930Z [36;1m  --out-dir frames/web \[0m
+2026-12-19T04:51:06.6436320Z [36;1m  --chrome "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"[0m
+2026-12-19T04:51:06.6519990Z shell: /bin/bash -e {0}
+2026-12-19T04:51:06.6520670Z ##[endgroup]
+2026-12-19T04:51:06.8059830Z http :49187 serving ../_hmlwsim
+2026-12-19T04:51:12.5790250Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /index.html?app=http://127.0.0.1:49187/liubai-watch-default-unsigned.app&shape=rect&w=412&h=484 HTTP/1.1" 200 -
+2026-12-19T04:51:12.7209850Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /css/simulator.css HTTP/1.1" 200 -
+2026-12-19T04:51:12.7320070Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/unpacker.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.7422640Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/css-adapter.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.7528750Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_virtualFS.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.7632570Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_display.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.7739130Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_battery.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.7845160Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_vibrator.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.7947100Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_sensor.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8606030Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_network.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8608120Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_phoneLink.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8610370Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_pageNav.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8616390Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_appLifecycle.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8620780Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_crown.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8650680Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/deviceFeature_touch.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8653750Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_file.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8661120Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_storage.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8759640Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_router.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8761220Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_battery.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8762700Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_device.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.8764100Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_brightness.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9141400Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor_gyroscope.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9249550Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_vibrator.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9366610Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor_accelerometer.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9483310Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor_compass.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9650400Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor_stepCounter.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9790560Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor_barometer.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9990260Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor_heartRate.js HTTP/1.1" 200 -
+2026-12-19T04:51:12.9994890Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.0150040Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_sensor_onBodyState.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.0499140Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_fetch.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.0545020Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_app.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.0649260Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/apiSim_wearengine.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.0749670Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/api-registry.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.0856660Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/componentView.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1012830Z 127.0.0.1 - - [19/Dec/2026 04:51:12] "GET /js/runtime/componentView_progress.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1132240Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/componentView_qrcode.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1239640Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/componentView_chart.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1365240Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/componentView_switch.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1494070Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/sandbox_styleConverter.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1623360Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/sandbox_dynamicBindingProxy.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1730130Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/sandbox_viewmodelConstructor.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1836540Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/sandbox_domRenderer.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1885990Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/sensor-panel.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.1993040Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/runtime/sandbox.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.2089480Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/ui-panels.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.2193760Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/screenshot.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.2305490Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/app-image.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.2412520Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /js/app.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.2515880Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /auto.js HTTP/1.1" 200 -
+2026-12-19T04:51:13.6867260Z 127.0.0.1 - - [19/Dec/2026 04:51:13] code 404, message File not found
+2026-12-19T04:51:13.6969310Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /favicon.ico HTTP/1.1" 404 -
+2026-12-19T04:51:13.8148130Z 127.0.0.1 - - [19/Dec/2026 04:51:13] "GET /liubai-watch-default-unsigned.app HTTP/1.1" 200 -
+2026-12-19T04:51:15.5790630Z [OK ] liubai-watch__index DRIVE_OK AUTO_READY
+2026-12-19T04:51:15.8462350Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /index.html?app=http://127.0.0.1:49187/liubai-watch-default-unsigned.app&shape=circle&w=454&h=454 HTTP/1.1" 200 -
+2026-12-19T04:51:15.9404570Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /css/simulator.css HTTP/1.1" 304 -
+2026-12-19T04:51:15.9549620Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/unpacker.js HTTP/1.1" 304 -
+2026-12-19T04:51:15.9689110Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/css-adapter.js HTTP/1.1" 304 -
+2026-12-19T04:51:15.9831170Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_virtualFS.js HTTP/1.1" 304 -
+2026-12-19T04:51:15.9944820Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_display.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0065550Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0167800Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0275340Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0377590Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_network.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0483440Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_phoneLink.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0590230Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_pageNav.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0692460Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_appLifecycle.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0812570Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_touch.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0925470Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/deviceFeature_crown.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0948400Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/apiSim_file.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0951110Z 127.0.0.1 - - [19/Dec/2026 04:51:15] "GET /js/runtime/apiSim_storage.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0953230Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_router.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0955220Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0958140Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_device.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0961980Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_brightness.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0963810Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0965680Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor_accelerometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0967690Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor_gyroscope.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0971330Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor_compass.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0973250Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor_stepCounter.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0975260Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor_barometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0977100Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor_heartRate.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0978830Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor_onBodyState.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0980430Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0982020Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_fetch.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0983740Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_wearengine.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0985490Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/apiSim_app.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0987250Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/api-registry.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0988800Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/componentView.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0990440Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/componentView_progress.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0992080Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/componentView_chart.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0993910Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/componentView_qrcode.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0995760Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/componentView_switch.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0997700Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/sandbox_styleConverter.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.0999640Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/sandbox_dynamicBindingProxy.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1002980Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/sandbox_viewmodelConstructor.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1007850Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/sandbox_domRenderer.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1009250Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/sensor-panel.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1019620Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/ui-panels.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1021700Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/runtime/sandbox.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1029940Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/screenshot.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1082380Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/app-image.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1083250Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /js/app.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.1083790Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /auto.js HTTP/1.1" 304 -
+2026-12-19T04:51:16.6072470Z 127.0.0.1 - - [19/Dec/2026 04:51:16] "GET /liubai-watch-default-unsigned.app HTTP/1.1" 304 -
+2026-12-19T04:51:17.9961740Z [OK ] liubai-watch__index_circle454 DRIVE_OK AUTO_READY
+2026-12-19T04:51:18.1929960Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /index.html?app=http://127.0.0.1:49187/liubai-watch-default-unsigned.app&shape=circle&w=466&h=466 HTTP/1.1" 200 -
+2026-12-19T04:51:18.2864950Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /css/simulator.css HTTP/1.1" 304 -
+2026-12-19T04:51:18.2966940Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/unpacker.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3072300Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/css-adapter.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3174800Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_virtualFS.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3278120Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_display.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3382760Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3485530Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3587150Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3688920Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_network.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3790660Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_pageNav.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3893800Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_phoneLink.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.3995450Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_appLifecycle.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4099600Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_crown.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4200880Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/deviceFeature_touch.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4203850Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_file.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4205600Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_storage.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4207400Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_router.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4208160Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_device.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4208870Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4209380Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_brightness.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4210070Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor_accelerometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4210680Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4211230Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor_gyroscope.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4211840Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor_compass.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4212460Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor_stepCounter.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4213790Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor_barometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4214350Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor_onBodyState.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4215030Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4215670Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_sensor_heartRate.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4216160Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_fetch.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4216690Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_wearengine.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4217310Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/apiSim_app.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4217860Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/api-registry.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4218440Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/componentView.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4218980Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/componentView_qrcode.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4219570Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/componentView_progress.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4220140Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/componentView_chart.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4220820Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/sandbox_styleConverter.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4221360Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/componentView_switch.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4223220Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/sandbox_dynamicBindingProxy.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4223850Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/sandbox_domRenderer.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4224400Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/sandbox.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4224940Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/runtime/sandbox_viewmodelConstructor.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4225400Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/sensor-panel.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4225850Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/ui-panels.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4226370Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/screenshot.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4226850Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/app.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4227500Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /js/app-image.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.4227920Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /auto.js HTTP/1.1" 304 -
+2026-12-19T04:51:18.8836160Z 127.0.0.1 - - [19/Dec/2026 04:51:18] "GET /liubai-watch-default-unsigned.app HTTP/1.1" 304 -
+2026-12-19T04:51:20.3269060Z [OK ] liubai-watch__index_circle466 DRIVE_OK AUTO_READY
+2026-12-19T04:51:20.6342280Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /index.html?app=http://127.0.0.1:49187/liubai-watch-default-unsigned.app&shape=circle&w=390&h=390 HTTP/1.1" 200 -
+2026-12-19T04:51:20.7802330Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/unpacker.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.7904470Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/css-adapter.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8007280Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_display.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8110220Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /css/simulator.css HTTP/1.1" 304 -
+2026-12-19T04:51:20.8213840Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_virtualFS.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8272280Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8273230Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8274220Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_network.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8276090Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_phoneLink.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8276870Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8277900Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_pageNav.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8278600Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_appLifecycle.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8279390Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_crown.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8279940Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/deviceFeature_touch.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8280470Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_file.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8387650Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8390480Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_router.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8391210Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_brightness.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8392230Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_storage.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8392980Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_device.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8393710Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8394510Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor_accelerometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8554960Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor_compass.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8555660Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor_gyroscope.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8556380Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor_barometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8557110Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor_heartRate.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8557750Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor_stepCounter.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8558300Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor_onBodyState.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8760650Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_wearengine.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8865920Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.8965920Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_app.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9026610Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/apiSim_fetch.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9027660Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/api-registry.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9028410Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/componentView.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9030370Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/componentView_qrcode.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9033380Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/componentView_switch.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9033910Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/componentView_chart.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9034500Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/sandbox_domRenderer.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9035220Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/sandbox_styleConverter.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9035850Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/sandbox_dynamicBindingProxy.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9036530Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/sandbox_viewmodelConstructor.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9037840Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/componentView_progress.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9038410Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/runtime/sandbox.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9038920Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/sensor-panel.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9039380Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/ui-panels.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9039910Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/screenshot.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9040360Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/app-image.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9040770Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /js/app.js HTTP/1.1" 304 -
+2026-12-19T04:51:20.9041220Z 127.0.0.1 - - [19/Dec/2026 04:51:20] "GET /auto.js HTTP/1.1" 304 -
+2026-12-19T04:51:21.4346220Z 127.0.0.1 - - [19/Dec/2026 04:51:21] "GET /liubai-watch-default-unsigned.app HTTP/1.1" 304 -
+2026-12-19T04:51:22.8053420Z [OK ] liubai-watch__index_circle390 DRIVE_OK AUTO_READY
+2026-12-19T04:51:22.9467820Z 127.0.0.1 - - [19/Dec/2026 04:51:22] "GET /index.html?app=http://127.0.0.1:49187/liubai-watch-default-unsigned.app&shape=rect&w=280&h=456 HTTP/1.1" 200 -
+2026-12-19T04:51:23.0572910Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /css/simulator.css HTTP/1.1" 304 -
+2026-12-19T04:51:23.0703410Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/unpacker.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.0809950Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/css-adapter.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.0961350Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_virtualFS.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1086920Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_display.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1216530Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1306200Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1308880Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1310400Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_network.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1319510Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_phoneLink.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1320670Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_pageNav.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1321320Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_appLifecycle.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1425740Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_crown.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1529610Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/deviceFeature_touch.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1574480Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_file.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1576500Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_storage.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1578200Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_router.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1579850Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1581660Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_device.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1582810Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_brightness.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1583620Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1584410Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor_accelerometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1585160Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor_gyroscope.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1598820Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor_compass.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1600470Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor_barometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1601970Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor_stepCounter.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1602860Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor_heartRate.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1603650Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor_onBodyState.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1604400Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1605150Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_fetch.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1605890Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_wearengine.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1606670Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/apiSim_app.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1607510Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/api-registry.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1608330Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/componentView.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1609250Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/componentView_progress.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1610150Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/componentView_qrcode.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1611000Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/componentView_chart.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1611770Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/componentView_switch.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1613900Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/sandbox_styleConverter.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1624470Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/sandbox_dynamicBindingProxy.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1625590Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/sandbox_viewmodelConstructor.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1626420Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/sandbox.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1627240Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/runtime/sandbox_domRenderer.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1627890Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/sensor-panel.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1640620Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/ui-panels.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1700650Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/screenshot.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1703010Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/app-image.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1704600Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /js/app.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.1705910Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /auto.js HTTP/1.1" 304 -
+2026-12-19T04:51:23.6987800Z 127.0.0.1 - - [19/Dec/2026 04:51:23] "GET /liubai-watch-default-unsigned.app HTTP/1.1" 304 -
+2026-12-19T04:51:24.9353340Z [OK ] liubai-watch__index_rect280x456 DRIVE_OK AUTO_READY
+2026-12-19T04:51:25.0728650Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /index.html?app=http://127.0.0.1:49187/liubai-watch-default-unsigned.app&shape=rect&w=336&h=480 HTTP/1.1" 200 -
+2026-12-19T04:51:25.1496350Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /css/simulator.css HTTP/1.1" 304 -
+2026-12-19T04:51:25.1598250Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/unpacker.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.1700700Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_virtualFS.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.1802430Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/css-adapter.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.1905330Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_display.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2009890Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2111640Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2191070Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2192190Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_pageNav.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2192950Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_phoneLink.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2194420Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_appLifecycle.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2196040Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_network.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2197520Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_touch.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2198990Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/deviceFeature_crown.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2200380Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_battery.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2201800Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_storage.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2203290Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_file.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2204720Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_router.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2206110Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_device.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2207320Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_brightness.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2208760Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_vibrator.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2211650Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor_accelerometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2213170Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor_gyroscope.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2214690Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor_stepCounter.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2243450Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor_compass.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2244320Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor_barometer.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2244940Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor_heartRate.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2245510Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor_onBodyState.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2246140Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_fetch.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2246890Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_sensor.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2247450Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_app.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2248040Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/apiSim_wearengine.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2248680Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/api-registry.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2249190Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/componentView.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2249750Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/componentView_progress.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2250310Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/componentView_qrcode.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2250920Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/componentView_chart.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2251480Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/componentView_switch.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2252120Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/sandbox_styleConverter.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2252890Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/sandbox_dynamicBindingProxy.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2354930Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/sandbox_viewmodelConstructor.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2457190Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/sandbox_domRenderer.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2559630Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/runtime/sandbox.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2645180Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/sensor-panel.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2646410Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/ui-panels.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2647160Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/screenshot.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2647760Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/app-image.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2648370Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /js/app.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.2648950Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /auto.js HTTP/1.1" 304 -
+2026-12-19T04:51:25.6920600Z 127.0.0.1 - - [19/Dec/2026 04:51:25] "GET /liubai-watch-default-unsigned.app HTTP/1.1" 304 -
+2026-12-19T04:51:27.4011680Z [OK ] liubai-watch__index_rect336x480 DRIVE_OK AUTO_READY
+2026-12-19T04:51:27.7513380Z 
+2026-12-19T04:51:27.7513840Z === hmlwsim web lane: 6/6 OK ===
+2026-12-19T04:51:27.7799290Z ##[group]Run actions/upload-artifact@v4
+2026-12-19T04:51:27.7799650Z with:
+2026-12-19T04:51:27.7799910Z   name: sim-preview
+2026-12-19T04:51:27.7800190Z   path: _sim/frames/**
+_sim/results.json
+
+2026-12-19T04:51:27.7800470Z   if-no-files-found: ignore
+2026-12-19T04:51:27.7800760Z   compression-level: 6
+2026-12-19T04:51:27.7801050Z   overwrite: false
+2026-12-19T04:51:27.7801320Z   include-hidden-files: false
+2026-12-19T04:51:27.7801920Z ##[endgroup]
+2026-12-19T04:51:28.2637640Z (node:7745) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-19T04:51:28.2708270Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-19T04:51:28.3057060Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-19T04:51:28.3058150Z The least common ancestor is /Users/runner/work/liubai-watch/liubai-watch/_sim. This will be the root directory of the artifact
+2026-12-19T04:51:28.3058820Z With the provided path, there will be 35 files uploaded
+2026-12-19T04:51:28.3059270Z Artifact name is valid!
+2026-12-19T04:51:28.3059510Z Root directory input is valid!
+2026-12-19T04:51:28.5143030Z Beginning upload of artifact content to blob storage
+2026-12-19T04:51:28.5729470Z (node:7745) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-19T04:51:28.6138030Z Uploaded bytes 104194
+2026-12-19T04:51:28.6278890Z Finished uploading artifact content to blob storage!
+2026-12-19T04:51:28.6280750Z SHA256 digest of uploaded artifact zip is fe2d48d7c53ccc3a6bbcab2943b33e0104ed8b5e999de28c97d489d91bbcc52d
+2026-12-19T04:51:28.6282020Z Finalizing artifact upload
+2026-12-19T04:51:28.9327330Z Artifact sim-preview.zip successfully finalized. Artifact ID 17292189301
+2026-12-19T04:51:28.9329090Z Artifact sim-preview has been successfully uploaded! Final size is 104194 bytes. Artifact ID is 17292189301
+2026-12-19T04:51:28.9463540Z Artifact download URL: https://github.com/lantianhcgp/liubai-watch/actions/runs/50445367742/artifacts/17292189301
+2026-12-19T04:51:29.0088010Z Post job cleanup.
+2026-12-19T04:51:29.1172170Z [command]/opt/homebrew/bin/git version
+2026-12-19T04:51:29.1384290Z git version 2.56.1
+2026-12-19T04:51:29.1404880Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/33267d97-b150-4e95-aa8b-de23437b1eb3/.gitconfig'
+2026-12-19T04:51:29.1415200Z Temporarily overriding HOME='/Users/runner/work/_temp/33267d97-b150-4e95-aa8b-de23437b1eb3' before making global git config changes
+2026-12-19T04:51:29.1417290Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T04:51:29.1419350Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/liubai-watch/liubai-watch/_hmlwsim
+2026-12-19T04:51:29.1551600Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T04:51:29.1633010Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T04:51:29.2780200Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T04:51:29.2852350Z http.https://github.com/.extraheader
+2026-12-19T04:51:29.2864970Z [command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-19T04:51:29.2945190Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T04:51:29.3987400Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T04:51:29.4065140Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T04:51:29.5259980Z Post job cleanup.
+2026-12-19T04:51:29.6255670Z [command]/opt/homebrew/bin/git version
+2026-12-19T04:51:29.6342000Z git version 2.56.1
+2026-12-19T04:51:29.6365030Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/07df21e5-ff29-45cc-8280-4771ccaac0a4/.gitconfig'
+2026-12-19T04:51:29.6382200Z Temporarily overriding HOME='/Users/runner/work/_temp/07df21e5-ff29-45cc-8280-4771ccaac0a4' before making global git config changes
+2026-12-19T04:51:29.6383490Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T04:51:29.6388160Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/liubai-watch/liubai-watch/_sim
+2026-12-19T04:51:29.6498470Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T04:51:29.6566160Z core.sshcommand
+2026-12-19T04:51:29.6573070Z [command]/opt/homebrew/bin/git config --local --unset-all core.sshCommand
+2026-12-19T04:51:29.6668390Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T04:51:29.7612100Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T04:51:29.7677370Z http.https://github.com/.extraheader
+2026-12-19T04:51:29.7686890Z [command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-19T04:51:29.7761380Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T04:51:29.8713780Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T04:51:29.8790580Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T04:51:29.9952160Z Cleaning up orphan processes
+2026-12-19T04:51:31.0695860Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
