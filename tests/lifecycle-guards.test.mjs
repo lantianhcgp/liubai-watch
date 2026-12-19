@@ -85,7 +85,7 @@ test('read retry clears stale geometry and counters when device info fails', () 
   let failDevice = false;
   const shell = {
     init(p, cb) {
-      if (failDevice) { p.ready = false; p.w = 0; p.h = 0; p.message = 'device failed'; return; }
+      if (failDevice) { p.ready = false; p.message = 'device failed'; return; }
       p.ready = true; p.w = 412; p.h = 484; cb({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
     },
     ensure(p, cb) { cb(null); },
@@ -115,6 +115,7 @@ test('read retry clears stale geometry and counters when device info fails', () 
   failDevice = true;
   p.retry();
   assert.equal(p.ready, false);
+  assert.equal(p.w, 0); assert.equal(p.h, 0);
   assert.equal(p.hx, 0); assert.equal(p.hy, 0); assert.equal(p.hw, 0); assert.equal(p.hit, 46);
   assert.equal(p.footerY, 0); assert.equal(p.trackW, 0); assert.equal(p.trackX, 0);
   assert.equal(p.counter, ''); assert.equal(p.progressW, 0);

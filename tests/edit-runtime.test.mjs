@@ -119,6 +119,8 @@ test('editor toggle re-measures from saved device info and retry clears stale ge
   assert.equal(p.g, null);
   assert.equal(p.lines.length, 0);
   assert.equal(p.ready, false);
+  assert.equal(p.w, 0);
+  assert.equal(p.h, 0);
   assert.equal(p.counter, '');
   assert.equal(p.viewCounter, '');
   assert.equal(p.caretShow, false);

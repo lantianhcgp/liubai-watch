@@ -9,6 +9,17 @@ function anchorOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.flo
 function revisionOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.floor(v)):0;}
 function isObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
 function afterOp(p,gen,fn){if(!p.alive||p.gen!==gen)return;if(p.showPending||p.hidden){p.deferred=fn;return;}if(!p.ready||!p.allowed)return;fn();}
+function resetView(p){
+ p.w=0;p.h=0;p.hx=0;p.hy=0;p.hw=0;p.hit=46;p.info=null;
+ p.title='';p.titleFont=24;p.titleH=32;p.rows=[];p.visibleRows=[];p.displayRows=[];p.fonts=[];p.font='normal';
+ p.bodyX=0;p.bodyW=0;p.bodyY=0;p.rowH=50;p.slots=3;p.offset=0;p.listY=0;p.listH=0;p.contentX=0;p.contentW=0;
+ p.fontW=0;p.fontLabel='\u5b57\u53f7 \u00b7 \u4e0d\u6539\u53d8\u6b63\u6587\u5185\u5bb9';p.hint='';p.hintH=0;p.hintFont=13;p.quiet=false;
+ p.dock=[];p.dockX=0;p.dockY=0;p.dockW=0;p.dockCellW=0;p.dockFont=18;p.toolControls=[];p.toolW=0;p.typeImage='';
+ p.empty=false;p.emptyIcon='book';p.emptyTitle='';p.emptyPrompt='';p.emptyX=0;p.emptyW=0;p.emptyY=0;p.emptyH=0;
+ p.emptyIconSize=43;p.emptyIconGap=18;p.emptyTitleFont=25;p.emptyTitleH=34;p.emptyTitleGap=13;p.emptyPromptFont=18;p.emptyPromptH=58;
+ p.rowFont=24;p.rowIcon=23;p.rowGap=16;p.rowTextH=36;p.noticeY=0;
+ p.id='';p.pinned=false;p.anchor=0;p.revision=0;
+}
 function sessionOk(s,id){return isObj(s)&&typeof s.id==='string'&&s.id===id&&typeof s.text==='string';}
 function draftOk(d){if(!isObj(d))return false;if(d.body!==undefined&&typeof d.body!=='string')return false;if(d.text!==undefined&&typeof d.text!=='string')return false;if(typeof d.body!=='string'&&typeof d.text!=='string')return false;if(typeof d.body==='string'&&typeof d.text==='string'&&d.body!==d.text)return false;return (typeof d.text==='string'&&d.text.length>0)||(typeof d.body==='string'&&d.body.length>0)||(typeof d.pinyin==='string'&&d.pinyin.length>0);}
 export default {
@@ -16,15 +27,14 @@ export default {
  onInit:function(){
   var p=this;this.alive=true;this.gen=(this.gen||0)+1;var gen=this.gen;
   this.params=shell.params(this);this.mode=this.params.mode||'app';
+  resetView(this);
   this.ready=false;this.allowed=false;this.busy=false;this.message='';this.loading=true;this.showPending=false;this.showPrev=null;this.deferred=null;this.hidden=false;
-  this.w=0;this.h=0;this.info=null;
-  this.rows=[];this.displayRows=[];this.visibleRows=[];this.fonts=[];this.dock=[];this.offset=0;this.hint='';this.quiet=false;this.empty=false;
   if(['app','read','record','tool','confirm','exit','clipboard'].indexOf(this.mode)<0){this.loading=false;this.message='Invalid menu mode';return;}
   this.id=typeof this.params.id==='string'?this.params.id:'';this.pinned=this.params.pinned===true;this.anchor=anchorOf(this.params.anchor);this.revision=revisionOf(this.params.revision);this.font=this.params.font||'normal';
   if(['compact','normal','large'].indexOf(this.font)<0)this.font='normal';
   this.title=this.mode==='read'?'\u66f4\u591a\u64cd\u4f5c':this.mode==='record'?'\u8fd9\u6761\u8bb0\u5f55':this.mode==='tool'?'\u952e\u76d8\u5de5\u5177':this.mode==='confirm'?'\u79fb\u5165\u56de\u6536\u7ad9':this.mode==='exit'?'\u9000\u51fa\u7f16\u8f91':this.mode==='clipboard'?'\u526a\u5207\u677f':'\u7b14\u8bb0\u672c';
   shell.init(this,function(info){
-   if(!p.alive||p.gen!==gen)return;try{p.measure(info);}catch(e){p.ready=false;p.w=0;p.h=0;p.info=null;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}
+   if(!p.alive||p.gen!==gen)return;try{p.measure(info);}catch(e){resetView(p);p.ready=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}
    shell.ensure(p,function(e){if(!p.alive||p.gen!==gen)return;p.loading=false;if(e){p.message=String(e);return;}p.allowed=true;p.makeRows();});
   });
  },
@@ -143,7 +153,7 @@ export default {
  },
  back:function(){if(!this.allowed||!this.ready||this.busy)return;if(this.mode==='read')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='record'||this.mode==='confirm')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard')shell.nav(this,'edit',{id:this.id});else shell.nav(this,'index',{});},
  retry:function(){this.onInit();},
- onShow:function(){var p=this,gen=this.gen,show=(this.showGen=(this.showGen||0)+1);if(!this.alive)return;this.hidden=false;if(!this.allowed&&!this.showPending){this.deferred=null;shell.focus(this);return;}if(!this.showPending)this.showPrev={ready:this.ready,w:this.w,h:this.h,info:this.info,message:this.message};this.showPending=true;this.allowed=false;shell.init(this,function(info){if(!p.alive||p.gen!==gen||p.showGen!==show)return;p.showPending=false;p.showPrev=null;try{p.measure(info);}catch(e){p.deferred=null;p.ready=false;p.w=0;p.h=0;p.info=null;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.allowed=true;p.paint();var d=p.deferred;p.deferred=null;if(d)d();});},
+ onShow:function(){var p=this,gen=this.gen,show=(this.showGen=(this.showGen||0)+1);if(!this.alive)return;this.hidden=false;if(!this.allowed&&!this.showPending){this.deferred=null;shell.focus(this);return;}if(!this.showPending)this.showPrev={ready:this.ready,w:this.w,h:this.h,info:this.info,message:this.message};this.showPending=true;this.allowed=false;shell.init(this,function(info){if(!p.alive||p.gen!==gen||p.showGen!==show)return;p.showPending=false;p.showPrev=null;try{p.measure(info);}catch(e){p.deferred=null;resetView(p);p.ready=false;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.allowed=true;p.paint();var d=p.deferred;p.deferred=null;if(d)d();});},
  onHide:function(){this.hidden=true;this.showGen=(this.showGen||0)+1;this.deferred=null;if(this.showPending){this.showPending=false;if(shell.cancel)shell.cancel(this);var s=this.showPrev;this.showPrev=null;if(s&&!this.deviceFailed){this.ready=s.ready;this.w=s.w;this.h=s.h;this.info=s.info;this.message=s.message;this.allowed=true;}}shell.clear(this);},
  onDestroy:function(){this.alive=false;this.hidden=true;this.gen++;this.showGen=(this.showGen||0)+1;this.showPending=false;this.showPrev=null;this.deferred=null;this.allowed=false;this.busy=false;this.ready=false;this.info=null;this.rows=[];this.visibleRows=[];this.displayRows=[];this.fonts=[];this.toolControls=[];this.dock=[];if(shell.cancel)shell.cancel(this);else shell.clear(this);},
  onBackPress:function(){this.back();return true;}
