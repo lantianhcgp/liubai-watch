@@ -1,13 +1,10 @@
 name: sim-preview
 
-# 官方模拟器预览：build 成功后用华为官方 Lite Wearable Simulator（真机同款引擎）
-# 在 macOS runner 上渲染刚构建的 .app，回传截图 + JS 错误 + 引擎日志。
+# hmlwsim 视觉核验（用户 2026-12-19 决定：弃用官方模拟器，以 hmlwsim 为准）
+# 官方 Simulator 引擎道持续黑屏（app name undefined / Eval JS file failed），
+# 经核实同一份源码在 hmlwsim 网页道可正常渲染，故官方道不再作为判定依据。
+# 保留私有仓检出仅为拿到 simweb/render.py 与 unpack_app.py 两个脚本。
 # 独立文件：删除本文件即整体回档，不影响构建链。
-# 官方二进制不入库：经只读 deploy key（Secret LIUBAI_OFFICIAL_SIM_SSH_KEY）从私有仓 deveco-sim-ci 拉取。
-# 适配说明（相对 starter 模板）：
-#   - Secret 名 SIM_CI_SSH_KEY -> LIUBAI_OFFICIAL_SIM_SSH_KEY（本仓实际的 Secret 名）
-#   - 触发分支 master -> feat/liubai-v1（本仓工作分支）
-#   - 增加 workflow_dispatch 手动出图，便于随时复验
 
 on:
   workflow_dispatch:
@@ -18,9 +15,6 @@ on:
 
 jobs:
   sim:
-    # 不做 job 级 if 判断：workflow_dispatch 下 workflow_run 上下文为空，
-    # 之前写死的复合条件会让 GitHub 在 1 秒内取消 job（0 steps）。
-    # 分支/结论判断放到 workflow 级 on.workflow_run.branches，由 GitHub 自己过滤。
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -51,18 +45,7 @@ jobs:
       - name: 解包 .app → bundle
         id: unpack
         run: |
-          chmod +x _sim/sdk/openharmony/previewer/liteWearable/bin/Simulator
           python3 _sim/unpack_app.py built _sim/apps
-
-      - name: 官方 Simulator 渲染采集
-        working-directory: _sim
-        env:
-          CAPTURE_APPS: ${{ steps.unpack.outputs.apps }}
-        run: |
-          python3 -m pip install --quiet pillow 2>/dev/null || \
-            python3 -m pip install --quiet --user pillow 2>/dev/null || \
-            python3 -m pip install --quiet --break-system-packages pillow
-          python3 capture.py
 
       - name: 检出 hmlwsim（朋友的网页模拟器，运行时拉取·不分发）
         uses: actions/checkout@v4
@@ -70,14 +53,14 @@ jobs:
           repository: kqakqakqa/hmlwsim
           path: _hmlwsim
 
-      - name: hmlwsim 第二道渲染（近似快照，与官方引擎道互补）
+      - name: hmlwsim 渲染（唯一视觉判定依据）
         working-directory: _sim
         run: |
           python3 simweb/render.py --built-dir ../built --web-dir ../_hmlwsim \
             --out-dir frames/web \
             --chrome "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
-      - name: 上传截图 + 判定 + 引擎日志
+      - name: 上传截图与判定
         if: always()
         uses: actions/upload-artifact@v4
         with:

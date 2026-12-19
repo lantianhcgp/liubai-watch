@@ -34,3 +34,10 @@ loop-run.log
 
 # 模拟器预览产物（本地查看用，不入库）
 sim-preview-out/
+
+# 临时排查产物（本地保留，不入库）
+build-artifact-inspect/
+.tmp-*/
+.probe*/
+*.tgz
+.tmp-*
