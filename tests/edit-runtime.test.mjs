@@ -323,6 +323,58 @@ test('editor draft write failure is honest and later draft/save callbacks stay r
   assert.equal(calls.at(-1)[1], 'index');
 });
 
+test('failed explicit leave-draft reschedules real draft retry and hide flushes it', () => {
+  const { page: p, timers, drafts, state, calls } = loadEdit();
+  p.onInit();
+  [...timers.values()][0].fn();
+  assert.equal(drafts.length, 1);
+  p.kb.setText('changed text');
+  p.kb.setCursor(7);
+  p.changed(p.kb.snapshot());
+  assert.equal(timers.size, 1);
+  state.draftFail = true;
+  p.leaveDraft();
+  assert.equal(p.saving, false);
+  assert.match(p.message, /草稿没存上/);
+  assert.equal(calls.filter(c => c[0] === 'nav').length, 0);
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts[1].body, 'changed text');
+  assert.equal(timers.size, 1, 'failed leave-draft must re-arm the debounced draft retry');
+  state.draftFail = false;
+  [...timers.values()][0].fn();
+  assert.equal(drafts.length, 3);
+  assert.equal(drafts[2].body, 'changed text');
+  assert.equal(p.message, '', 'successful debounced retry clears the leave failure');
+  state.draftFail = true;
+  p.kb.setText('changed again');
+  p.changed(p.kb.snapshot());
+  p.leaveDraft();
+  assert.match(p.message, /草稿没存上/);
+  assert.equal(timers.size, 1);
+  p.onHide();
+  assert.equal(timers.size, 0);
+  assert.equal(drafts.length, 5, 'hide flushes the re-armed draft instead of dropping it');
+  assert.match(p.message, /草稿未存/);
+  state.draftFail = false;
+  p.onShow();
+  assert.equal(timers.size, 1, 'show reschedules after a failed hidden flush');
+  [...timers.values()][0].fn();
+  assert.equal(drafts.length, 6);
+  assert.equal(drafts[5].body, 'changed again');
+  assert.equal(p.message, '');
+});
+
+test('editor show retries debounced draft for explicit leave failure message', () => {
+  const { page: p, timers } = loadEdit();
+  p.onInit();
+  [...timers.values()][0].fn();
+  assert.ok(p.kb);
+  p.message = '草稿没存上：disk full';
+  assert.equal(timers.size, 0);
+  p.onShow();
+  assert.equal(timers.size, 1, 'show must retry explicit leave-draft failure without waiting for new input');
+});
+
 test('dict errors clear only after a new healthy keyboard state, not during the error emit', () => {
   const snap = (o = {}) => ({ text: '', cursor: 0, type: 0, pinyin: '', candidates: [], image: '/common/keyboard/common/0.png', sheetWidth: 446.5, sheetOffset: 0, ...o });
   const { page: p } = loadEdit();
