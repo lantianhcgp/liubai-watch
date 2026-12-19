@@ -60,6 +60,195 @@ jobs:
             --out-dir frames/web \
             --chrome "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
+      # 多页面点击截图：在已注入 auto.js 的 _hmlwsim 上，用 CDP 真实指针点击
+      # 首页入口（写一条 / 三点菜单 / 回看），抓取 edit / menu / history 二级页。
+      # 坐标由 Shadow DOM 内目标元素 rect 计算（不硬编码，也不受画面旋转影响）。
+      - name: hmlwsim 多页面点击截图（edit / menu / history）
+        working-directory: _sim
+        run: |
+          cat > pages-drive.js <<'JS'
+          const [pageUrl, out, wStr, hStr, portArg, actionsArg, marker, tmoArg] = process.argv.slice(2);
+          const PORT = parseInt(portArg, 10), TIMEOUT = parseInt(tmoArg || '45000', 10);
+          const W = parseInt(wStr, 10), H = parseInt(hStr, 10);
+          const actions = JSON.parse(actionsArg || '[]');
+          async function main() {
+            try {
+              const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+              for (const t of list) {
+                if (t.type === 'page') await fetch(`http://127.0.0.1:${PORT}/json/close/${t.id}`).catch(() => {});
+              }
+            } catch {}
+            const r = await fetch(`http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(pageUrl)}`, { method: 'PUT' });
+            const target = await r.json();
+            const ws = new WebSocket(target.webSocketDebuggerUrl);
+            let seq = 0; const pending = new Map();
+            const send = (method, params = {}) => new Promise((res, rej) => {
+              const id = ++seq;
+              const to = setTimeout(() => { pending.delete(id); rej(new Error('CDP_TIMEOUT_' + method)); }, 10000);
+              pending.set(id, { res: (v) => { clearTimeout(to); res(v); }, rej: (e) => { clearTimeout(to); rej(e); } });
+              ws.send(JSON.stringify({ id, method, params }));
+            });
+            ws.onmessage = (ev) => {
+              const m = JSON.parse(ev.data);
+              if (m.id && pending.has(m.id)) {
+                const p = pending.get(m.id); pending.delete(m.id);
+                m.error ? p.rej(new Error(m.error.message)) : p.res(m.result);
+              }
+            };
+            await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+            await send('Page.enable'); await send('Runtime.enable');
+            try { await send('Page.bringToFront'); } catch {}
+            await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+            const evalJs = async (expr) => {
+              const o = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+              if (o.exceptionDetails) throw new Error('EVAL:' + (o.exceptionDetails.text || 'error'));
+              return o.result.value;
+            };
+            const deadline = Date.now() + TIMEOUT;
+            let title = '';
+            while (Date.now() < deadline) {
+              await new Promise((r) => setTimeout(r, 250));
+              try { title = await evalJs('document.title'); } catch { continue; }
+              if (typeof title === 'string' && (title.startsWith('AUTO_READY') || title.startsWith('AUTO_ERR'))) break;
+            }
+            if (!String(title).startsWith('AUTO_READY')) {
+              console.log(`PAGES_ERR title=${title}`);
+              try { ws.close(); } catch {}
+              process.exit(1);
+            }
+            await new Promise((r) => setTimeout(r, 400));
+            const findSel = (sel) => `(() => {
+              const host = document.getElementById('watch-content');
+              const root = host && host.shadowRoot ? host.shadowRoot : document;
+              const el = root.querySelector(${JSON.stringify(sel)});
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, tag: el.tagName };
+            })()`;
+            const waitFor = async (sel, ms) => {
+              const end = Date.now() + ms;
+              while (Date.now() < end) {
+                const hit = await evalJs(findSel(sel)).catch(() => null);
+                if (hit && hit.w > 0 && hit.h > 0) return hit;
+                await new Promise((r) => setTimeout(r, 150));
+              }
+              return null;
+            };
+            const logs = [];
+            for (const act of actions) {
+              const hit = await waitFor(act.selector, 8000);
+              if (!hit) {
+                console.log(`PAGES_ERR click target missing ${act.selector}`);
+                try { ws.close(); } catch {}
+                process.exit(1);
+              }
+              const x = Math.round(hit.x), y = Math.round(hit.y);
+              await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
+              await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+              await new Promise((r) => setTimeout(r, 60));
+              await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+              logs.push(`${act.selector}@${x},${y}`);
+              await new Promise((r) => setTimeout(r, act.waitMs || 900));
+            }
+            if (marker) {
+              const m = await waitFor(marker, 8000);
+              if (!m) {
+                console.log(`PAGES_ERR marker missing ${marker} clicks=${logs.join('|')}`);
+                try { ws.close(); } catch {}
+                process.exit(1);
+              }
+            }
+            await new Promise((r) => setTimeout(r, 300));
+            const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } });
+            const { writeFileSync } = await import('fs');
+            writeFileSync(out, Buffer.from(shot.data, 'base64'));
+            console.log(`PAGES_OK ${title} clicks=${logs.join('|')}`);
+            try { ws.close(); } catch {}
+            process.exit(0);
+          }
+          main().catch((e) => { console.log('PAGES_ERR ' + (e && e.message ? e.message : e)); process.exit(1); });
+          JS
+          python3 - <<'PY'
+          import glob, json, os, shutil, socket, subprocess, sys, threading, time
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+
+          web = os.path.abspath("../_hmlwsim")
+          out_dir = os.path.abspath("frames/web")
+          os.makedirs(out_dir, exist_ok=True)
+          apps = sorted(glob.glob(os.path.join(web, "*.app")))
+          if not apps:
+              print("ERROR: no .app in", web); sys.exit(1)
+          app_name = os.path.basename(apps[0])
+          chrome_bin = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+          s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+          handler = lambda *a, **kw: SimpleHTTPRequestHandler(*a, directory=web, **kw)
+          httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+          threading.Thread(target=httpd.serve_forever, daemon=True).start()
+          print(f"http :{port} serving {web}", flush=True)
+
+          s = socket.socket(); s.bind(("127.0.0.1", 0)); dport = s.getsockname()[1]; s.close()
+          udir = os.path.join(out_dir, ".chrome-pages-profile")
+          shutil.rmtree(udir, ignore_errors=True)
+          chrome = subprocess.Popen(
+              [chrome_bin, "--headless=new", f"--remote-debugging-port={dport}",
+               "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
+               "--disable-crashpad", "--no-first-run", "--hide-scrollbars",
+               "--disable-background-timer-throttling",
+               "--disable-backgrounding-occluded-windows",
+               "--disable-renderer-backgrounding",
+               "--window-size=412,484", f"--user-data-dir={udir}", "about:blank"],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+          for _ in range(60):
+              try:
+                  c = socket.create_connection(("127.0.0.1", dport), 0.5); c.close(); break
+              except OSError:
+                  time.sleep(0.5)
+          else:
+              chrome.kill(); print("ERROR: chrome debug port not ready"); sys.exit(1)
+
+          profiles = [("fit3", "rect", 412, 484), ("rect336x480", "rect", 336, 480)]
+          shots = [
+              ("edit", [{"selector": '[data-event-click="newNote"]', "waitMs": 1200}], '[data-event-click="save"]'),
+              ("menu_app", [{"selector": '[data-event-click="appMenu"]', "waitMs": 1200}], '[data-event-click="activate"]'),
+              ("history", [{"selector": '[data-event-click="history"]', "waitMs": 1200}], '[data-event-click="monthPrev"]'),
+          ]
+          results = []
+          try:
+              for pid, shape, w, h in profiles:
+                  for page, actions, marker in shots:
+                      tag = "liubai-watch__" + page + ("" if pid == "fit3" else "_" + pid)
+                      out = os.path.join(out_dir, tag + ".png")
+                      url = (f"http://127.0.0.1:{port}/index.html?app=http://127.0.0.1:{port}/{app_name}"
+                             f"&shape={shape}&w={w}&h={h}")
+                      try:
+                          r = subprocess.run(
+                              ["node", "pages-drive.js", url, out, str(w), str(h), str(dport),
+                               json.dumps(actions), marker, "45000"],
+                              capture_output=True, text=True, timeout=90)
+                          stdout = (r.stdout or "").strip()
+                          stderr = (r.stderr or "").strip()
+                          line = stdout.splitlines()[-1] if stdout else (stderr.splitlines()[-1] if stderr else "")
+                      except Exception as e:
+                          line = f"EXC:{e}"
+                      ok = line.startswith("PAGES_OK") and os.path.exists(out)
+                      results.append({"profile": pid, "page": page, "ok": ok,
+                                      "file": os.path.basename(out) if ok else None,
+                                      "detail": line[:300]})
+                      print(f"[{'OK ' if ok else 'ERR'}] {tag} {line[:200]}", flush=True)
+          finally:
+              chrome.kill()
+              try: chrome.wait(timeout=10)
+              except Exception: pass
+              httpd.shutdown()
+              shutil.rmtree(udir, ignore_errors=True)
+              json.dump(results, open(os.path.join(out_dir, "pages-manifest.json"), "w"),
+                        ensure_ascii=False, indent=1)
+          p = sum(1 for r in results if r["ok"])
+          print(f"\n=== hmlwsim pages: {p}/{len(results)} OK ===")
+          sys.exit(0 if p == len(results) else 1)
+          PY
+
       - name: 上传截图与判定
         if: always()
         uses: actions/upload-artifact@v4
