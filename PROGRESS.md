@@ -1623,3 +1623,35 @@
 
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 与 hmlwsim 多页截图，核对剩余可自动化缺口与视觉一致性；保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py`，提交、推送并核对 CI。
+
+## 第 49 轮（2026-12-20）
+
+### 本轮目标
+核对并补记此前 loop round 1-8 自动 checkpoint 的代码/测试改动，修复 `shell.focus` 定时器在页面隐藏后仍可能触发焦点的问题，并核对当前 head 的 CI 与 hmlwsim 视觉产物。
+
+### 此前 checkpoint 核对（`0bad066..5742bb6`，loop round 1-8）
+- round 1（`0bad066`）：隐藏态焦点守卫——`common/shell.js` `focus()` 对 `p.hidden` 早退；`common/list-page.js` `paint()`、`pages/edit/edit.js` `refresh()`、`pages/menu/menu.js` `paint()`、`pages/read/read.js` `renderPage()` 仅在未隐藏时请求表冠焦点；`read.js` 增加 `hidden` 状态并在 `onShow`/`onHide`/`onDestroy` 维护；新增/扩展 `edit-runtime`、`lifecycle-guards`、`list-menu`、`shell-app` 用例（隐藏页不受迟到加载抢焦点）。
+- round 3（`2ccafe2`）：`common/layout.js` 抽出 `headTop(h, round)`，首页/阅读/编辑（展开与收起）共用同一导航头部顶距；`tests/layout.test.mjs` 新增跨页导航头部位置一致断言。
+- round 6（`ea4a5ee`）：`common/list-page.js` `init` 开头调用 `resetGeometry(p)` 清理陈旧几何；`pages/menu/menu.js` 新增 `resetView(p)` 并在 `onInit`/测量失败/`onShow` 测量失败路径调用；`pages/read/read.js` `onInit` 重置 `w/h`；`tests/list-menu.test.mjs` 等补充对应断言（隐藏列表迟到结果不抢焦点、隐藏操作延迟到 `onShow` 重测后执行、失败保持可重试）。
+- round 2/4/5/7/8 仅刷新 `test-logs/results.json`/`results.log`（自动 checkpoint）。
+- 当前 head `5742bb6` 的 CI：`build.yml` run #132（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50513654556`）`conclusion=success`；`sim-preview.yml` run #52（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50513825706`）`conclusion=success`；最新 sim-preview artifact（`.tmp-r50/sim`）`frames/web/manifest.json` 6/6 `ok=true`、`frames/web/pages-manifest.json` 20/20 `ok=true`；抽查 fit3 `index`/`edit`、rect336x480 `edit_folded`、fit3 `menu_tool` 截图均可正常渲染（左右镜像按宿主差异反向理解）。
+
+### 本轮完成项
+- `entry/src/main/js/MainAbility/common/shell.js`：`focus()` 的 70ms 定时器回调在触发时重新检查 `p.hidden`（隐藏后直接返回，不再对隐藏页调用 `crown.rotation({focus:true})`），并在触发时清空 `p.focusTimer` 句柄，避免已触发句柄残留。
+- `tests/shell-app.test.mjs` 新增 1 个用例（16/16）：`focus timer rechecks visibility at fire time and clears its handle` —— 断言定时器触发前页面隐藏则不调用表冠焦点且句柄置空；可见时正常聚焦并置空句柄。
+
+### 验证结果（真实记录）
+- `node --test tests/shell-app.test.mjs`：exit 0，`tests=16 pass=16 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，21 个测试文件，`TOTAL tests=277 pass=276 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3196, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 推送后核对本轮 CI（build + sim-preview）并回填；继续对照 `docs/acceptance.md` 与 hmlwsim 多页截图检查剩余可自动化缺口与视觉一致性。

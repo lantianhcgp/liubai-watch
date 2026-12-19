@@ -349,3 +349,23 @@ test('hidden pages never schedule crown focus timers; clear cancels pending focu
   shell.clear(p);
   assert.equal(timers.size, 0);
 });
+
+test('focus timer rechecks visibility at fire time and clears its handle', () => {
+  const { shell, timers } = shellFixture();
+  const calls = [];
+  const p = { hidden: false, $refs: { crown: { rotation(o) { calls.push(o); } } } };
+  shell.focus(p);
+  const pending = [...timers.entries()][0];
+  p.hidden = true;
+  pending[1].fn();
+  timers.delete(pending[0]);
+  assert.equal(calls.length, 0, 'focus timer must not rotate a page hidden before it fired');
+  assert.equal(p.focusTimer, null);
+  p.hidden = false;
+  shell.focus(p);
+  assert.equal(timers.size, 1);
+  [...timers.entries()][0][1].fn();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].focus, true);
+  assert.equal(p.focusTimer, null);
+});
