@@ -35,7 +35,7 @@ function monthFetch(p) {
   scan();
 }
 function monthPaint(p,offset){paint(p,p.days.slice(offset,offset+p.slots),offset+p.slots<p.days.length,offset);}
-function refresh(p) {if(!p.alive||!p.ready)return;if(!p.allowed){var gen=p.listGen;p.loading=true;p.message='';p.errorDetail='';shell.ensure(p,function(e){if(!p.alive||gen!==p.listGen)return;if(e){error(p,e);return;}p.allowed=true;refresh(p);});return;}if(p.kind==='history')monthFetch(p);else fetch(p,p.offset);}
+function refresh(p) {if(!p.alive||!p.ready||p.busy)return;if(!p.allowed){var gen=p.listGen;p.loading=true;p.message='';p.errorDetail='';shell.ensure(p,function(e){if(!p.alive||gen!==p.listGen)return;if(e){error(p,e);return;}p.allowed=true;refresh(p);});return;}if(p.kind==='history')monthFetch(p);else fetch(p,p.offset);}
 function init(p,kind) {
   p.kind=kind;p.alive=true;p.allowed=false;p.listGen=(p.listGen||0)+1;var gen=p.listGen;p.rows=[];p.days=[];p.offset=0;p.hasMore=false;p.hasPrev=false;p.empty=false;p.busy=false;p.loading=false;p.message='';p.errorDetail='';var q=shell.params(p);p.today=today();p.day=q.day||'';p.filter=kind==='trash'?'trash':kind==='day'?'day':kind==='history'?'month':'all';
   try{if(kind==='day'){validDay(p.day);p.month=p.day.slice(0,7);}else if(kind==='history'){p.month=q.month||p.today.slice(0,7);validMonth(p.month);}else p.month=p.today.slice(0,7);}catch(e){p.ready=false;p.message='\u65e5\u671f\u53c2\u6570\u65e0\u6548';return;}

@@ -1228,6 +1228,53 @@ test('page device timeout ignores late success, retries with fresh generations a
   } finally { await shutdown(rt); }
 });
 
+test('menu onHide cancels pending device refresh and never restores over a real failure', async () => {
+  const rt = await boot();
+  try {
+    const menu = await rt.page('menu', { mode: 'app' });
+    menu.onInit();
+    await until(() => menu.ready && menu.allowed && !menu.loading);
+    assert.equal(menu.w, 412);
+    assert.equal(menu.message, '');
+
+    rt.device.mode = 'pending';
+    menu.onShow();
+    assert.equal(menu.allowed, false);
+    const before = rt.device.pending.length;
+    assert.equal(before, 1);
+    const stale = rt.device.pending[0];
+    menu.onHide();
+    assert.equal(menu.ready, true);
+    assert.equal(menu.allowed, true);
+    assert.equal(menu.message, '');
+    stale.success({ windowWidth: 336, windowHeight: 480, screenShape: 'rect' });
+    assert.equal(menu.ready, true, 'late device success must not rewrite hidden page');
+    assert.equal(menu.w, 412);
+    assert.equal(menu.allowed, true);
+    assert.equal(menu.message, '');
+    rt.host.clock.advance(6000);
+    assert.equal(menu.message, '', 'cancelled device timer must not fire after hide');
+
+    menu.onShow();
+    const failing = rt.device.pending.at(-1);
+    assert.equal(rt.device.pending.length, 2);
+    failing.fail({}, 300);
+    assert.equal(menu.ready, false);
+    assert.equal(menu.allowed, false);
+    assert.match(menu.message, /设备信息失败/);
+    menu.onHide();
+    assert.equal(menu.ready, false, 'hide after real failure must not restore stale readiness');
+    assert.equal(menu.allowed, false);
+    assert.match(menu.message, /设备信息失败/);
+
+    rt.device.mode = 'ok';
+    menu.retry();
+    await until(() => menu.ready && menu.allowed && !menu.loading);
+    assert.equal(menu.w, 412);
+    assert.equal(menu.message, '');
+  } finally { await shutdown(rt); }
+});
+
 test('page-level zero/NaN/bad-shape/exception device info never fabricates geometry', async () => {
   const rt = await boot();
   try {

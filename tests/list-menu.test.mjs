@@ -388,6 +388,25 @@ test('pending trash restore fences paging actions without freezing busy',()=>{
  assert.equal(f.calls.filter(x=>x[0]==='list').length,beforeList+1,'paging resumes after restore finishes');
  f.pending.shift()(null,{items:[meta('b')],hasMore:false});
 });
+test('trash restore pending blocks retry refresh so busy never freezes',()=>{
+ const f=fixture('trash');
+ f.pending.shift()(null,{items:[{...meta('a'),deleted:true}],hasMore:false});
+ let release=null;
+ f.store.flag=(id,flags,cb)=>{f.calls.push(['flag',id,flags]);release=cb;};
+ const beforeList=f.calls.filter(x=>x[0]==='list').length;
+ f.p.open(f.p.rows[0]);
+ assert.equal(f.p.busy,true);
+ f.p.retry();
+ assert.equal(f.calls.filter(x=>x[0]==='list').length,beforeList,'retry must not orphan the pending restore');
+ assert.equal(f.p.busy,true);
+ release(null);
+ assert.equal(f.p.busy,false);
+ assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1))),['nav','read',{id:'a',notice:'restored'}]);
+ f.p.hasMore=true;
+ f.p.next();
+ assert.equal(f.calls.filter(x=>x[0]==='list').length,beforeList+1);
+ f.pending.shift()(null,{items:[meta('b')],hasMore:false});
+});
 test('busy page refuses paging, filter and month switches across list kinds',()=>{
  const idx=fixture();
  idx.pending.shift()(null,{items:[meta('a'),meta('b'),meta('c')],hasMore:true});
