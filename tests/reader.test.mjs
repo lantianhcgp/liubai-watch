@@ -104,6 +104,71 @@ test('editor can place cursor before every newline and at empty/tail paragraphs'
     }
   }
 });
+test('editor keeps selected blank line cursor height and shrinks unselected paragraph gaps',()=>{
+  for(const info of windows)for(const open of [true,false]){
+    const g=layout.editor(info,open),gap=Math.min(8,g.lineHeight*.2);
+    assert.ok(gap<g.lineHeight);
+    const single='a\n\nb';
+    const sel=reader.page(single,0,g,{editor:true,cursor:2});
+    const blankSel=sel.lines.find(l=>l.start===2&&l.end===2);
+    assert.ok(blankSel);
+    assert.equal(blankSel.height,g.lineHeight,'selected blank line keeps cursor height');
+    const bSel=sel.lines.find(l=>l.text==='b');
+    if(bSel)assert.equal(bSel.y,blankSel.y+g.lineHeight);
+    else{assert.equal(sel.end,3);const np=reader.page(single,3,g,{editor:true,cursor:2});assert.equal(np.lines[0].text,'b');assert.equal(np.lines[0].y,g.top);}
+    for(const opt of [{editor:true},{editor:true,cursor:0}]){
+      const un=reader.page(single,0,g,opt);
+      const blankUn=un.lines.find(l=>l.start===2&&l.end===2);
+      const bUn=un.lines.find(l=>l.text==='b');
+      assert.ok(blankUn);
+      assert.equal(blankUn.height,gap,'unselected blank paragraph line shrinks to V3 gap');
+      if(bUn)assert.equal(bUn.y,blankUn.y+gap);
+      else{assert.equal(un.end,3);const np=reader.page(single,3,g,opt);assert.equal(np.lines[0].text,'b');assert.equal(np.lines[0].y,g.top);}
+      if(bUn&&bSel)assert.ok(bUn.y<bSel.y);
+      if(!bUn)assert.ok(!bSel,'shrinking blank line never pushes following text later');
+    }
+    const multi='a\n\n\nb';
+    const mSel=reader.page(multi,0,g,{editor:true,cursor:3});
+    const first=mSel.lines.find(l=>l.start===2&&l.end===2);
+    const second=mSel.lines.find(l=>l.start===3&&l.end===3);
+    assert.ok(first&&second);
+    assert.equal(first.height,gap);
+    assert.equal(second.height,g.lineHeight);
+    const mb=mSel.lines.find(l=>l.text==='b');
+    if(mb)assert.equal(mb.y,second.y+g.lineHeight);
+    else assert.equal(mSel.end,4);
+    const mFirst=reader.page(multi,0,g,{editor:true,cursor:2});
+    const firstSel=mFirst.lines.find(l=>l.start===2&&l.end===2);
+    assert.ok(firstSel);
+    assert.equal(firstSel.height,g.lineHeight);
+    const secondUn=mFirst.lines.find(l=>l.start===3&&l.end===3);
+    if(secondUn){
+      assert.equal(secondUn.height,gap);
+      const mb2=mFirst.lines.find(l=>l.text==='b');
+      if(mb2)assert.equal(mb2.y,secondUn.y+gap);
+      else assert.equal(mFirst.end,4);
+    }else{
+      assert.equal(mFirst.end,3);
+      const np=reader.page(multi,3,g,{editor:true,cursor:2});
+      const row=np.lines.find(l=>l.start===3&&l.end===3);
+      assert.ok(row);assert.equal(row.height,gap);
+    }
+    validate(single,g,{editor:true,cursor:2});
+    validate(multi,g,{editor:true,cursor:3});
+    validate(multi,g,{editor:true,cursor:multi.length});
+    assert.equal(reader.count(multi,g,{editor:true}),reader.locate(multi,multi.length,g,{editor:true,cursor:multi.length}).index+1);
+    const body=('第'+info.windowWidth+'段正文。\n\n').repeat(12)+'末段';
+    for(const cursor of boundaries(body)){
+      if(body.charAt(cursor)!=='\n')continue;
+      const loc=reader.locate(body,cursor,g,{editor:true,cursor});
+      const row=loc.page.lines.find(l=>l.start===cursor&&l.end===cursor);
+      assert.ok(row,'blank cursor row on page');
+      assert.equal(row.height,g.lineHeight);
+      assert.ok(loc.page.start<=cursor&&loc.page.end>=cursor);
+    }
+    assert.equal(reader.count(body,g,{editor:true}),reader.locate(body,body.length,g,{editor:true,cursor:body.length}).index+1);
+  }
+});
 test('long words make linear forward progress without keeping the document as lines',()=>{
   const g=layout.reader(windows[1]);const text='W'.repeat(20000);
   const pages=validate(text,g);assert.ok(pages.length>100);

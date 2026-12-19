@@ -1856,6 +1856,55 @@ test('picking a body line and paging the editor persist cursor and view anchor i
   } finally { await shutdown(rt); }
 });
 
+test('editor blank paragraph rows shrink when unselected and keep caret height when selected in both keyboard states', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    const text = '第一段正文\n\n第二段正文';
+    edit.kb.insert(text);
+    await until(() => edit.text === text);
+    edit.kb.setCursor(0);
+    await until(() => edit.cursor === 0);
+    const gap = () => Math.min(8, edit.g.lineHeight * .2);
+    const blank = () => edit.lines.find(l => l.start === 6 && l.end === 6);
+    const second = () => edit.lines.find(l => l.text === '第二段正文');
+    assert.equal(edit.open, true);
+    assert.ok(blank() && second());
+    assert.equal(blank().height, gap(), 'unselected blank paragraph line shrinks');
+    assert.equal(second().y, blank().y + gap());
+    assert.equal(edit.caretY, edit.lines.find(l => l.text === '第一段正文').y);
+    assert.equal(edit.caretH, edit.g.lineHeight - 3);
+
+    edit.kb.setCursor(6);
+    await until(() => edit.cursor === 6);
+    assert.ok(blank());
+    assert.equal(blank().height, edit.g.lineHeight, 'selected blank line keeps cursor height');
+    assert.equal(edit.caretShow, true);
+    assert.equal(edit.caretY, blank().y);
+    assert.equal(edit.caretH, edit.g.lineHeight - 3);
+    const selSecondY = second() ? second().y : null;
+    if (selSecondY !== null) assert.equal(selSecondY, blank().y + edit.g.lineHeight);
+
+    edit.toggle();
+    assert.equal(edit.open, false);
+    assert.ok(blank());
+    assert.equal(blank().height, edit.g.lineHeight);
+    assert.equal(edit.caretY, blank().y);
+    assert.equal(edit.caretH, edit.g.lineHeight - 3);
+
+    edit.kb.setCursor(7);
+    await until(() => edit.cursor === 7);
+    assert.ok(blank() && second());
+    assert.equal(blank().height, gap());
+    assert.equal(second().y, blank().y + gap());
+    assert.equal(edit.caretY, second().y);
+    edit.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});
+
 test('editor restores a saved view anchor of zero from session and draft on real store', async () => {
   const rt = await boot();
   try {
