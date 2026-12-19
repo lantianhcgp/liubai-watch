@@ -1,0 +1,1 @@
+{"deviceType":["liteWearable"],"pages":["pages/index/index","pages/read/read","pages/edit/edit","pages/menu/menu","pages/history/history","pages/day/day","pages/trash/trash"],"appName":"$string:MainAbility_label","appID":"com.hcbiu.liubai","minPlatformVersion":10,"versionName":"0.1.0","versionCode":1}
