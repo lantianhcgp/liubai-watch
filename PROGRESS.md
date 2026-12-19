@@ -1458,7 +1458,7 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：**exit 1，risk_count=1**，命中历史 blob 中已移除的 `.tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js` 示例私钥模式（非本轮引入，延续登记）。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
-- **CI 核对（本轮）**：待推送后补充。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（经本地代理 `127.0.0.1:7897`，`4338922..b52c57d`）；GitHub Actions `build.yml` run #110（head `b52c57d`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50475514293`）`status=completed`、`conclusion=success`。自动触发的 `sim-preview.yml` run #30（head `b52c57d`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50475672429`）`conclusion=success`，artifact `sim-preview`（id 17305310529，`size_in_bytes=263960`）已下载核对：`frames/web/pages-manifest.json` 16/16 条 `ok=true`（8 页 × fit3/rect336x480），`frames/web/manifest.json` 6 档首页均存在；新增 `index_pinned` / `edit_folded` / `menu_tool` / `menu_clipboard` 四类截图可见对应界面（置顶记录空态提示、收起键盘的展开键盘栏、键盘工具菜单与工具栏、空剪切板提示），画面左右镜像仍为 hmlwsim 宿主显示差异。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
