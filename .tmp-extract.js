@@ -1,0 +1,13 @@
+const fs = require('fs');
+const s = fs.readFileSync('build-artifact-inspect/arkui_ace_engine_lite-master/frameworks/src/core/base/framework_min_js.h', 'utf8');
+const m = s.match(/g_frameworkJSBuffer\s*=\s*([\s\S]*?);\s*#endif/);
+const body = m ? m[1] : s;
+const re = /"((?:[^"\\]|\\.)*)"/g;
+const parts = [];
+let x;
+while ((x = re.exec(body))) parts.push(JSON.parse('"' + x[1] + '"'));
+const js = parts.join('');
+console.log('len', js.length);
+fs.writeFileSync('.tmp-appjs/framework.js', js);
+console.log(js.slice(0, 150));
+console.log('TAIL', js.slice(-200));
