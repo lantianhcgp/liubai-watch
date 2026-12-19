@@ -165,12 +165,22 @@ jobs:
                 try { ws.close(); } catch {}
                 process.exit(1);
               }
-              const x = Math.round(hit.x), y = Math.round(hit.y);
+              const at = Array.isArray(act.at) ? act.at : null;
+              const x = Math.round(at ? hit.x - hit.w / 2 + at[0] : hit.x);
+              const y = Math.round(at ? hit.y - hit.h / 2 + at[1] : hit.y);
               await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
               await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
               await new Promise((r) => setTimeout(r, 60));
-              await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
-              logs.push(`${act.selector}@${x},${y}`);
+              if (act.touch) {
+                // hmlwsim 静止按下不派发 touch 生命周期，移动超过 3px 才补发 touchstart/touchend。
+                const tx = x + 6, ty = y;
+                await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: tx, y: ty, button: 'left', buttons: 1 });
+                await new Promise((r) => setTimeout(r, 60));
+                await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tx, y: ty, button: 'left', buttons: 0, clickCount: 1 });
+              } else {
+                await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+              }
+              logs.push(`${act.selector}${act.touch ? ':touch' : ''}@${x},${y}`);
               await new Promise((r) => setTimeout(r, act.waitMs || 900));
             }
             if (marker) {
@@ -279,6 +289,18 @@ jobs:
                               {"selector": ".menu-row", "text": "回收站", "waitMs": 1400},
                               {"selector": ".dock .nav", "waitMs": 1400}],
                {"selector": ".brand", "text": "留白"}),
+              # 阅读页：新建 → 切英文小写 → 键盘顶行首键触摸输入 q → 完成保存自动进入阅读页
+              ("read", [{"selector": ".new-note", "waitMs": 1400},
+                        {"selector": ".key-mode", "waitMs": 1000},
+                        {"selector": ".key-sheet", "at": [22, 24], "touch": True, "waitMs": 900},
+                        {"selector": ".done", "waitMs": 1800}],
+               {"selector": ".reading-line", "text": "q"}),
+              ("read_menu", [{"selector": ".new-note", "waitMs": 1400},
+                             {"selector": ".key-mode", "waitMs": 1000},
+                             {"selector": ".key-sheet", "at": [22, 24], "touch": True, "waitMs": 900},
+                             {"selector": ".done", "waitMs": 1800},
+                             {"selector": ".header .icon", "nth": 1, "waitMs": 1400}],
+               {"selector": ".font-heading", "text": "字号"}),
           ]
           results = []
           try:

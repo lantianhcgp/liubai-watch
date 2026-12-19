@@ -62,10 +62,16 @@ assert.ok(yml.includes('marker.changed'), 'pages-drive must enforce marker.chang
 assert.ok(yml.includes('outerHTML'), 'pages-drive must compare marker DOM snapshot across the final click');
 assert.ok(yml.includes('marker missing before click'), 'pages-drive must reject changed markers absent before the final click');
 
-for (const page of ['index_pinned', 'edit', 'edit_type', 'edit_folded', 'edit_save_error', 'menu_app', 'menu_tool', 'menu_clipboard', 'history', 'history_prev', 'history_next', 'trash', 'trash_back']) {
+for (const page of ['index_pinned', 'edit', 'edit_type', 'edit_folded', 'edit_save_error', 'menu_app', 'menu_tool', 'menu_clipboard', 'history', 'history_prev', 'history_next', 'trash', 'trash_back', 'read', 'read_menu']) {
   assert.ok(block.includes(`("${page}",`), `missing hmlwsim screenshot page "${page}"`);
 }
-assert.ok([...block.matchAll(/\("\w+", \[/g)].length >= 13, 'expected at least 13 real-click screenshot states');
+assert.ok([...block.matchAll(/\("\w+", \[/g)].length >= 15, 'expected at least 15 real-click screenshot states');
+
+const touchActions = [...block.matchAll(/"touch":\s*True/g)];
+assert.ok(touchActions.length >= 2, 'expected keyboard touch actions to type real text before read capture');
+assert.ok(yml.includes('act.touch') && yml.includes('act.at'), 'pages-drive must support touch gesture and element-relative offsets');
+assert.ok(yml.includes('tx = x + 6'), 'pages-drive touch must drag past hmlwsim move threshold');
+assert.ok(block.includes('("read", [') && block.includes('("read_menu", ['), 'both read page states must be captured');
 
 for (const profile of ['("fit3", "rect", 412, 484)', '("rect336x480", "rect", 336, 480)', '("circle454", "circle", 454, 454)', '("circle390", "circle", 390, 390)']) {
   assert.ok(yml.includes(profile), `missing hmlwsim resolution profile ${profile}`);

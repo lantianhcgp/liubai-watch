@@ -1749,3 +1749,34 @@
 
 ### 下一阶段
 - 推送后核对本轮 CI（build 是否成功编译并上传 `liubai-unsigned-<run>`、sim-preview 是否恢复 40 张多页截图）并回填；继续对照 `docs/acceptance.md` 与 hmlwsim 截图检查剩余缺口。
+
+## 第 53 轮（2026-12-20）
+
+### 本轮目标
+补齐 7 页中唯一缺失视觉证据的**阅读页**：在 `sim-preview.yml` 的 hmlwsim 真实点击驱动里新增 `read` 与 `read_menu` 两个状态（4 档分辨率共 8 张），通过真实按键触摸输入并保存记录进入阅读页，同时扩展契约测试；并回填第 52 轮 CI 结果。
+
+### 本轮完成项
+- `.github/workflows/sim-preview.yml`：
+  - `pages-drive.js` 动作支持 `at`（相对元素包围盒左上角的偏移）与 `touch`（按下后横向移动 6px 再松开）。hmlwsim 宿主 `deviceFeature_touch.js` 规定静止按下不派发 touch 生命周期、移动超过 3px 才补发 `touchstart`/`touchend` 并带 `globalX/globalY`，编辑页键盘 `@touchstart/@touchend` 因此可由真实指针手势驱动。
+  - 新增 `read` 状态：`.new-note` → `.key-mode`（切到英文小写）→ `.key-sheet` 顶行首键（偏移 22,24，对应键位 row0 col0 'q'）触摸 → `.done` 保存自动进入阅读页；marker `.reading-line` 文案 `q`。
+  - 新增 `read_menu` 状态：同一输入保存流程后点击阅读页 `.header .icon`（第 2 个，三点按钮）进入阅读菜单；marker `.font-heading` 文案 `字号`。
+  - 两状态追加在 shots 末尾，避免新建记录影响前面状态；逐页截图计划由 13 态 × 4 档扩展为 15 态 × 4 档（60 张）。
+- `tests/sim-preview-pages.test.mjs`：页面清单新增 `read`/`read_menu`，状态数断言 ≥15，新增 `touch` 动作数量、`act.touch`/`act.at`、>3px 拖动阈值与两阅读状态存在性断言。
+- 回填第 52 轮 CI 结果：`build.yml` run #142（head `90b0e50`）`conclusion=success`；之后 run #143/#144/#145 均 `success`。
+
+### 验证结果（真实记录）
+- `node --test tests/sim-preview-pages.test.mjs`：exit 0，`tests=1 pass=1 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，24 个测试文件，`TOTAL tests=291 pass=290 fail=0 skipped=1`，`ACCEPTANCE_MATRIX_OK verified_rows=35 test_refs=89`；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings, image decode budget max=533520 page=menu:195760 total=2407080`。
+- `python3 scripts/secret-audit.py`：见下方记录（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- 当前 head `3d1b079` 的 CI：`build.yml` run #145（`50534780393`）`success`；`sim-preview.yml` run #65（`50534972493`）`success`，artifact `sim-preview`（id `17328343233`，`size_in_bytes=761806`）已下载核对：`frames/web/manifest.json` 6/6 `ok=true`、`frames/web/pages-manifest.json` 52/52 `ok=true`（13 态 × 4 档，尚缺阅读页，即本轮补齐目标）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 推送后核对本轮 CI（build 是否成功、sim-preview 是否 60/60 且新增阅读页截图可渲染）并回填；对照 `docs/ui-restoration.md` 检查阅读页 4 档截图与三档字号/全文/锚点表现。
