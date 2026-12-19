@@ -1127,3 +1127,36 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及编辑页折叠/展开键盘下空行与行距排版一致性。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 第 35 轮（2026-12-19）
+
+### 本轮目标
+修复日页面路由只带 `day` 参数时返回历史页落在今天月份而非该日所在月份的问题，并修复菜单页 `onShow` 刷新失败后仍保留可操作状态、待完成操作在页面不可用后仍会回调导航或修改状态的问题；补回归测试。
+
+### 本轮完成项
+- `common/list-page.js` `init()`：按页面类型分别处理月份参数。
+  - `day`：校验 `day` 后由 `day.slice(0,7)` 推导 `month`，返回历史页落在该日所在月份；忽略无关 `month` 参数。
+  - `history`：保留 `q.month` 默认当月并校验非法月份。
+  - `index` / `trash`：忽略无关 `month` 参数，取今天月份，避免后续 `monthLabel(p.month)` 抛错。
+- `pages/menu/menu.js`：
+  - `choose()` 的 `failed(e)` 在页面 `!ready || !allowed` 时清理 `busy` 并吞掉结果，不写剪贴板、不改消息、不导航。
+  - `setFont()` 异步回调在 `!ready || !allowed` 时仅清理 `busy`，不更新字体状态或消息。
+  - `onShow()` 重新测量前先撤销 `allowed=false`；测量成功恢复 `allowed=true` 并重绘，设备/几何失败保持 `allowed=false` 与不可用提示。
+- 测试：`tests/list-menu.test.mjs` 新增 2 个用例（56/56）：
+  - day 页 `back()` 导航到包含该日的历史月份，忽略无关/非法 `month` 参数；index 页忽略非法 `month` 参数。
+  - 菜单 `onShow` 设备失败后撤销 `ready`/`allowed`，迟到的 `copy` 回调不再写剪贴板或导航且清理 `busy`；`retry()` 恢复可用。
+
+### 验证结果（真实记录）
+- `node --test tests/list-menu.test.mjs`：exit 0，`tests=56 pass=56 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=226 pass=225 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 530, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及编辑页折叠/展开键盘下空行与行距排版一致性。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。

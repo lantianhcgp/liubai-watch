@@ -117,7 +117,7 @@ export default {
  choose:function(a){
   if(!this.allowed||!this.ready||this.busy||typeof a!=='string'||!a)return;var p=this,gen=this.gen;
   function live(){return p.alive&&p.gen===gen;}
-  function failed(e){p.busy=false;if(e)p.message=String(e);return !!e;}
+  function failed(e){p.busy=false;if(!p.ready||!p.allowed)return true;if(e){p.message=String(e);return true;}return false;}
   if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard'){
    var s=session.get();if(!sessionOk(s,this.id)){this.message='\u7f16\u8f91\u72b6\u6001\u4e0d\u53ef\u7528';return;}
    if(a.indexOf('paste:')===0){var ix=a.slice(6);if(!/^[0-7]$/.test(ix)||!session.clipboardGet(parseInt(ix,10))){this.message='\u526a\u5207\u677f\u5185\u5bb9\u4e0d\u53ef\u7528';return;}}
@@ -139,11 +139,11 @@ export default {
  },
  setFont:function(k){
   if(!this.allowed||!this.ready||this.busy||this.mode!=='read'||['compact','normal','large'].indexOf(k)<0)return;var p=this,gen=this.gen;this.busy=true;
-  store.settingPut('read-'+this.id,{font:k,anchor:this.anchor,revision:this.revision},function(e){if(!p.alive||p.gen!==gen)return;p.busy=false;if(e){p.message=String(e);return;}p.message='';p.font=k;});
+  store.settingPut('read-'+this.id,{font:k,anchor:this.anchor,revision:this.revision},function(e){if(!p.alive||p.gen!==gen)return;p.busy=false;if(!p.ready||!p.allowed)return;if(e){p.message=String(e);return;}p.message='';p.font=k;});
  },
  back:function(){if(!this.allowed||!this.ready||this.busy)return;if(this.mode==='read')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='record'||this.mode==='confirm')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard')shell.nav(this,'edit',{id:this.id});else shell.nav(this,'index',{});},
  retry:function(){this.onInit();},
- onShow:function(){var p=this,gen=this.gen;if(!this.alive)return;if(!this.allowed){shell.focus(this);return;}shell.init(this,function(info){if(!p.alive||p.gen!==gen)return;try{p.measure(info);}catch(e){p.ready=false;p.w=0;p.h=0;p.info=null;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.paint();});},
+ onShow:function(){var p=this,gen=this.gen;if(!this.alive)return;if(!this.allowed){shell.focus(this);return;}this.allowed=false;shell.init(this,function(info){if(!p.alive||p.gen!==gen)return;try{p.measure(info);}catch(e){p.ready=false;p.w=0;p.h=0;p.info=null;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.allowed=true;p.paint();});},
  onHide:function(){shell.clear(this);},
  onDestroy:function(){this.alive=false;this.gen++;this.allowed=false;this.busy=false;this.ready=false;this.info=null;this.rows=[];this.visibleRows=[];this.displayRows=[];this.fonts=[];this.toolControls=[];this.dock=[];if(shell.cancel)shell.cancel(this);else shell.clear(this);},
  onBackPress:function(){this.back();return true;}

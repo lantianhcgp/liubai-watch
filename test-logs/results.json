@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T01:08:47.669Z",
+  "generatedAt": "2026-12-19T01:30:13.348Z",
   "node": "v22.23.4",
   "totals": {
     "files": 18,
-    "tests": 224,
-    "pass": 223,
+    "tests": 226,
+    "pass": 225,
     "fail": 0,
     "skipped": 1
   },
@@ -104,8 +104,8 @@
     {
       "file": "list-menu.test.mjs",
       "exitCode": 0,
-      "tests": 54,
-      "pass": 54,
+      "tests": 56,
+      "pass": 56,
       "fail": 0,
       "skipped": 0,
       "failed": [],
