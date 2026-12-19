@@ -1354,3 +1354,17 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及阅读页设置读取/锚点持久化边界。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 模拟器视觉核验接通 + 首轮发现（2026-12-19 12:45，用户指示）
+
+### 背景纠正
+- 此前各轮登记的「无模拟器/视觉采集无法执行」是早期误判残留，实际 GitHub 上有固定工作流 `lantianhcgp/lite-watch-starter` 的 `sim-preview.yml`。本轮已把它接进本仓 `.github/workflows/sim-preview.yml`：Secret 名改 `LIUBAI_OFFICIAL_SIM_SSH_KEY`（本仓实际名）、触发分支 feat/liubai-v1、runner 由失效的 `macos-14` 改 `macos-latest`（macos-14 在本账号已导致 job 1 秒 cancels/0 steps，starter 自身 11-20 后也如此）。
+- sim-preview run #6（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50444776590`）`conclusion=success`，artifact `sim-preview`（id 17292491247）已下载解压到本仓 `sim-preview-out/`。私有仓 deploy key 检出、解包 .app 均成功。
+
+### ★首轮截图发现的两个真实问题（需后续轮处理）
+1. **官方引擎道黑屏（高优先级，疑似真 bug）**：`frames/liubai-watch__index_*_0.jpg` 与 6 档圆/方屏截图全部纯黑。`results.json`：fit3 profile `booted=true`、`font_ok=true`、`rc=alive`、传感器/点击/表冠注入全部 ok，但 `oncreate=false`、`router=[]`、`errors` 含 `[ACELite][ERROR]:Eval JS file failed`、`Nothing to render as it is undefined`、`view model is undefined when call user's init`、`Scroll Layer: AppendScrollLayer function parameter rootComponent error`。引擎日志 `frames/liubai-watch__index.engine.log`：`IsAppNameValid app name: undefined`、`view model is undefined when call user's init`、`Eval JS file failed`。需排查构建产物里 app name 为 undefined / 页面 JS 未被正确加载的原因（可能是打包路径、app.json/config 中 app 名称、或某 page JS 语法在 JerryScript 下解析失败），修后重跑 sim-preview 直到官方道出正常画面。
+2. **hmlwsim 网页道左右镜像（工具链显示问题，非应用 bug）**：`frames/web/*.png` 6 档全部 `ok=true`、`DRIVE_OK AUTO_READY`，能渲染出首页 UI（标签本/随笔、写一则金色按钮、最近记录等），但画面水平镜像翻转（文字反的）。记为 hmlwsim 宿主差异，不要为此改应用源码；两道渲染不一致时以官方道为准。
+
+### 判定口径更新
+- 视觉/构建门禁此前被误标「本机无模拟器阻塞」，现已有云端官方模拟器出图能力（不依赖真机签名）。后续轮次应把 sim-preview 纳入每轮验证：push 后 build 成功会自动触发 sim-preview（workflow_run），核对 `results.json` 的 `errors`/`oncreate`/`router` 与截图非黑屏，写入 PROGRESS.md，不得伪造。
+- 真机/签名（AGC 401、p7b）仍为阻塞，与模拟器核验无关。

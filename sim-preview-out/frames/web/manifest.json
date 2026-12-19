@@ -1,0 +1,44 @@
+[
+ {
+  "app": "liubai-watch",
+  "profile": "fit3",
+  "ok": true,
+  "file": "liubai-watch__index.png",
+  "detail": "DRIVE_OK AUTO_READY"
+ },
+ {
+  "app": "liubai-watch",
+  "profile": "circle454",
+  "ok": true,
+  "file": "liubai-watch__index_circle454.png",
+  "detail": "DRIVE_OK AUTO_READY"
+ },
+ {
+  "app": "liubai-watch",
+  "profile": "circle466",
+  "ok": true,
+  "file": "liubai-watch__index_circle466.png",
+  "detail": "DRIVE_OK AUTO_READY"
+ },
+ {
+  "app": "liubai-watch",
+  "profile": "circle390",
+  "ok": true,
+  "file": "liubai-watch__index_circle390.png",
+  "detail": "DRIVE_OK AUTO_READY"
+ },
+ {
+  "app": "liubai-watch",
+  "profile": "rect280x456",
+  "ok": true,
+  "file": "liubai-watch__index_rect280x456.png",
+  "detail": "DRIVE_OK AUTO_READY"
+ },
+ {
+  "app": "liubai-watch",
+  "profile": "rect336x480",
+  "ok": true,
+  "file": "liubai-watch__index_rect336x480.png",
+  "detail": "DRIVE_OK AUTO_READY"
+ }
+]
