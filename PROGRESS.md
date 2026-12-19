@@ -1368,3 +1368,19 @@
 ### 判定口径更新
 - 视觉/构建门禁此前被误标「本机无模拟器阻塞」，现已有云端官方模拟器出图能力（不依赖真机签名）。后续轮次应把 sim-preview 纳入每轮验证：push 后 build 成功会自动触发 sim-preview（workflow_run），核对 `results.json` 的 `errors`/`oncreate`/`router` 与截图非黑屏，写入 PROGRESS.md，不得伪造。
 - 真机/签名（AGC 401、p7b）仍为阻塞，与模拟器核验无关。
+
+## 视觉核验口径变更 + 仓库清理（2026-12-19 16:05，用户指示）
+
+### 用户决定
+- **弃用官方 Simulator 引擎道**（持续黑屏、app name undefined、Eval JS file failed），**以 hmlwsim 网页道为唯一视觉判定依据**。
+- 原因：同一份源码在 hmlwsim 能正常渲染，黑屏只发生在官方引擎加载 .app 环节；此前数轮下载引擎源码/deveco-sim-ci 二进制/装 JS 解析器均空转超时（连续 6 轮 rc=124），属排查方向错误。官方道黑屏问题结案，不再排查。
+- 已同步修改 `.github/workflows/sim-preview.yml`：删除官方 Simulator 渲染采集步骤，仅保留 hmlwsim 第二道渲染；私有仓检出保留仅为拿 unpack_app.py 与 simweb/render.py。run #18（head 115d613）已验证正常启动。
+- 已同步修改 `loop.prompt.txt`：新增视觉核验口径铁律（只看 frames/web/*.png，注意左右镜像为宿主差异勿改源码，禁止下载引擎源码/装解析器）与仓库整洁铁律（禁止 git add -A 兜底，显式 add 具体文件）。
+
+### 仓库清理
+- 已将 2900+ 个临时排查产物（build-artifact-inspect/、.tmp-*/、.probe*/、*.tgz 等）从 git 索引移除并加入 .gitignore，本地文件保留。commit 115d613 已推送，本地与远端同步。
+- 后续轮次提交前必须用 `git status --short` 确认暂存区只有真实改动，显式 `git add <具体文件>`，不得再用 `git add -A`。
+
+### 判定口径
+- 视觉核验：以 CI `sim-preview` artifact 的 `frames/web/*.png`（hmlwsim 6 档）为准，逐页对照 ui-restoration.md；左右镜像按反向理解，勿为镜像改源码。
+- 官方道黑屏、真机/AGC 签名均不再作为本轮待办（前者结案，后者登记为阻塞）。
