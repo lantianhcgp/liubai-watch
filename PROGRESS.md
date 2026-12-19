@@ -1556,3 +1556,32 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 检查剩余可自动化缺口（如编辑页隐藏期间保存回调不误导航、日页/历史页负向分支），并保持逐页 hmlwsim 截图对照。
 - 继续对照 `docs/acceptance.md` 检查剩余可自动化缺口（如编辑页隐藏期间保存回调不误导航、日页/历史页负向分支），并保持逐页 hmlwsim 截图对照。
+
+## 第 47 轮（2026-12-19）
+
+### 本轮目标
+修复编辑页异步回调（保存 / 显式留草稿 / 放弃）在页面已隐藏期间仍直接导航、可能劫持用户当前路由的真实缺陷，并补齐单元与真实 store 集成回归。
+
+### 本轮完成项
+- `entry/src/main/js/MainAbility/pages/edit/edit.js`：
+  - 新增 `go(p, page, values)`：`p.hidden` 时把导航挂到 `p.pendingNav`，等 `onShow` 再执行；可见时直接 `shell.nav`。
+  - `save` 成功清草稿后的跳转、`leaveDraft` 成功后的回首页、`discard` 成功后的跳转均改用 `go`，隐藏期间不再调用 `shell.nav`（会话清理仍在回调成功时立即完成）。
+  - `onInit` 重置 `hidden=false`、`pendingNav=null`；`onHide` 置 `hidden=true`；`onShow` 先置 `hidden=false` 并执行并清空 `pendingNav`；`onDestroy` 置 `hidden=true` 并丢弃 `pendingNav`。
+- `tests/edit-runtime.test.mjs` 新增 1 个用例（21/21）：`editor defers async navigation while hidden and drops it after destroy` —— 覆盖保存完成、显式留草稿、放弃三种回调在隐藏态延迟导航并在 `onShow` 执行，以及销毁后丢弃待导航。
+- `tests/pages-integration.test.mjs` 新增 1 个用例（44/44，真实 store/host）：`save completing while the editor is hidden defers navigation until onShow` —— 真实编辑输入后保存并隐藏，记录真实落盘、草稿已清除、隐藏期间无导航，`onShow` 后才导航到阅读页且正文一致。
+
+### 验证结果（真实记录）
+- `node --test tests/edit-runtime.test.mjs`：exit 0，`tests=21 pass=21 fail=0`。
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=44 pass=44 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，19 个测试文件，`TOTAL tests=261 pass=260 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3119, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 检查剩余可自动化缺口（日页/历史页负向分支等），并保持逐页 hmlwsim 截图对照。

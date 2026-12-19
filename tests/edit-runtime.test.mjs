@@ -565,3 +565,40 @@ test('editor rejects malformed save results honestly and retry completes navigat
     assert.equal(state.session, null);
   }
 });
+
+test('editor defers async navigation while hidden and drops it after destroy', () => {
+  const saveQueue = [];
+  const a = loadEdit({ saveQueue });
+  a.page.onInit();
+  a.page.text = 'hidden save';
+  a.page.kb.setText('hidden save');
+  a.page.changed(a.page.kb.snapshot());
+  a.page.save();
+  a.page.onHide();
+  saveQueue.shift()(null, { id: 'rec9' });
+  assert.equal(a.page.saving, false);
+  assert.equal(a.calls.filter(c => c[0] === 'nav').length, 0, 'hidden save completion must not navigate');
+  assert.equal(a.state.session, null);
+  a.page.onShow();
+  assert.equal(a.calls.at(-1)[0], 'nav');
+  assert.equal(a.calls.at(-1)[1], 'read');
+  assert.deepEqual(JSON.parse(JSON.stringify(a.calls.at(-1)[2])), { id: 'rec9' });
+
+  const b = loadEdit();
+  b.page.onInit();
+  b.page.onHide();
+  b.page.leaveDraft();
+  assert.equal(b.calls.filter(c => c[0] === 'nav').length, 0, 'hidden leave-draft completion must not navigate');
+  b.page.onShow();
+  assert.equal(b.calls.at(-1)[1], 'index');
+
+  const c = loadEdit();
+  c.page.onInit();
+  c.page.text = 'discard hidden';
+  c.page.onHide();
+  c.page.discard();
+  assert.equal(c.calls.filter(c => c[0] === 'nav').length, 0, 'hidden discard completion must not navigate');
+  c.page.onDestroy();
+  c.page.onShow();
+  assert.equal(c.calls.filter(c => c[0] === 'nav').length, 0, 'destroyed page drops pending navigation');
+});

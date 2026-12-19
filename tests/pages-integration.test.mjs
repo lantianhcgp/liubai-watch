@@ -2161,3 +2161,28 @@ test('read ignores stale-revision settings, restores current revision tiers and 
     degraded.onDestroy();
   } finally { await shutdown(rt); }
 });
+
+test('save completing while the editor is hidden defers navigation until onShow', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', { action: 'new' });
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    edit.kb.insert('后台保存正文');
+    await until(() => edit.text === '后台保存正文');
+    const before = rt.navs.length;
+    edit.save();
+    edit.onHide();
+    await settle(rt.host);
+    assert.equal(edit.saving, false);
+    assert.ok(edit.id, 'record must really persist');
+    assert.equal(rt.navs.length, before, 'hidden editor must not navigate when save completes');
+    assert.equal(await call(rt.store, 'draftGet'), null, 'successful save clears the draft');
+    edit.onShow();
+    const nav = await nextNav(rt, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    assert.equal(nav.params.id, edit.id);
+    const rec = await call(rt.store, 'load', edit.id);
+    assert.equal(rec.body, '后台保存正文');
+  } finally { await shutdown(rt); }
+});
