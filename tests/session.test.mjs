@@ -15,7 +15,8 @@ function loadFile(file, imports) {
   return c.result;
 }
 const utf8 = loadFile(root + 'common/utf8.js', {});
-function fresh() { return loadFile(root + 'common/session.js', {'./utf8': utf8}); }
+const grapheme = loadFile(root + 'common/grapheme.js', {'./utf8': utf8});
+function fresh() { return loadFile(root + 'common/session.js', {'./utf8': utf8, './grapheme': grapheme}); }
 
 test('clipboard rejects empty, non-string, invalid UTF8 and over-budget values', () => {
   const s = fresh();

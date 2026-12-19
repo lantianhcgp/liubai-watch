@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T12:38:30.943Z",
+  "generatedAt": "2026-12-19T12:57:05.600Z",
   "node": "v22.23.4",
   "totals": {
-    "files": 19,
-    "tests": 263,
-    "pass": 262,
+    "files": 20,
+    "tests": 266,
+    "pass": 265,
     "fail": 0,
     "skipped": 1
   },
@@ -54,6 +54,16 @@
       "exitCode": 0,
       "tests": 1,
       "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "grapheme.test.mjs",
+      "exitCode": 0,
+      "tests": 3,
+      "pass": 3,
       "fail": 0,
       "skipped": 0,
       "failed": [],

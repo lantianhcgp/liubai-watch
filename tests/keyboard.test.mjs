@@ -160,7 +160,7 @@ test('flash and keyboard assets match MIT reference copies', { skip: refAvailabl
   const actual=fileURLToPath(new URL('../entry/src/main/',import.meta.url));for(const dir of ['resources/rawfile/pinyinDictV5_flash1001','js/default/common/keyboard/common']){const target=dir.replace('js/default/','js/MainAbility/');const names=await fs.readdir(path.join(refRoot,dir));for(const name of names){if(!/\.dat$|\.png$/.test(name))continue;assert.deepEqual(await fs.readFile(path.join(actual,target,name)),await fs.readFile(path.join(refRoot,dir,name)));}}
 });
 test('watch keyboard sources stay ASCII and pre-ES6; MIT license retained',async()=>{
-  for(const name of ['keyboard.js','lookupDictV5.js']){const s=await fs.readFile(new URL(name,base),'utf8');assert.ok(/^[\x00-\x7f]*$/.test(s));assert.ok(!/\basync\s|\bawait\s|\?\.|\?\?|\bPromise\b|\bMap\b|\bBuffer\b|\.\.\./.test(s));}
+  for(const name of ['keyboard.js','lookupDictV5.js','grapheme.js']){const s=await fs.readFile(new URL(name,base),'utf8');assert.ok(/^[\x00-\x7f]*$/.test(s));assert.ok(!/\basync\s|\bawait\s|\?\.|\?\?|\bPromise\b|\bMap\b|\bBuffer\b|\.\.\./.test(s));}
   assert.match(await fs.readFile(new URL('keyboard/LICENSE',base),'utf8'),/MIT License/);
 });
 test('negative: failed edge type switch restores sheet offset and keeps composition',async()=>{

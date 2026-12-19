@@ -5,10 +5,17 @@ const root=new URL('../entry/src/main/js/MainAbility/common/',import.meta.url);
 const layoutSource=await readFile(new URL('layout.js',root),'utf8');
 const layoutURL='data:text/javascript;base64,'+Buffer.from(layoutSource).toString('base64');
 const layout=(await import(layoutURL)).default;
+const utf8Source=await readFile(new URL('utf8.js',root),'utf8');
+const utf8URL='data:text/javascript;base64,'+Buffer.from(utf8Source).toString('base64');
+const utf8=(await import(utf8URL)).default;
+const graphemeSource=await readFile(new URL('grapheme.js',root),'utf8');
+const graphemeCode=graphemeSource.replace(/from ['"]\.\/utf8(?:\.js)?['"]/g,'from '+JSON.stringify(utf8URL));
+const graphemeURL='data:text/javascript;base64,'+Buffer.from(graphemeCode).toString('base64');
+const grapheme=(await import(graphemeURL)).default;
 let reader, source='';
 try {
   source=await readFile(new URL('reader.js',root),'utf8');
-  const code=source.replace(/from ['"]\.\/layout(?:\.js)?['"]/g,'from '+JSON.stringify(layoutURL));
+  const code=source.replace(/from ['"]\.\/layout(?:\.js)?['"]/g,'from '+JSON.stringify(layoutURL)).replace(/from ['"]\.\/grapheme(?:\.js)?['"]/g,'from '+JSON.stringify(graphemeURL));
   reader=(await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'))).default;
 } catch (_) {}
 const windows=[
