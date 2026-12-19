@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T08:56:34.908Z",
+  "generatedAt": "2026-12-19T09:18:08.088Z",
   "node": "v22.23.4",
   "totals": {
     "files": 18,
-    "tests": 250,
-    "pass": 249,
+    "tests": 251,
+    "pass": 250,
     "fail": 0,
     "skipped": 1
   },
@@ -164,8 +164,8 @@
     {
       "file": "shell-app.test.mjs",
       "exitCode": 0,
-      "tests": 13,
-      "pass": 13,
+      "tests": 14,
+      "pass": 14,
       "fail": 0,
       "skipped": 0,
       "failed": [],

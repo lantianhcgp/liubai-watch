@@ -52,7 +52,7 @@ function shellFixture(options = {}) {
     '@system.router': router,
     './layout': layoutFor()
   };
-  const loaded = loadModule('common/shell.js', mocks);
+  const loaded = loadModule('common/shell.js', mocks, options.extra);
   return { shell: loaded.mod, timers: loaded.timers, deviceCalls, routerCalls, store, session };
 }
 
@@ -211,6 +211,29 @@ test('shell.ensure binds sandboxed store/session and surfaces unavailability', (
   fixture.shell.ensure({}, e => { err = e; });
   assert.ok(err instanceof Error || String(err).length > 0);
   assert.match(String(err), /readiness unavailable/i);
+});
+
+test('shell app lookup falls back to page $app and global $app while keeping $vm primary', () => {
+  const def = () => ({ getStore() { return { save() {} }; }, getSession() { return { set() {} }; }, whenLiubaiReady(cb) { cb(null); } });
+  const page = shellFixture();
+  const pageCalls = [];
+  page.shell.ensure({ $app: { $def: def() } }, e => pageCalls.push(e));
+  assert.deepEqual(pageCalls, [null]);
+  assert.ok(page.store.bound);
+  assert.ok(page.session.bound);
+
+  const glob = shellFixture({ extra: { $app: def() } });
+  const globCalls = [];
+  glob.shell.ensure({}, e => globCalls.push(e));
+  assert.deepEqual(globCalls, [null]);
+  assert.ok(glob.store.bound);
+  assert.ok(glob.session.bound);
+
+  let used = '';
+  const both = shellFixture({ extra: { $app: { getLiubaiParams() { return { from: 'global' }; } } } });
+  const p = { $vm: { $app: { $def: { getLiubaiParams() { used = 'vm'; return { from: 'vm' }; } } } }, $app: { $def: { getLiubaiParams() { used = 'page'; return { from: 'page' }; } } } };
+  assert.equal(both.shell.params(p).from, 'vm');
+  assert.equal(used, 'vm');
 });
 
 test('shell.cancel invalidates pending device callbacks while clear only releases focus', () => {

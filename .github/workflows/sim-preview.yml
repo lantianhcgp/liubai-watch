@@ -222,7 +222,7 @@ jobs:
           # 选择器按应用 HML 的 class 结构取（shadowRoot 内 querySelectorAll）。
           shots = [
               ("edit", [{"selector": ".new-note", "waitMs": 1400}],
-               {"selector": ".folded-bar"}),
+               {"selector": ".body-hit"}),
               ("menu_app", [{"selector": ".header .hit", "waitMs": 1400}],
                {"selector": ".dock-control"}),
               ("history", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400}],

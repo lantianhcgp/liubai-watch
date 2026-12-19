@@ -3,7 +3,7 @@ import sharedSession from './session';
 import Device from '@system.device';
 import Router from '@system.router';
 import layout from './layout';
-function app(p){return p&&p.$vm&&p.$vm.$app&&p.$vm.$app.$def;}
+function app(p){if(p&&p.$vm&&p.$vm.$app&&p.$vm.$app.$def)return p.$vm.$app.$def;if(p&&p.$app&&p.$app.$def)return p.$app.$def;if(typeof $app!=='undefined'&&$app)return $app.$def||$app;return null;}
 function params(p){var a=app(p);if(a&&typeof a.getLiubaiParams==='function'){var v=a.getLiubaiParams();if(v&&typeof v==='object')return v;}return {};}
 function nav(p,page,values){var now=Date.now();if(p&&p.navAt&&now-p.navAt<200)return;if(p)p.navAt=now;if(!values||typeof values!=='object')values={};var a=app(p);if(a&&typeof a.setLiubaiParams==='function')a.setLiubaiParams(values);Router.replace({uri:'pages/'+page+'/'+page,params:values});}
 function init(p,cb){
