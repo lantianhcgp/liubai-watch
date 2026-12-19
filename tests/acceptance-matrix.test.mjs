@@ -100,3 +100,12 @@ test('CI build workflow runs the node regression gate before compile and uploads
   assert.ok(gate < compile, 'regression gate must run before compile so failures block the build');
   assert.ok(build.includes('liubai-test-logs-${{ github.run_number }}'), 'build.yml must upload test-logs results');
 });
+
+test('runner forces TAP reporter so CI Node 24 output stays parseable', () => {
+  const runner = fs.readFileSync(path.join(root, 'scripts/run-tests.mjs'), 'utf8');
+  assert.ok(runner.includes("'--test-reporter=tap'"),
+    'run-tests.mjs must pass --test-reporter=tap; Node 24 defaults to spec and the TAP parser finds no cases');
+  const keyboard = fs.readFileSync(path.join(root, 'tests/keyboard.test.mjs'), 'utf8');
+  assert.ok(/cache\.set\(id,promise\)/.test(keyboard),
+    'keyboard loader must cache in-flight link promises; Node 24 rejects concurrently linked unlinked modules');
+});

@@ -1706,7 +1706,7 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings, image decode budget max=533520 page=menu:195760 total=2407080`。
 - `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3227, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
-- **CI 核对（本轮）**：待推送后补充。
+- **CI 核对（本轮，第 52 轮回填）**：`build.yml` run #141（head `853f97d`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50528303226`）`conclusion=failure`——`Node regression tests` 步骤失败（CI 使用 Node v24.24.0：`keyboard.test.mjs` 退出非零；且 `--test` 默认 reporter 变为 spec 导致 TAP 解析失败，artifact `liubai-test-logs-141` 中每文件仅回落为 `tests=1`），后续 compile/上传 `.app` 被跳过；`sim-preview.yml` run #61（`50528363945`）因无构建 artifact 在「解包 .app → bundle」步骤失败。根因与修复见第 52 轮。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
@@ -1715,3 +1715,37 @@
 
 ### 下一阶段
 - 推送后核对 CI build 是否在编译前真实跑通 node 回归并上传 `liubai-test-logs-<run>`，回填结果；继续对照 `docs/acceptance.md` 与 hmlwsim 截图检查剩余缺口。
+
+## 第 52 轮（2026-12-20）
+
+### 本轮目标
+修复第 51 轮引入的 CI 回归（CI Node v24 下回归测试失败导致 build 与 sim-preview 全红），使 push 后 CI 重新变绿并产出 `.app` 与截图 artifact。
+
+### 根因（来自真实 CI 证据）
+- `build.yml` run #141（head `853f97d`）的 `Node regression tests` 失败；下载其 `liubai-test-logs-141` artifact 见 `keyboard.test.mjs` exit 1、其余文件 `tests=1`。本地 `C:/Program Files/nodejs/node.exe` 为 v24.13.1，可复现。
+- 根因 1：`tests/keyboard.test.mjs` 的 VM loader 在 `await mod.link(...)` 前就把未链接模块放入 `cache`，同一轮链接中 `keyboard.js` 与 `grapheme.js` 同时请求 `./utf8` 时返回未完成模块；Node 24 直接抛 `ERR_VM_MODULE_LINK_FAILURE: request for './utf8' can not be resolved on module ... that is not linked`（失败用例 2 个）。
+- 根因 2：Node 24 的 `node --test` 默认 reporter 为 spec，`scripts/run-tests.mjs` 的 TAP 解析匹配不到 `ok N - name`，所有文件回落为 `tests=1`；即使测试全绿，验收矩阵引用核验也会因找不到用例而失败。
+- `sim-preview.yml` run #61 失败是下游效应：build 失败未产出 `.app` artifact，sim 解包步骤无包可解。
+
+### 本轮完成项
+- `tests/keyboard.test.mjs`：VM loader 改为缓存「链接中模块的 Promise」（与 `tests/pages-integration.test.mjs` 一致），避免并发导入拿到未链接模块。
+- `scripts/run-tests.mjs`：子进程显式传 `--test-reporter=tap`，在 Node 22/24 下输出格式稳定。
+- `tests/acceptance-matrix.test.mjs` 新增 1 个用例（6/6）：`runner forces TAP reporter so CI Node 24 output stays parseable` —— 断言 runner 传 `--test-reporter=tap` 且 keyboard loader 缓存的是 promise。
+
+### 验证结果（真实记录）
+- Node 24（`"C:/Program Files/nodejs/node.exe"`，v24.13.1）`--test --test-reporter=tap tests/keyboard.test.mjs`：`tests 26 / pass 25 / fail 0 / skipped 1`（skip 为外部 `crabKeyboard` 参考缺失）。
+- Node 24 `scripts/run-tests.mjs`：exit 0，24 个测试文件全部逐用例正确解析，`ACCEPTANCE_MATRIX_OK verified_rows=34 test_refs=86`，`TOTAL tests=288 pass=287 fail=0 skipped=1`。
+- Node 22（默认 `node` v22.23.4）`scripts/run-tests.mjs`：exit 0，`TOTAL tests=289 pass=288 fail=0 skipped=1`（含本轮新增 1 个用例），`ACCEPTANCE_MATRIX_OK verified_rows=34 test_refs=86`。
+- `node --test tests/acceptance-matrix.test.mjs`（Node 22）与系统 Node 24 均 `tests=6 pass=6 fail=0`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings, image decode budget max=533520 page=menu:195760 total=2407080`。
+- `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3233, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 推送后核对本轮 CI（build 是否成功编译并上传 `liubai-unsigned-<run>`、sim-preview 是否恢复 40 张多页截图）并回填；继续对照 `docs/acceptance.md` 与 hmlwsim 截图检查剩余缺口。

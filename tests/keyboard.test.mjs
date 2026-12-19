@@ -21,14 +21,18 @@ async function load(host = new FileHost(resourceRoot), timeout = 100) {
   const context=vm.createContext({console,setTimeout:(fn,ms)=>host.clock.setTimeout(fn,ms),clearTimeout:id=>host.clock.clearTimeout(id)});
   const file=new vm.SyntheticModule(['default'],function(){this.setExport('default',host);},{context});
   const cache=new Map();
-  async function source(name) {
+  function source(name) {
     const url=new URL(name.endsWith('.js')?name:name+'.js',base), id=url.href;
     if(cache.has(id)) return cache.get(id);
-    let text;
-    try { text=await fs.readFile(url,'utf8'); } catch(e) { if(e.code!=='ENOENT')throw e; text='export default {};'; }
-    const mod=new vm.SourceTextModule(text,{context,identifier:id});cache.set(id,mod);
-    await mod.link(spec=>spec==='@system.file'?file:source(new URL(spec,url).href));
-    return mod;
+    const promise=(async()=>{
+      let text;
+      try { text=await fs.readFile(url,'utf8'); } catch(e) { if(e.code!=='ENOENT')throw e; text='export default {};'; }
+      const mod=new vm.SourceTextModule(text,{context,identifier:id});
+      await mod.link(spec=>spec==='@system.file'?file:source(new URL(spec,url).href));
+      return mod;
+    })();
+    cache.set(id,promise);
+    return promise;
   }
   const keyboard=await source('keyboard.js'), lookup=await source('lookupDictV5.js');
   await keyboard.evaluate();if(lookup.status!=='evaluated')await lookup.evaluate();

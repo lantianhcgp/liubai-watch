@@ -18,7 +18,7 @@ const summary = {
 let log = '';
 
 for (const file of files) {
-  const res = spawnSync(process.execPath, ['--experimental-vm-modules', '--test', path.join('tests', file)], {
+  const res = spawnSync(process.execPath, ['--experimental-vm-modules', '--test', '--test-reporter=tap', path.join('tests', file)], {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
