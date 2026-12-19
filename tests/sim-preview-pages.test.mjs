@@ -57,13 +57,15 @@ for (const text of texts) {
 }
 
 const changedMarkers = [...block.matchAll(/"changed":\s*True/g)];
-assert.ok(changedMarkers.length >= 2, 'expected changed-state markers for keyboard type and history month navigation');
+assert.ok(changedMarkers.length >= 3, 'expected changed-state markers for keyboard type and both history month arrows');
 assert.ok(yml.includes('marker.changed'), 'pages-drive must enforce marker.changed state transition');
 assert.ok(yml.includes('outerHTML'), 'pages-drive must compare marker DOM snapshot across the final click');
+assert.ok(yml.includes('marker missing before click'), 'pages-drive must reject changed markers absent before the final click');
 
-for (const page of ['index_pinned', 'edit', 'edit_type', 'edit_folded', 'menu_app', 'menu_tool', 'menu_clipboard', 'history', 'history_prev', 'trash']) {
+for (const page of ['index_pinned', 'edit', 'edit_type', 'edit_folded', 'edit_save_error', 'menu_app', 'menu_tool', 'menu_clipboard', 'history', 'history_prev', 'history_next', 'trash', 'trash_back']) {
   assert.ok(block.includes(`("${page}",`), `missing hmlwsim screenshot page "${page}"`);
 }
+assert.ok([...block.matchAll(/\("\w+", \[/g)].length >= 13, 'expected at least 13 real-click screenshot states');
 
 for (const profile of ['("fit3", "rect", 412, 484)', '("rect336x480", "rect", 336, 480)', '("circle454", "circle", 454, 454)', '("circle390", "circle", 390, 390)']) {
   assert.ok(yml.includes(profile), `missing hmlwsim resolution profile ${profile}`);

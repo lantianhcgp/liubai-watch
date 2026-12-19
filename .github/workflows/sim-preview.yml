@@ -150,7 +150,13 @@ jobs:
               const act = actions[ai];
               if (marker && marker.changed && ai === actions.length - 1) {
                 const pre = await evalJs(findSel(marker.selector, marker.nth, marker.text)).catch(() => null);
-                markerBefore = pre ? pre.html : null;
+                if (!pre || !(pre.w > 0) || !(pre.h > 0)) {
+                  console.log(`PAGES_ERR marker missing before click ${marker.selector}`);
+                  await snap().catch(() => {});
+                  try { ws.close(); } catch {}
+                  process.exit(1);
+                }
+                markerBefore = pre.html;
               }
               const hit = await waitFor(act.selector, act.nth, act.text, 8000);
               if (!hit) {
@@ -246,6 +252,9 @@ jobs:
               ("edit_folded", [{"selector": ".new-note", "waitMs": 1400},
                                {"selector": ".arrow", "waitMs": 1200}],
                {"selector": ".folded-bar", "text": "展开键盘"}),
+              ("edit_save_error", [{"selector": ".new-note", "waitMs": 1400},
+                                   {"selector": ".done", "waitMs": 1200}],
+               {"selector": ".error", "text": "内容不能为空"}),
               ("menu_app", [{"selector": ".header .hit", "waitMs": 1400}],
                {"selector": ".dock-control", "text": "返回随记"}),
               ("menu_tool", [{"selector": ".new-note", "waitMs": 1400},
@@ -260,9 +269,16 @@ jobs:
               ("history_prev", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400},
                                 {"selector": ".section .hit", "waitMs": 1400}],
                {"selector": ".section", "changed": True}),
+              ("history_next", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400},
+                                {"selector": ".section .hit", "nth": 1, "waitMs": 1400}],
+               {"selector": ".section", "changed": True}),
               ("trash", [{"selector": ".header .hit", "waitMs": 1400},
                          {"selector": ".menu-row", "text": "回收站", "waitMs": 1400}],
                {"selector": ".head-title", "text": "回收站"}),
+              ("trash_back", [{"selector": ".header .hit", "waitMs": 1400},
+                              {"selector": ".menu-row", "text": "回收站", "waitMs": 1400},
+                              {"selector": ".dock .nav", "waitMs": 1400}],
+               {"selector": ".brand", "text": "留白"}),
           ]
           results = []
           try:
