@@ -1,14 +1,24 @@
 {
-  "generatedAt": "2026-12-19T17:43:30.832Z",
+  "generatedAt": "2026-12-19T18:09:01.735Z",
   "node": "v22.23.4",
   "totals": {
-    "files": 21,
-    "tests": 277,
-    "pass": 276,
+    "files": 22,
+    "tests": 281,
+    "pass": 280,
     "fail": 0,
     "skipped": 1
   },
   "files": [
+    {
+      "file": "acceptance-matrix.test.mjs",
+      "exitCode": 0,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
     {
       "file": "edit-runtime.test.mjs",
       "exitCode": 0,
