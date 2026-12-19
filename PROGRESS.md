@@ -1155,6 +1155,14 @@
 - **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`f593653..3610107`）；GitHub Actions `build.yml` run #69（head `3610107`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50426006252`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-69` 已产出（`size_in_bytes=907367`，未过期）。
 - **CI 核对（PROGRESS 记录提交 `fd088c1`）**：push 成功（`3610107..fd088c1`），触发 run #70（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50426242497`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-70` 已产出（`size_in_bytes=907324`，未过期）。
 
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及编辑页折叠/展开键盘下空行与行距排版一致性。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
 ## 第 36 轮（2026-12-19）
 
 ### 本轮目标
@@ -1178,6 +1186,7 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 543, "risk_count": 0, "risks": []}`。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`fd088c1..9dd15ef`）；GitHub Actions `build.yml` run #71（head `9dd15ef`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50429463048`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-71` 已产出（`size_in_bytes=908420`，未过期）。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
@@ -1185,12 +1194,4 @@
 
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支及列表页空态/错误态细节。
-- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
-
-### 阻塞项
-- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
-- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
-
-### 下一阶段
-- 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及编辑页折叠/展开键盘下空行与行距排版一致性。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
