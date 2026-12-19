@@ -1384,3 +1384,19 @@
 ### 判定口径
 - 视觉核验：以 CI `sim-preview` artifact 的 `frames/web/*.png`（hmlwsim 6 档）为准，逐页对照 ui-restoration.md；左右镜像按反向理解，勿为镜像改源码。
 - 官方道黑屏、真机/AGC 签名均不再作为本轮待办（前者结案，后者登记为阻塞）。
+
+## 下一阶段任务：hmlwsim 多页面点击截图（2026-12-19 16:20，用户批准）
+
+### 目标
+用户看完首页截图后指出：6 档截图全是首页，没有其他界面。根因已查明——`simweb/render.py` 把截图名写死 `__index`，只遍历「app × 分辨率档位」不遍历页面；`auto.js` 虽支持 `&click=x,y;x,y` 合成点击序列，但 workflow 拼 URL 时没传 `click` 参数。本阶段要给 hmlwsim 加多页面截图，抓到二级界面（写一则编辑页、标签本、随笔、历史、日/周视图等）。
+
+### 定向做法（单轮内完成，禁止空转）
+- 只改 `.github/workflows/sim-preview.yml`：在 hmlwsim render 步骤后追加一个「多页面点击截图」step，复用同一次 checkout 的 `_sim/simweb/drive.js` 与 `_hmlwsim`，对 `fit3`(412×484) 与 `rect336x480` 两档，用带 `&click=x,y` 的 URL 额外截图，文件名带页面标识（如 `liubai-watch__edit.png`、`liubai-watch__tags.png`）。
+- 坐标起点：先读本地 `sim-preview-out/frames/web/liubai-watch__index_rect336x480.png` 定位入口（顶部「标签/随笔」切换、金色「写一则」按钮、底部「日/周」导航）。★hmlwsim 画面左右镜像，派发用的 clientX 要按视口宽度反推（x'≈W−x）；表盘在图中偏右，别把图上坐标直接当 clientX。
+- 可先用一组候选坐标试，push 后核对 CI `sim-preview` artifact 的新截图是否真的切到二级页（图变了才算成功）；仍停留在首页就是 click 没驱动路由，如实记录，不要为适配模拟器改应用源码。
+- 若合成 MouseEvent 无法触发 Lite 应用 click（官方道曾有「过校验但不触发应用 click」的坑），如实记为阻塞并说明，不要反复试错耗轮次。
+
+### 铁律延续
+- 禁止下载 ACE 引擎源码 / deveco-sim-ci 二进制 / starter 源码包 / 装 JS 解析器（前几轮空转根因）。
+- 禁止 `git add -A` 兜底，显式 `git add <具体文件>`，提交前 `git status --short` 确认暂存区干净。
+- 官方道黑屏已结案不再排查；真机/AGC 签名维持阻塞。
