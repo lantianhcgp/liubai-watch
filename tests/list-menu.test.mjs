@@ -564,3 +564,75 @@ test('menu onShow failure revokes readiness and drops pending operation results 
  assert.equal(f.p.ready,true);
  assert.equal(f.p.allowed,true);
 });
+test('list error retry clears stale failure text while waiting and after success',()=>{
+ const f=fixture('index',{}, {waitReady:true});
+ assert.equal(f.readyPending.length,1);
+ f.readyPending.shift()(new Error('init failed'));
+ assert.match(f.p.message,/没读到/);
+ assert.match(f.p.errorDetail,/init failed/);
+ assert.equal(f.p.allowed,false);
+ assert.equal(f.p.loading,false);
+ f.p.retry();
+ assert.equal(f.readyPending.length,1);
+ assert.equal(f.p.loading,true);
+ assert.equal(f.p.message,'');
+ assert.equal(f.p.errorDetail,'');
+ const before=f.calls.filter(x=>x[0]==='list').length;
+ f.readyPending.shift()(null);
+ assert.equal(f.calls.filter(x=>x[0]==='list').length,before+1);
+ f.pending.shift()(new Error('disk error'));
+ assert.equal(f.p.loading,false);
+ assert.match(f.p.message,/\u6ca1\u8bfb\u5230/);
+ assert.match(f.p.errorDetail,/disk error/);
+ f.p.retry();
+ assert.equal(f.p.loading,true);
+ assert.equal(f.p.message,'');
+ assert.equal(f.p.errorDetail,'');
+ f.pending.shift()(null,{items:[meta('a')],hasMore:false});
+ assert.equal(f.p.loading,false);
+ assert.equal(f.p.message,'');
+ assert.equal(f.p.errorDetail,'');
+ assert.equal(f.p.rows.length,1);
+ assert.equal(f.p.empty,false);
+});
+test('list empty states use distinct copy and clear stale errors',()=>{
+ const cases=[
+  ['index',{},'\u4eca\u5929\u60f3\u7559\u4e0b\u4ec0\u4e48\uff1f'],
+  ['history',{month:'2026-12'},'\u8fd9\u6708\u8fd8\u6ca1\u6709\u8bb0\u5f55'],
+  ['day',{day:'2026-11-01'},'\u8fd9\u5929\u8fd8\u6ca1\u6709\u8bb0\u5f55'],
+  ['trash',{},'\u6ca1\u6709\u5220\u6389\u7684\u8bb0\u5f55']
+ ];
+ for(const [name,params,text] of cases){
+  const f=fixture(name,params);
+  assert.equal(f.calls[0][0],'list');
+  f.pending.shift()(null,{items:[],hasMore:false});
+  assert.equal(f.p.rows.length,0,name);
+  assert.equal(f.p.days.length,0,name);
+  assert.equal(f.p.empty,true,name);
+  assert.equal(f.p.message,'',name);
+  assert.equal(f.p.errorDetail,'',name);
+  assert.equal(f.p.loading,false,name);
+  assert.equal(f.p.hasMore,false,name);
+  assert.equal(f.p.hasPrev,false,name);
+  assert.equal(f.p.emptyText,text,name);
+ }
+ const pinned=fixture('index');
+ pinned.pending.shift()(null,{items:[meta('a')],hasMore:false});
+ assert.equal(pinned.p.empty,false);
+ pinned.p.toggleFilter();
+ pinned.pending.shift()(null,{items:[],hasMore:false});
+ assert.equal(pinned.p.filter,'pinned');
+ assert.equal(pinned.p.empty,true);
+ assert.equal(pinned.p.message,'');
+ assert.equal(pinned.p.sectionTitle,'\u7f6e\u9876\u8bb0\u5f55');
+ assert.equal(pinned.p.emptyText,'\u8fd8\u6ca1\u6709\u7f6e\u9876\u7684\u8bb0\u5f55');
+ const recovered=fixture('trash');
+ recovered.pending.shift()(new Error('disk error'));
+ assert.match(recovered.p.message,/\u6ca1\u8bfb\u5230/);
+ recovered.p.retry();
+ recovered.pending.shift()(null,{items:[],hasMore:false});
+ assert.equal(recovered.p.message,'');
+ assert.equal(recovered.p.errorDetail,'');
+ assert.equal(recovered.p.empty,true);
+ assert.equal(recovered.p.emptyText,'\u6ca1\u6709\u5220\u6389\u7684\u8bb0\u5f55');
+});

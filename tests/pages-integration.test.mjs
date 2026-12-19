@@ -1696,6 +1696,14 @@ test('read ignores invalid font, anchor and fromStart params and restores persis
     assert.ok(bad.page.start <= savedAnchor && bad.page.end > savedAnchor);
 
     await navGap();
+    const neg = await rt.page('read', { id: 'set1', anchor: -5 });
+    neg.onInit();
+    await until(() => neg.loaded || neg.message);
+    assert.equal(neg.loaded, true, neg.message);
+    assert.equal(neg.font, 'large');
+    assert.ok(neg.page.start <= savedAnchor && neg.page.end > savedAnchor);
+
+    await navGap();
     const valid = await rt.page('read', { id: 'set1', font: 'compact', anchor: 0 });
     valid.onInit();
     await until(() => valid.loaded || valid.message);

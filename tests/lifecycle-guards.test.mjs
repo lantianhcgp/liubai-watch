@@ -699,3 +699,86 @@ test('read load failure keeps header accessible and retry reloads the record', (
   assert.equal(p.message, '');
   assert.equal(p.lines.length, 1);
 });
+
+test('read negative route anchor does not override persisted reading position', () => {
+  const f = readFixture(undefined, { id: 'a', anchor: -3 });
+  const p = f.p;
+  p.onInit();
+  f.loads.shift()(null, { id: 'a', body: '0123456789', date: '2026-11-01', time: '10:00', revision: 2, pinned: false });
+  f.settings.shift()(null, { revision: 2, font: 'compact', anchor: 4 });
+  assert.equal(p.loaded, true);
+  assert.equal(p.font, 'compact');
+  assert.equal(p.page.start, 4);
+  assert.equal(p.anchor, 4);
+  assert.equal(p.paramAnchor, false);
+
+  const frac = readFixture(undefined, { id: 'a', anchor: 4.7 });
+  frac.p.onInit();
+  frac.loads.shift()(null, { id: 'a', body: '0123456789', date: '2026-11-01', time: '10:00', revision: 2, pinned: false });
+  frac.settings.shift()(null, { revision: 2, font: 'large', anchor: 8 });
+  assert.equal(frac.p.loaded, true);
+  assert.equal(frac.p.anchor, 4);
+  assert.equal(frac.p.page.start, 4);
+  assert.equal(frac.p.font, 'large');
+
+  const start = readFixture(undefined, { id: 'a', anchor: -3, fromStart: true });
+  start.p.onInit();
+  start.loads.shift()(null, { id: 'a', body: '0123456789', date: '2026-11-01', time: '10:00', revision: 2, pinned: false });
+  start.settings.shift()(null, { revision: 2, font: 'large', anchor: 8 });
+  assert.equal(start.p.loaded, true);
+  assert.equal(start.p.page.start, 0);
+  assert.equal(start.p.font, 'large');
+});
+
+test('malformed read records fail honestly without settings writes or navigation', () => {
+  const good = { id: 'a', body: '01234567', date: '2026-11-01', time: '10:00', revision: 1, pinned: false };
+  const bads = [
+    null, undefined, [], {},
+    { ...good, body: 7 },
+    { ...good, body: undefined },
+    { ...good, date: '2026-99-01' },
+    { ...good, date: '2026-02-30' },
+    { ...good, date: '2026-11-1' },
+    { ...good, date: 20261101 },
+    { ...good, time: '24:00' },
+    { ...good, time: '9:00' },
+    { ...good, time: 1000 },
+    { ...good, revision: 1.5 },
+    { ...good, revision: -1 },
+    { ...good, revision: '1' },
+    { ...good, id: 'b' },
+    { ...good, pinned: 'no' }
+  ];
+  for (const bad of bads) {
+    const f = readFixture();
+    const p = f.p;
+    p.onInit();
+    assert.equal(f.loads.length, 1);
+    assert.doesNotThrow(() => f.loads.shift()(null, bad), 'malformed record must not throw: ' + JSON.stringify(bad));
+    assert.equal(p.loaded, false);
+    assert.equal(p.page, null);
+    assert.equal(p.lines.length, 0);
+    assert.equal(p.text, '');
+    assert.equal(p.counter, '');
+    assert.equal(p.total, 0);
+    assert.equal(p.revision, 0);
+    assert.equal(p.date, '');
+    assert.equal(p.time, '');
+    assert.match(p.message, /\u6b63\u6587\u6570\u636e\u635f\u574f/);
+    assert.equal(f.settings.length, 0, 'malformed record must not read settings');
+    assert.equal(f.puts.length, 0, 'malformed record must not write settings');
+    p.more();
+    p.turn(1);
+    assert.equal(f.navs.length, 0);
+    assert.equal(f.puts.length, 0);
+  }
+  const f = readFixture();
+  const p = f.p;
+  p.onInit();
+  f.loads.shift()(null, { ...good, pinned: undefined });
+  f.settings.shift()(null, null);
+  assert.equal(p.loaded, true);
+  assert.equal(p.pinned, false);
+  assert.equal(p.message, '');
+  assert.equal(p.page.start, 0);
+});
