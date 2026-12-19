@@ -1262,3 +1262,32 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支及列表页空态/错误态细节。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 第 39 轮（2026-12-19）
+
+### 本轮目标
+修复编辑页显式“保存草稿”（`leaveDraft`）失败后未重新排程草稿、且 `onShow` 仅识别 `草稿未存：` 而不识别 `草稿没存上：` 的重试缺口：失败期间若又有输入或在失败后切后台，未保存改动可能不再写入草稿；补回归测试。
+
+### 本轮完成项
+- `pages/edit/edit.js`：
+  - `leaveDraft()` 的 `store.draftPut` 失败分支在设置“草稿没存上：<错误>”后调用 `queueDraft()`，重新布防 700ms 防抖草稿重试；若期间有新的输入，同样会被随后的草稿写入捕获，不再出现无计时器且切后台不落盘的窗口。
+  - `onShow()` 的草稿重试前缀判断同时识别 `草稿未存：` 与 `草稿没存上：`，与 `flushDraft` 成功时的清理前缀保持一致。
+- 测试：`tests/edit-runtime.test.mjs` 新增 2 个用例（19/19）：
+  - `failed explicit leave-draft reschedules real draft retry and hide flushes it`：显式留草稿失败后计时器重新布防、防抖重试成功清除提示；再次失败后 `onHide` 立即冲刷为真实草稿写、隐藏冲刷失败后 `onShow` 重新排程并最终成功。
+  - `editor show retries debounced draft for explicit leave failure message`：仅有“草稿没存上：”提示且无计时器时，`onShow` 也会重新排程草稿重试。
+
+### 验证结果（真实记录）
+- `node --test tests/edit-runtime.test.mjs`：exit 0，`tests=19 pass=19 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=238 pass=237 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 568, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`6aee94a..226763b`）；GitHub Actions `build.yml` run #76（head `226763b`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50436174374`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-76` 已产出（`size_in_bytes=908973`，未过期）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及编辑页折叠/展开键盘下空行与行距排版一致性。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
