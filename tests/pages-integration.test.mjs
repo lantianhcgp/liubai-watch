@@ -2215,6 +2215,13 @@ test('reinitializing a list page with an invalid date clears stale geometry and 
     assert.equal(day.hy, 0);
     assert.equal(day.hw, 0);
     assert.equal(day.hit, 46);
+    assert.equal(day.listY, 0);
+    assert.equal(day.listH, 0);
+    assert.equal(day.slots, 0);
+    assert.equal(day.contentX, 0);
+    assert.equal(day.contentW, 0);
+    assert.equal(day.pageText, '');
+    assert.equal(day.info, null);
     assert.equal(day.allowed, false);
     assert.equal(day.rows.length, 0);
     assert.equal(day.day, '');

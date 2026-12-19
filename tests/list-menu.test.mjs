@@ -288,8 +288,13 @@ test('reinitializing list pages with invalid dates clears stale geometry and can
  assert.equal(f.p.alive,true);
  assert.equal(f.p.ready,false);assert.equal(f.p.w,0);assert.equal(f.p.h,0);
  assert.equal(f.p.hx,0);assert.equal(f.p.hy,0);assert.equal(f.p.hw,0);assert.equal(f.p.hit,46);
+ assert.equal(f.p.listY,0);assert.equal(f.p.listH,0);assert.equal(f.p.slots,0);
+ assert.equal(f.p.contentX,0);assert.equal(f.p.contentW,0);assert.equal(f.p.dockX,0);assert.equal(f.p.dockY,0);assert.equal(f.p.dockW,0);
+ assert.equal(f.p.rowH,0);assert.equal(f.p.titleH,0);assert.equal(f.p.metaH,0);assert.equal(f.p.pageText,'');
+ assert.equal(f.p.info,null);assert.equal(f.p.filter,'');assert.equal(f.p.today,'');
  assert.equal(f.p.allowed,false);assert.equal(f.p.rows.length,0);
  assert.equal(f.p.day,'');assert.equal(f.p.headerTitle,'');assert.equal(f.p.monthLabel,'');
+ assert.equal(f.p.sectionTitle,'');assert.equal(f.p.emptyText,'');assert.equal(f.p.dateLabel,'');
  assert.match(f.p.message,/\u65e5\u671f\u53c2\u6570\u65e0\u6548/);
  assert.equal(f.calls.length,beforeCalls,'invalid parameters must not query store or device');
  assert.equal(cancelled,1);assert.equal(cleared,0);

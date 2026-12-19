@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T12:57:05.600Z",
+  "generatedAt": "2026-12-19T13:09:57.353Z",
   "node": "v22.23.4",
   "totals": {
-    "files": 20,
-    "tests": 266,
-    "pass": 265,
+    "files": 21,
+    "tests": 270,
+    "pass": 269,
     "fail": 0,
     "skipped": 1
   },
@@ -116,6 +116,16 @@
       "exitCode": 0,
       "tests": 74,
       "pass": 74,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "lite-source-contract.test.mjs",
+      "exitCode": 0,
+      "tests": 4,
+      "pass": 4,
       "fail": 0,
       "skipped": 0,
       "failed": [],

@@ -1585,3 +1585,41 @@
 
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 检查剩余可自动化缺口（日页/历史页负向分支等），并保持逐页 hmlwsim 截图对照。
+
+## 第 48 轮（2026-12-19）
+
+### 本轮目标
+补齐列表页无效日期重初始化时未清理干净的陈旧几何/文案字段（round 15-19 自动 checkpoint 的延续收尾），并新增 Lite Wearable 源码静态契约测试（ASCII、禁用语法、HML ES5 绑定、资源文件名与引用），同时核对当前 head 的 CI 与 hmlwsim 多页截图产物。
+
+### 此前 checkpoint 核对（f554b2e..1678bf1，loop round 15-19）
+- `common/grapheme.js` 新增，`keyboard.js` / `reader.js` / `session.js` 统一改用该模块，消除三处重复的簇边界实现；新增 `tests/grapheme.test.mjs`（3 用例）。
+- 列表页 `onShow` 改为 `if(!list.show(this))shell.focus(this);`，避免隐藏期间延迟导航执行后再次抢焦点。
+- `list-page.js` 无效日期分支开始清理陈旧几何；`tests/list-menu.test.mjs` / `tests/pages-integration.test.mjs` 补充对应断言。
+- 当前 head `1678bf1` 的 CI：`build.yml` run #122（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50490414471`）`conclusion=success`；`sim-preview.yml` run #42（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50490588733`）`conclusion=success`，artifact `sim-preview`（id `17310618755`，`size_in_bytes=317107`）已下载核对：`frames/web/manifest.json` 6/6 `ok=true`，`frames/web/pages-manifest.json` 20/20 `ok=true`；抽查 rect336x480 的 index / edit / menu_tool / history 截图均可见对应界面（镜像按宿主差异反向理解）。
+
+### 本轮完成项
+- `entry/src/main/js/MainAbility/common/list-page.js`：新增 `resetGeometry(p)`，在无效日期参数分支中完整清空 `w/h/hx/hy/hw/hit`、`newY/newH/sectionY/listY/listH/rowH/rowPad/slots`、`titleH/metaH/rowCopyH/titleW/dayCopyW/listBottom/headCenterW`、`contentX/contentW/dockX/dockY/dockW`、字号字段、`pageText/errorDetail/sectionTitle/emptyText/dateLabel/info`，并重置 `filter/today`；修复此前只清理部分几何字段、其余布局值残留的问题。
+- `tests/list-menu.test.mjs`、`tests/pages-integration.test.mjs`：扩展无效日期重初始化断言，覆盖 `listY/listH/slots/contentX/contentW/dockX/dockY/dockW/rowH/titleH/metaH/pageText/info/filter/today/sectionTitle/emptyText/dateLabel` 全部归零/清空。
+- 新增 `tests/lite-source-contract.test.mjs`（4 用例）：
+  - MainAbility 全部 19 个 `.js` 源码为 ASCII，且去注释/字符串后不含箭头函数、class、let/const、async/await、Promise、window/document、eval/new Function、动态 import、可选链、空值合并、展开语法、模板字符串、for...of、现代数组/字符串 helper；
+  - 7 个页面 `.hml` 为 ASCII、无 `<script>`，`{{...}}` 绑定不含 ES6+ 语法；
+  - `entry/src/main` 下全部资源/资产路径为 ASCII 且不含空格；
+  - 页面 HML 中字面量 `/common/*.png` 引用均指向存在的小写 ASCII 资产。
+
+### 验证结果（真实记录）
+- `node --test tests/lite-source-contract.test.mjs`：exit 0，`tests=4 pass=4 fail=0`。
+- `node --test tests/list-menu.test.mjs`：exit 0，`tests=74 pass=74 fail=0`。
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=45 pass=45 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，20 个测试文件，`TOTAL tests=270 pass=269 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3152, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 与 hmlwsim 多页截图，核对剩余可自动化缺口与视觉一致性；保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py`，提交、推送并核对 CI。
