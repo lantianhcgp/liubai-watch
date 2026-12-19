@@ -1468,3 +1468,36 @@
 ### 下一阶段
 - 核对本轮 push 后 build 与 sim-preview 结果，下载 artifact 查看新增的 index_pinned / edit_folded / menu_tool / menu_clipboard 截图，逐页对照 ui-restoration.md 检查视觉与交互。
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口（阅读页/日页等无记录不可达状态的可测路径，或相关负向分支）。
+
+## 第 44 轮（2026-12-19）
+
+### 本轮目标
+加强 hmlwsim 多页截图的状态断言，防止「点击未生效但元素存在」导致截图假通过；并补齐回收站「无自动永久删除」的可自动断言集成测试。
+
+### 本轮完成项
+- 核对上一 checkpoint（commit `0263cdf`）的 `edit_type` / `history_prev` 截图与文案断言：本地 19 个测试文件全部通过；远端 `build.yml` run #112 与 `sim-preview.yml` run #32 均成功（详见验证结果）。
+- `.github/workflows/sim-preview.yml` 的 pages-drive 驱动：
+  - `findSel` 返回值增加 `html: el.outerHTML.slice(0, 2000)`。
+  - 新增 `marker.changed` 支持：在执行最后一次点击前记录 marker 元素的 `outerHTML`，点击后轮询要求该元素仍存在且 `outerHTML` 确实变化，否则以 `PAGES_ERR marker unchanged` 失败。
+  - `edit_type` 的 marker 由 `.key-mode` 改为 `{"selector": ".type-img", "changed": True}`（验证类型图标确实切换）；`history_prev` 的 marker 由 `.section` 改为 `{"selector": ".section", "changed": True}`（验证月份导航确实改写了月标签）。
+- `tests/sim-preview-pages.test.mjs`：新增断言——shots 块至少含 2 个 `"changed": True` marker，且驱动代码包含 `marker.changed` 与 `outerHTML` 状态对比。
+- `tests/pages-integration.test.mjs` 新增 1 个用例（41/41）：`trash keeps deleted records across reloads with no automatic permanent deletion`——删除记录不出现在首页；连续 3 次加载/刷新回收站记录仍在；关闭运行时后以同一磁盘根重新启动，记录仍为 `deleted=true` 且正文完整；store 不暴露 `purge/remove/delete/emptyTrash` 等永久删除接口；显式恢复后 `deleted=false` 并导航到阅读页。
+
+### 验证结果（真实记录）
+- 上一 checkpoint 远端核对：`build.yml` run #112（head `0263cdf`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50477472323`）`conclusion=success`；`sim-preview.yml` run #32（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50477647112`）`conclusion=success`，artifact `sim-preview`（id `17305497493`，`size_in_bytes=317146`）已下载核对：`frames/web/pages-manifest.json` 20/20 条 `ok=true`（10 页 × fit3/rect336x480），`frames/web/manifest.json` 6/6 条 `ok=true`；`edit_type` 截图键盘类型图标与 `edit` 不同（类型已切换），`history_prev` 截图月标签为 `2026 年 11 月` 空态（月份已回退），画面左右镜像仍为 hmlwsim 宿主显示差异。
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=41 pass=41 fail=0`。
+- `node --test tests/sim-preview-pages.test.mjs`：exit 0，`tests=1 pass=1 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，19 个测试文件，`TOTAL tests=257 pass=256 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 3103, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 核对本轮 push 后 build 与 sim-preview 结果，确认新的 `marker.changed` 断言在真实 hmlwsim 驱动下通过并核对新截图。
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口（如编辑页折叠/展开后正文/拼音/光标不丢失的显式集成用例、日页/历史页剩余负向分支），并逐页对照 hmlwsim 截图检查视觉细节。

@@ -56,6 +56,11 @@ for (const text of texts) {
   assert.ok(allUiText.includes(text), `hmlwsim text assertion "${text}" is missing from page JS/HML copy`);
 }
 
+const changedMarkers = [...block.matchAll(/"changed":\s*True/g)];
+assert.ok(changedMarkers.length >= 2, 'expected changed-state markers for keyboard type and history month navigation');
+assert.ok(yml.includes('marker.changed'), 'pages-drive must enforce marker.changed state transition');
+assert.ok(yml.includes('outerHTML'), 'pages-drive must compare marker DOM snapshot across the final click');
+
 for (const page of ['index_pinned', 'edit', 'edit_type', 'edit_folded', 'menu_app', 'menu_tool', 'menu_clipboard', 'history', 'history_prev', 'trash']) {
   assert.ok(block.includes(`("${page}",`), `missing hmlwsim screenshot page "${page}"`);
 }

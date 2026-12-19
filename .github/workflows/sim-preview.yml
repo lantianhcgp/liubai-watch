@@ -128,7 +128,7 @@ jobs:
               const el = els[${Number(nth) || 0}];
               if (!el) return null;
               const r = el.getBoundingClientRect();
-              return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, tag: el.tagName };
+              return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, tag: el.tagName, html: el.outerHTML.slice(0, 2000) };
             })()`;
             const waitFor = async (sel, nth, text, ms) => {
               const end = Date.now() + ms;
@@ -145,7 +145,13 @@ jobs:
               writeFileSync(out, Buffer.from(shot.data, 'base64'));
             };
             const logs = [];
-            for (const act of actions) {
+            let markerBefore = null;
+            for (let ai = 0; ai < actions.length; ai++) {
+              const act = actions[ai];
+              if (marker && marker.changed && ai === actions.length - 1) {
+                const pre = await evalJs(findSel(marker.selector, marker.nth, marker.text)).catch(() => null);
+                markerBefore = pre ? pre.html : null;
+              }
               const hit = await waitFor(act.selector, act.nth, act.text, 8000);
               if (!hit) {
                 console.log(`PAGES_ERR click target missing ${act.selector} nth=${act.nth || 0}`);
@@ -162,9 +168,15 @@ jobs:
               await new Promise((r) => setTimeout(r, act.waitMs || 900));
             }
             if (marker) {
-              const m = await waitFor(marker.selector, marker.nth, marker.text, 8000);
+              const mEnd = Date.now() + 8000;
+              let m = null;
+              while (Date.now() < mEnd) {
+                const hit = await evalJs(findSel(marker.selector, marker.nth, marker.text)).catch(() => null);
+                if (hit && hit.w > 0 && hit.h > 0 && (!marker.changed || hit.html !== markerBefore)) { m = hit; break; }
+                await new Promise((r) => setTimeout(r, 150));
+              }
               if (!m) {
-                console.log(`PAGES_ERR marker missing ${marker.selector} clicks=${logs.join('|')}`);
+                console.log(`PAGES_ERR marker ${marker.changed ? 'unchanged' : 'missing'} ${marker.selector} clicks=${logs.join('|')}`);
                 await snap().catch(() => {});
                 try { ws.close(); } catch {}
                 process.exit(1);
@@ -220,7 +232,8 @@ jobs:
           profiles = [("fit3", "rect", 412, 484), ("rect336x480", "rect", 336, 480)]
           # hmlwsim 渲染的节点只有 class 与原生事件监听，没有 data-* 动作属性；
           # 选择器按应用 HML 的 class 结构取（shadowRoot 内 querySelectorAll）。
-          # marker 除定位元素外再核对界面文案，确保截图确实处于预期状态而非仅元素存在。
+          # marker 除定位元素外再核对界面文案；changed=true 还要求最后一次点击确实改变了该元素 DOM，
+          # 防止点击未触发状态变化时截图假通过。
           shots = [
               ("index_pinned", [{"selector": ".filter", "waitMs": 1400}],
                {"selector": ".notice", "text": "还没有置顶的记录"}),
@@ -228,7 +241,7 @@ jobs:
                {"selector": ".body-hit"}),
               ("edit_type", [{"selector": ".new-note", "waitMs": 1400},
                              {"selector": ".key-mode", "waitMs": 1400}],
-               {"selector": ".key-mode"}),
+               {"selector": ".type-img", "changed": True}),
               ("edit_folded", [{"selector": ".new-note", "waitMs": 1400},
                                {"selector": ".arrow", "waitMs": 1200}],
                {"selector": ".folded-bar", "text": "展开键盘"}),
@@ -245,7 +258,7 @@ jobs:
                {"selector": ".head-title", "text": "按日回看"}),
               ("history_prev", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400},
                                 {"selector": ".section .hit", "waitMs": 1400}],
-               {"selector": ".section"}),
+               {"selector": ".section", "changed": True}),
               ("trash", [{"selector": ".header .hit", "waitMs": 1400},
                          {"selector": ".menu-row", "text": "回收站", "waitMs": 1400}],
                {"selector": ".head-title", "text": "回收站"}),

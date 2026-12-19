@@ -1996,3 +1996,52 @@ test('editor restores a saved view anchor of zero from session and draft on real
     await settle(rt.host);
   } finally { await shutdown(rt); }
 });
+
+test('trash keeps deleted records across reloads with no automatic permanent deletion', async () => {
+  const rt = await boot();
+  let rt2 = null;
+  try {
+    await call(rt.store, 'save', {id: 'keep', body: '保留正文', created: 1700000000000});
+    await call(rt.store, 'save', {id: 'gone', body: '待删正文\n第二行', created: 1700000001000});
+    await call(rt.store, 'flag', 'gone', {deleted: true});
+    const index = await rt.page('index', {});
+    index.onInit();
+    await until(() => index.ready && !index.loading);
+    assert.ok(!Array.from(index.rows).some(r => r.id === 'gone'));
+    for (let i = 0; i < 3; i++) {
+      const trash = await rt.page('trash', {});
+      trash.onInit();
+      await until(() => trash.ready && !trash.loading);
+      assert.deepEqual(Array.from(trash.rows, r => r.id), ['gone']);
+      trash.retry();
+      await until(() => !trash.loading);
+      assert.deepEqual(Array.from(trash.rows, r => r.id), ['gone']);
+      trash.onDestroy();
+    }
+    const root = rt.host.root;
+    await closeRuntime(rt);
+    rt2 = await boot(root);
+    for (const name of ['purge', 'remove', 'delete', 'emptyTrash']) {
+      assert.equal(typeof rt2.store[name], 'undefined', `store must not expose permanent delete API: ${name}`);
+    }
+    const trashed = await call(rt2.store, 'load', 'gone');
+    assert.equal(trashed.deleted, true);
+    assert.equal(trashed.body, '待删正文\n第二行');
+    const trash2 = await rt2.page('trash', {});
+    trash2.onInit();
+    await until(() => trash2.ready && !trash2.loading);
+    assert.deepEqual(Array.from(trash2.rows, r => r.id), ['gone']);
+    const before = rt2.navs.length;
+    trash2.open(trash2.rows[0]);
+    const nav = await nextNav(rt2, before);
+    assert.equal(nav.uri, 'pages/read/read');
+    assert.equal(nav.params.id, 'gone');
+    await settle(rt2.host);
+    const restored = await call(rt2.store, 'load', 'gone');
+    assert.equal(restored.deleted, false);
+    assert.equal(restored.body, '待删正文\n第二行');
+  } finally {
+    if (rt2) await shutdown(rt2);
+    else await shutdown(rt);
+  }
+});
