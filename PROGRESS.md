@@ -1400,3 +1400,40 @@
 - 禁止下载 ACE 引擎源码 / deveco-sim-ci 二进制 / starter 源码包 / 装 JS 解析器（前几轮空转根因）。
 - 禁止 `git add -A` 兜底，显式 `git add <具体文件>`，提交前 `git status --short` 确认暂存区干净。
 - 官方道黑屏已结案不再排查；真机/AGC 签名维持阻塞。
+
+## 第 42 轮（2026-12-19）
+
+### 本轮目标
+补齐 hmlwsim 多页面点击截图阶段遗留的「隐藏页延迟导航」接线：此前 checkpoint 已在 `list-page.js`/`menu.js` 加入 `hidden`/`pendingNav`/`deferred` 机制，但列表页 `onShow/onHide` 未调用 `list.show/list.hide`，`menu.onShow` 早退分支也未清理陈旧 `deferred`；同时补齐对应回归测试，并把 hmlwsim 多页截图真实结果写入 PROGRESS。
+
+### 此前 checkpoint 已落地（本轮核对）
+- hmlwsim 多页面点击截图工作流（`.github/workflows/sim-preview.yml`，commit 8902ccb/e4d8057/df264c2）：按 Shadow DOM class 选择器驱动真实 CDP 指针点击，抓取 `edit` / `menu_app` / `history` / `trash` 四个二级页（fit3 与 rect336x480 两档）。
+- 真实结果：sim-preview run 50473316866（head `2202eaf`）`conclusion=success`；artifact `frames/web/pages-manifest.json` 8/8 条 `ok=true`（`PAGES_OK AUTO_READY`），6 档首页 `manifest.json` 6/6 `ok=true`（`DRIVE_OK AUTO_READY`）；截图可见编辑页（键盘+空正文）、笔记本菜单、按日回看（2026 年 12 月）、回收站空态（画面左右镜像为 hmlwsim 宿主显示差异）。
+- `common/shell.js`（commit db6d88a）：`app(p)` 增加页面 `$app` 与全局 `$app` 回退，`$vm.$app.$def` 仍优先；`tests/shell-app.test.mjs` 已有对应测试（14/14）。
+- `pages/menu/menu.js`（commit 87d3c9c/2202eaf）：异步操作完成于 `onShow` 重测或页面隐藏期间时经 `afterOp` 延迟到重测成功/重新显示后执行。
+
+### 本轮完成项
+- `pages/index/index.js`、`pages/history/history.js`、`pages/day/day.js`、`pages/trash/trash.js`：`onShow` 先调用 `list.show(this)` 再 `shell.focus(this)`；`onHide` 先调用 `list.hide(this)` 再 `shell.clear(this)`，使回收站恢复回调在页面隐藏期间不立即导航，而是记入 `pendingNav` 并在重新显示时执行。
+- `pages/menu/menu.js`：`onShow` 在 `!allowed && !showPending` 早退分支清理 `this.deferred`，避免未就绪页面积压陈旧操作回调。
+- 测试：`tests/list-menu.test.mjs` 新增 4 个用例（73/73）：
+  - `trash restore completing while page hidden defers navigation until onShow`：隐藏期间恢复成功不导航，`onShow` 后导航到 `read`（`notice=restored`）。
+  - `hidden trash restore error stays visible and destroy drops pending navigation`：隐藏期间恢复失败保留错误提示且不导航；销毁后挂起的恢复导航被丢弃。
+  - `menu store operation completing while hidden defers until onShow remeasure`：菜单隐藏期间置顶写入成功延迟到 `onShow` 重测成功后再导航。
+  - `hidden menu error surfaces after onShow and show without readiness drops deferred op`：隐藏期间写入错误在 `onShow` 后显示；未就绪页面 `onShow` 丢弃延迟操作不导航。
+
+### 验证结果（真实记录）
+- `node --test tests/list-menu.test.mjs`：exit 0，`tests=73 pass=73 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=255 pass=254 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：**exit 1，risk_count=1**——历史 blob 命中 `.tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js`（starter 工具脚本内嵌的示例私钥 PEM 模式；该文件已由 commit 115d613 从工作树/索引移除，但仍存在于旧提交 6ba1d83 的历史对象中，非本轮引入）。本轮未做 force-push 改写历史（需用户授权），如实登记为历史遗留风险项。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（新增登记）**：`secret-audit.py` 命中旧提交 6ba1d83 中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式（已从当前工作树移除，仍存于历史对象）；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 与 `docs/ui-restoration.md`，基于 hmlwsim 多页截图（edit / menu / history / trash 已可抓取）逐页核对视觉与交互，并补可自动断言缺口（如阅读页、日页、编辑页键盘收起/展开状态的截图驱动与断言）。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
