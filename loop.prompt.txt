@@ -13,7 +13,8 @@
 - 从 PROGRESS.md 记录的当前阶段继续，聚焦推进**一个完整、可验证的阶段**，不要试图一轮做完所有事。
 - 每轮必须：实际修改代码 → 运行相关测试验证（tests/ 下的 node 回归、scripts/build.sh、verify-*.py）→ 把真实结果写入 PROGRESS.md（本轮完成项、验证结果/命令输出摘要、下一阶段、阻塞项）→ 用 git commit 提交本轮改动（commit message 以 "rewrite: " 开头）→ 自动 `git push origin feat/liubai-v1` → 核对 CI build.yml 状态并写入 PROGRESS.md。无需再询问 push 授权。
 - 构建验证以 CI 为准：`liubai-watch` 的 `.github/workflows/build.yml` 在 push 时云端装 CLT 6.1.1.280 并跑 `scripts/build.sh`，产物 artifact `liubai-unsigned-<run>`；本机无 SDK 属正常，不算阻塞。每轮 push 后核对 CI 结果（成功/失败、artifact 是否产出），写入 PROGRESS.md，不得伪造。
-- 铁律：不得伪造测试/构建结果；未真实验证的项不得勾选；token/密码/证书/真实正文不得写入任何文件；真机/AGC 签名等本机无法完成的项记为阻塞并继续其它可做部分。
+- 铁律：不得伪造测试/构建结果；未真实验证的项不得勾选；token/密码/证书/真实正文不得写入任何文件。
+- ★实机边界（用户 2026-12-19 22:37 明确）：**实机签名与安装由用户自己完成**（华为账号登录领 p7b、AGC 签名），不要再把真机/AGC 签名当作本任务要攻克的阻塞，也不要为此反复尝试或登记为待办。你的交付终点是：开发层验收门禁全部核过 + CI 产出未签名 .app 包（artifact `liubai-unsigned-<run>`）。最终 .app 包由 WorkBuddy 在任务完成时下载交付给用户。因此本任务是可以真正达成并停止的——达标后就在 PROGRESS.md 写 TASK_COMPLETE。
 - 设计以 ui-restoration.md + acceptance.md 为唯一依据，不自行发挥。
 - ★视觉核验口径（用户 2026-12-19 16:00 明确决定）：**弃用官方 Simulator 引擎道**（持续黑屏、app name undefined），**以 hmlwsim 网页道为唯一视觉判定依据**。不要再去下载/解包 ACE 引擎源码、deveco-sim-ci 引擎二进制、starter 完整源码包，也不要为此安装 acorn/esprima 等 JS 解析器——这些是前几轮空转超时的根因，一律禁止。视觉核验只看 CI `sim-preview` artifact 里的 `frames/web/*.png` 与 `frames/web/manifest.json`（hmlwsim 道，6 档分辨率），逐页对照 ui-restoration.md 修 UI。注意 hmlwsim 道画面左右镜像是宿主显示差异，不要为镜像去改应用源码；判断布局对错时按镜像反向理解。若需盯着某档分辨率，用 rect336x480 / circle454 两张即可，不必每轮全量下载。官方道黑屏问题已结案，不再排查。
 - ★仓库整洁铁律：本轮只把应用源码、测试、PROGRESS.md、docs 的改动加入 commit。禁止用 `git add -A` / `git add .` 兜底，禁止把任何临时排查目录（build-artifact-inspect、.tmp-*、.probe*、*.tgz、模拟器源码等）提交进仓库。提交前用 `git status --short` 确认暂存区只有本轮真实改动，再显式 `git add <具体文件>`。
