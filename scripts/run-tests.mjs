@@ -56,5 +56,50 @@ for (const file of files) {
 
 fs.writeFileSync(path.join(outDir, 'results.log'), log);
 fs.writeFileSync(path.join(outDir, 'results.json'), JSON.stringify(summary, null, 2) + '\n');
+
+function passedByFile(logText) {
+  const map = new Map();
+  let current = null;
+  for (const line of logText.split(/\r?\n/)) {
+    const head = line.match(/^===== (.+?) \(exit (\d+)\) =====$/);
+    if (head) { current = head[1]; if (!map.has(current)) map.set(current, new Set()); continue; }
+    const ok = line.match(/^\s*ok \d+ - (.+?)$/);
+    if (ok && current && !/# SKIP/.test(line)) { map.get(current).add(ok[1].trim()); continue; }
+    const custom = line.match(/^# PASS (.+)$/);
+    if (custom && current) map.get(current).add(custom[1].trim());
+  }
+  return map;
+}
+
+function verifyAcceptanceMatrix(summary, logText) {
+  const matrixPath = path.join(root, 'docs/acceptance-matrix.md');
+  if (!fs.existsSync(matrixPath)) return [];
+  const passed = passedByFile(logText);
+  const byFile = new Map(summary.files.map((f) => [f.file, f]));
+  const problems = [];
+  let verifiedRows = 0, refs = 0;
+  for (const line of fs.readFileSync(matrixPath, 'utf8').split(/\r?\n/)) {
+    const row = line.match(/^\|\s*(\d+)\s*\|\s*(.+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|$/);
+    if (!row || row[3].trim() !== '已验证') continue;
+    verifiedRows += 1;
+    for (const ref of row[4].matchAll(/`tests\/([A-Za-z0-9._-]+\.test\.mjs)::([^`]+)`/g)) {
+      refs += 1;
+      const file = ref[1], name = ref[2].trim();
+      const entry = byFile.get(file);
+      if (!entry) { problems.push(`row ${row[1]}: cited file not executed: ${file}`); continue; }
+      if (entry.exitCode !== 0 || entry.fail > 0) problems.push(`row ${row[1]}: cited file failed: ${file}`);
+      if (entry.skippedTests.includes(name)) problems.push(`row ${row[1]}: cited test skipped: ${file}::${name}`);
+      else if (!passed.get(file) || !passed.get(file).has(name)) problems.push(`row ${row[1]}: cited test did not pass: ${file}::${name}`);
+    }
+  }
+  if (problems.length) {
+    console.error('ACCEPTANCE_MATRIX_FAIL\n' + problems.join('\n'));
+    return problems;
+  }
+  console.log(`ACCEPTANCE_MATRIX_OK verified_rows=${verifiedRows} test_refs=${refs}`);
+  return [];
+}
+
+const matrixProblems = verifyAcceptanceMatrix(summary, log);
 console.log('TOTAL tests=' + summary.totals.tests + ' pass=' + summary.totals.pass + ' fail=' + summary.totals.fail + ' skipped=' + summary.totals.skipped);
-process.exit(summary.totals.fail ? 1 : 0);
+process.exit(summary.totals.fail || matrixProblems.length ? 1 : 0);
