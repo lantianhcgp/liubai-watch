@@ -1,0 +1,40 @@
+{
+	"summary": {
+		"app": {
+			"bundleName": "com.example.elcton",
+			"version": {
+				"code": 1000000,
+				"name": "1.0.0"
+			}
+		},
+		"modules": [
+			{
+				"mainAbility": ".MainAbility",
+				"deviceType": [
+					"liteWearable"
+				],
+				"abilities": [
+					{
+						"name": ".MainAbility",
+						"label": "$string:MainAbility_label"
+					}
+				],
+				"distro": {
+					"deliveryWithInstall": true,
+					"moduleName": "entry",
+					"moduleType": "entry"
+				}
+			}
+		]
+	},
+	"packages": [
+		{
+			"deviceType": [
+				"liteWearable"
+			],
+			"moduleType": "entry",
+			"deliveryWithInstall": true,
+			"name": "entry-default"
+		}
+	]
+}

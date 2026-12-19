@@ -1,0 +1,197 @@
+# clan__index profile=fit3 shape=rect -or 412 484 args=-refresh region -projectID c0 -ts /tmp/trace_0 -j /Users/runner/work/lite-watch-starter/lite-watch-starter/_sim/apps/clan/assets/js/MainAbility -s t0 -cpm false -device liteWearable -shape rect -sd 320 -pjId c0 -bn com.example.clan -hs 524288 -f /Users/runner/work/lite-watch-starter/lite-watch-starter/_sim/app/ci_setting.json -ilt true -or 412 484 -cr 412 484 -lws 39010 -url pages/index/index
+[INFO][ThinPreviewer.cpp][main][102][2026-10-11T19:22:38.898]:ThinPreviewer enter the main function.
+[INFO][CommandParser.cpp][IsDebugPortValid][329][2026-10-11T19:22:38.899]:CommandParser debug port: 
+[INFO][CommandParser.cpp][IsAppNameValid][364][2026-10-11T19:22:38.899]:CommandParser app name: undefined
+[INFO][CommandParser.cpp][IsResolutionValid][377][2026-10-11T19:22:38.899]:CommandParser resolution: 412 484 412 484
+[INFO][CommandParser.cpp][IsJsHeapValid][404][2026-10-11T19:22:38.899]:CommandParser js heap: 524288
+[INFO][CommandParser.cpp][IsJsHeapFlagValid][419][2026-10-11T19:22:38.899]:CommandParser is send JS heap: 1
+[INFO][CommandParser.cpp][IsScreenShapeValid][434][2026-10-11T19:22:38.899]:CommandParser screen shape: rect
+[INFO][CommandParser.cpp][IsDeviceValid][449][2026-10-11T19:22:38.899]:CommandParser device: liteWearable
+[INFO][CommandParser.cpp][IsUrlValid][460][2026-10-11T19:22:38.899]:CommandParser url: pages/index/index
+[INFO][CommandParser.cpp][IsWebSocketPortValid][669][2026-10-11T19:22:38.899]:CommandParser WebSocket listening port: 39010
+[INFO][CommandParser.cpp][IsScreenModeValid][686][2026-10-11T19:22:38.899]:CommandParser screen mode: dynamic
+[INFO][CommandParser.cpp][IsTracePipeNameValid][714][2026-10-11T19:22:38.899]:CommandParser ts: /tmp/trace_0
+[INFO][CommandParser.cpp][IsLocalSocketNameValid][730][2026-10-11T19:22:38.899]:CommandParser s: t0
+[INFO][CommandParser.cpp][IsScreenDensityValid][758][2026-10-11T19:22:38.899]:CommandParser sd: 320
+[INFO][ModelManager.cpp][SetCurrentDevice][47][2026-10-11T19:22:38.899]:Start Simulator: ***
+[INFO][CppTimerManager.cpp][AddCppTimer][35][2026-10-11T19:22:38.899]:CppTimerManager::AddCppTimer
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: KeepScreenOnState
+[INFO][CommandLine.cpp][RunSet][987][2026-10-11T19:22:38.899]:Set keepScreenOnState run finished, the value is: true
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: BrightnessMode
+[INFO][CommandLine.cpp][RunSet][1058][2026-10-11T19:22:38.899]:Set brightnessMode run finished, the value is: 0
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: Brightness
+[INFO][CommandLine.cpp][RunSet][1145][2026-10-11T19:22:38.899]:Set brightness run finished, the value is: 170
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: WearingState
+[INFO][CommandLine.cpp][RunSet][1020][2026-10-11T19:22:38.899]:Set wearingState run finished, the value is: true
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: Barometer
+[INFO][CommandLine.cpp][RunSet][425][2026-10-11T19:22:38.899]:Set barometer run finished, the value is: 101325
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: HeartRate
+[INFO][CommandLine.cpp][RunSet][1188][2026-10-11T19:22:38.899]:Set heartRate run finished, the value is: 100
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: StepCount
+[INFO][CommandLine.cpp][RunSet][1235][2026-10-11T19:22:38.899]:Set stepCount run finished, the value is: 0
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: Location
+[ERROR][CommandLine.cpp][IsSetArgValid][863][2026-10-11T19:22:38.899]:Invalid number of arguments!
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: ChargeMode
+[INFO][CommandLine.cpp][RunSet][1101][2026-10-11T19:22:38.899]:Set chargeMode run finished, the value is: 0
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: Power
+[INFO][CommandLine.cpp][RunSet][363][2026-10-11T19:22:38.899]:Set power run finished, the value is: 0.100000
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: Language
+[INFO][CommandLine.cpp][RunSet][824][2026-10-11T19:22:38.899]:Set language run finished, language is: en-US
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:38.899]:Create Command: Language
+[INFO][CommandLine.cpp][RunSet][824][2026-10-11T19:22:38.899]:Set language run finished, language is: zh-CN
+[ERROR][LocalSocket.cpp][ConnectToServer][51][2026-10-11T19:22:38.899]:connect socket failed
+[ERROR][TraceTool.cpp][InitPipe][37][2026-10-11T19:22:38.899]:TraceTool::pipe connect failed
+[INFO][TraceTool.cpp][HandleTrace][58][2026-10-11T19:22:38.899]:Trace pipe is not prepared
+[INFO][CppTimerManager.cpp][AddCppTimer][35][2026-10-11T19:22:38.899]:CppTimerManager::AddCppTimer
+[INFO][CppTimerManager.cpp][AddCppTimer][35][2026-10-11T19:22:38.899]:CppTimerManager::AddCppTimer
+[INFO][JsAppImpl.cpp][StartJsApp][241][2026-10-11T19:22:38.900]:Launch JS APP.
+[INFO][JsAppImpl.cpp][StartJsApp][242][2026-10-11T19:22:38.900]:Debug Server Enable: 0
+[INFO][JsAppImpl.cpp][StartJsApp][252][2026-10-11T19:22:38.900]:Launch Js app
+[INFO][TraceTool.cpp][HandleTrace][58][2026-10-11T19:22:38.900]:Begin to start websocket listening!
+[INFO][WebSocketServer.cpp][StartWebsocketListening][135][2026-10-11T19:22:38.900]:Begin to start websocket listening!
+[2026/10/11 11:22:38:9006] N: lws_create_context: LWS: 4.3.3, NET CLI SRV H1 H2 WS IPv6-absent
+[ACELite][INFO]:LIFECYCLE: JS Ability is launching
+[ACELite][DEBUG]:ACELite is running in JS parser mode
+[ACELite][INFO]:Success to load JavaScript framework.
+[Console Info] Application onCreate
+[ACELite][INFO]:undefined state -> init state
+[ACELite][ERROR]:warning: get value from cache failed, keyLen[17]
+[ACELite][INFO]:get undefined value for key[strings.week_days]
+[ACELite][ERROR]:GetValueByKey failed: the final result error, keyLen[17]
+[ACELite][ERROR]:warning: get value from cache failed, keyLen[19]
+[ACELite][INFO]:get undefined value for key[strings.month_names]
+[ACELite][ERROR]:GetValueByKey failed: the final result error, keyLen[19]
+[ACELite][INFO]:init state -> ready state
+[ACELite][ERROR]:[Exception backtrace]:
+[ACELite][ERROR]:0: 
+[ACELite][ERROR]:1: 
+[ACELite][ERROR]:2: 
+[ACELite][ERROR]:3: 
+[ACELite][ERROR]:4: 
+[ACELite][ERROR]:5: 
+[ACELite][ERROR]:Failed to create Watcher instance.
+[ACELite][ERROR]:Failed to RenderForDescriptor because the result value is undefined.
+[ACELite][INFO]:current state(1) -> show state
+[ACELite][INFO]:LIFECYCLE: JS Ability will be shown
+[ACELite][ERROR]:current state(2) is invalid when changing ready state to show state.
+[INFO][JsAppImpl.cpp][StartJsApp][265][2026-10-11T19:22:38.908]:JsApp::StartJsApp launch with single page mode finished.
+[INFO][CppTimerManager.cpp][AddCppTimer][35][2026-10-11T19:22:38.908]:CppTimerManager::AddCppTimer
+[INFO][CppTimerManager.cpp][AddCppTimer][35][2026-10-11T19:22:38.908]:CppTimerManager::AddCppTimer
+[INFO][CppTimerManager.cpp][AddCppTimer][35][2026-10-11T19:22:38.908]:CppTimerManager::AddCppTimer
+[2026/10/11 11:22:38:9094] N: [vh|1|default|127.0.0.1|127.0.0.1|39010]: lws_socket_bind: source ads 127.0.0.1
+[INFO][WebSocketServer.cpp][ProtocolCallback][91][2026-10-11T19:22:38.909]:Engine Websocket protocol init
+[INFO][VirtualScreenImpl.cpp][Flush][252][2026-10-11T19:22:38.925]:Get first render buffer
+[INFO][TraceTool.cpp][HandleTrace][58][2026-10-11T19:22:38.925]:Trace pipe is not prepared
+[INFO][TimerTaskHandler.cpp][CheckBrightnessValueChanged][105][2026-10-11T19:22:39.006]:CheckBrightnessValueChanged send Brightness: 170
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:40.421]:***cmd*** message:{"version":"1.0.0","command":"HeartRate","type":"set","args":{"HeartRate":72}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:40.421]:Create Command: HeartRate
+[INFO][CommandLine.cpp][RunSet][1188][2026-10-11T19:22:40.421]:Set heartRate run finished, the value is: 72
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:40.421]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"HeartRate",
+	"result":	true
+}
+[INFO][WebSocketServer.cpp][ProtocolCallback][94][2026-10-11T19:22:40.424]:Websocket client connect
+[INFO][WebSocketServer.cpp][ProtocolCallback][101][2026-10-11T19:22:40.424]:Engine websocket server writeable
+[INFO][WebSocketServer.cpp][WriteData][254][2026-10-11T19:22:40.429]:lws_write fragmented:total = 14239, written = 14239
+[INFO][VirtualScreenImpl.cpp][ScheduleBufferSend][135][2026-10-11T19:22:40.429]:Send first buffer finish
+[INFO][TraceTool.cpp][HandleTrace][58][2026-10-11T19:22:40.429]:Trace pipe is not prepared
+[INFO][TimerTaskHandler.cpp][CheckLanguageChanged][93][2026-10-11T19:22:40.435]:CheckLanguageChanged value: zh-CN
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:40.632]:***cmd*** message:{"version":"1.0.0","command":"StepCount","type":"set","args":{"StepCount":9000}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:40.632]:Create Command: StepCount
+[INFO][CommandLine.cpp][RunSet][1235][2026-10-11T19:22:40.632]:Set stepCount run finished, the value is: 9000
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:40.632]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"StepCount",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:42.110]:***cmd*** message:{"version":"1.0.0","command":"MousePress","type":"action","args":{"x":206,"y":348,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:42.110]:Create Command: MousePress
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:42.110]:TouchPress(206.000000,348.000000,0,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:42.110]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MousePress",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:42.364]:***cmd*** message:{"version":"1.0.0","command":"MouseMove","type":"action","args":{"x":206,"y":290,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:42.365]:Create Command: MouseMove
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:42.365]:TouchMove(206.000000,290.000000,2,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:42.365]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MouseMove",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:42.485]:***cmd*** message:{"version":"1.0.0","command":"MouseMove","type":"action","args":{"x":206,"y":232,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:42.485]:Create Command: MouseMove
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:42.485]:TouchMove(206.000000,232.000000,2,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:42.485]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MouseMove",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:42.623]:***cmd*** message:{"version":"1.0.0","command":"MouseMove","type":"action","args":{"x":206,"y":174,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:42.623]:Create Command: MouseMove
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:42.623]:TouchMove(206.000000,174.000000,2,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:42.623]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MouseMove",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:42.836]:***cmd*** message:{"version":"1.0.0","command":"MouseRelease","type":"action","args":{"x":206,"y":174,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:42.836]:Create Command: MouseRelease
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:42.836]:TouchRelease(206.000000,174.000000,1,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:42.836]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MouseRelease",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:42.988]:***cmd*** message:{"version":"1.0.0","command":"CrownRotate","type":"action","args":{"rotate":-10}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:42.988]:Create Command: CrownRotate
+[INFO][CommandLine.cpp][RunAction][233][2026-10-11T19:22:42.988]:CrownRotate (-10.000000)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:42.988]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"CrownRotate",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:43.233]:***cmd*** message:{"version":"1.0.0","command":"MousePress","type":"action","args":{"x":206,"y":440,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:43.233]:Create Command: MousePress
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:43.233]:TouchPress(206.000000,440.000000,0,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:43.233]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MousePress",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:43.401]:***cmd*** message:{"version":"1.0.0","command":"MouseRelease","type":"action","args":{"x":206,"y":440,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:43.401]:Create Command: MouseRelease
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:43.401]:TouchRelease(206.000000,440.000000,1,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:43.401]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MouseRelease",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:44.500]:***cmd*** message:{"version":"1.0.0","command":"MousePress","type":"action","args":{"x":119,"y":448,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:44.500]:Create Command: MousePress
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:44.500]:TouchPress(119.000000,448.000000,0,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:44.500]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MousePress",
+	"result":	true
+}
+[INFO][CommandLineInterface.cpp][ProcessCommandMessage][114][2026-10-11T19:22:44.931]:***cmd*** message:{"version":"1.0.0","command":"MouseRelease","type":"action","args":{"x":119,"y":448,"button":0}}
+[INFO][CommandLineFactory.cpp][CreateCommandLine][93][2026-10-11T19:22:44.931]:Create Command: MouseRelease
+[INFO][CommandLine.cpp][SetEventParams][161][2026-10-11T19:22:44.931]:TouchRelease(119.000000,448.000000,1,-1,0,2,1,0,0,[]
+)
+[ERROR][CommandLine.cpp][SendResult][66][2026-10-11T19:22:44.931]:SendResult commandResult: {
+	"version":	"1.0.1",
+	"command":	"MouseRelease",
+	"result":	true
+}
+[INFO][WebSocketServer.cpp][ProtocolCallback][114][2026-10-11T19:22:48.423]:Websocket client connection closed
