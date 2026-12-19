@@ -16,7 +16,7 @@ function loadEdit(options = {}) {
     .replace(/^import (\w+) from ['"]([^'"]+)['"];?$/gm, (_, n, p) => 'var ' + n + '=mocks[' + JSON.stringify(p) + '];')
     .replace('export default', 'result =');
   const calls = [];
-  const state = { failInit: false, throwLayout: false, draftFail: false, session: null };
+  const state = { failInit: false, throwLayout: false, draftFail: false, saveFail: false, session: null };
   const shell = {
     init(p, cb) {
       p.ready = false;
@@ -39,6 +39,7 @@ function loadEdit(options = {}) {
     locate(text) { return { page: { start: 0, end: text.length, lines: [line(text)] }, index: 0 }; },
     count() { return 1; },
     measure(s) { return s.length * 10; },
+    hit(s, x) { return Math.min(s.length, Math.floor(x / 10)); },
     page(text) { return { start: 0, end: text.length, lines: [line(text)] }; }
   };
   const keyboards = [];
@@ -47,6 +48,8 @@ function loadEdit(options = {}) {
       const kb = {
         disposed: false,
         snapshot() { return { text: o.text, cursor: o.cursor, type: o.type, pinyin: o.pinyin, candidates: [], image: '/common/keyboard/common/0.png', sheetWidth: 446.5, sheetOffset: 0 }; },
+        setCursor(c) { o.cursor = c; if (typeof o.onChange === 'function') o.onChange(kb.snapshot()); },
+        setText(t) { o.text = t; },
         dispose() { kb.disposed = true; }
       };
       keyboards.push(kb);
@@ -66,7 +69,7 @@ function loadEdit(options = {}) {
     draftGet(cb) { calls.push(['draftGet']); cb(null, options.draft || null); },
     draftPut(d, cb) { drafts.push(d); calls.push(['draftPut', d]); if (state.draftFail) cb(new Error('disk full')); else cb(null); },
     draftClear(cb) { calls.push(['draftClear']); cb(null); },
-    save(r, cb) { calls.push(['save', r]); cb(null, { id: r.id || 'new' }); }
+    save(r, cb) { calls.push(['save', r]); if (state.saveFail) cb(new Error('disk full')); else cb(null, { id: r.id || 'new' }); }
   };
   const utf8 = { bytes(s) { return Buffer.byteLength(s, 'utf8'); } };
   const mocks = {
@@ -343,6 +346,43 @@ test('dict errors clear only after a new healthy keyboard state, not during the 
   p.message = 'DICT_TIMEOUT';
   p.changed(snap({ pinyin: 'ni', candidates: [{ text: '你', matchLength: 2 }] }));
   assert.equal(p.message, '', 'real candidates clear the stale dict error');
+});
+
+test('failed save re-queues the latest snapshot and hiding flushes it as a draft', () => {
+  const { page: p, timers, drafts, state } = loadEdit();
+  p.onInit();
+  p.text = 'unsaved body';
+  p.kb.setText('unsaved body');
+  p.kb.setCursor(7);
+  p.changed(p.kb.snapshot());
+  assert.equal(timers.size, 1);
+  state.saveFail = true;
+  p.save();
+  assert.equal(p.saving, false);
+  assert.match(p.message, /没存上/);
+  assert.equal(timers.size, 1, 'save failure must re-schedule the draft snapshot');
+  p.onHide();
+  assert.equal(timers.size, 0);
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].body, 'unsaved body');
+  assert.equal(drafts[0].cursor, 7);
+});
+
+test('picking a body line re-queues the draft with the new cursor', () => {
+  const { page: p, timers, drafts } = loadEdit();
+  p.onInit();
+  p.text = 'hello world';
+  p.kb.setText('hello world');
+  p.changed(p.kb.snapshot());
+  [...timers.values()][0].fn();
+  assert.equal(timers.size, 0);
+  p.pickLine(0, { globalX: 45 });
+  assert.equal(p.open, true);
+  assert.equal(p.cursor, 3);
+  assert.equal(timers.size, 1);
+  [...timers.values()][0].fn();
+  assert.equal(drafts.at(-1).cursor, 3);
+  assert.equal(drafts.at(-1).body, 'hello world');
 });
 
 test('non-string route id is discarded instead of loading an invalid record', () => {

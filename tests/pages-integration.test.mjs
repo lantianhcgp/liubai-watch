@@ -1785,3 +1785,65 @@ test('hiding the editor before the debounce flushes the draft to the real store'
     await settle(rt.host);
   } finally { await shutdown(rt); }
 });
+
+test('failed save keeps the latest editor snapshot as a real draft on disk', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', {id: 'snap1', body: '原始正文', created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'snap1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === '原始正文');
+    edit.kb.setCursor(edit.text.length);
+    edit.kb.insert('\n未存内容');
+    await until(() => edit.text === '原始正文\n未存内容');
+    rt.host.inject('writeText', /\/b/, 'partial');
+    edit.save();
+    await until(() => !edit.saving && edit.message.indexOf('没存上') >= 0);
+    assert.equal(await call(rt.store, 'draftGet'), null);
+    rt.host.clock.advance(700);
+    await settle(rt.host);
+    const draft = await call(rt.store, 'draftGet');
+    assert.ok(draft, 'save failure must still persist the editor snapshot as a draft');
+    assert.equal(draft.id, 'snap1');
+    assert.equal(draft.body, '原始正文\n未存内容');
+    assert.equal(draft.cursor, edit.cursor);
+    const stored = await call(rt.store, 'load', 'snap1');
+    assert.equal(stored.body, '原始正文', 'failed save must not overwrite the old body');
+  } finally { await shutdown(rt); }
+});
+
+test('picking a body line and paging the editor persist cursor and view anchor in the draft', async () => {
+  const rt = await boot();
+  try {
+    const edit = await rt.page('edit', {action: 'new'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready);
+    const text = Array(30).fill('一行正文内容').join('\n');
+    edit.kb.insert(text);
+    await until(() => edit.text === text);
+    rt.host.clock.advance(700);
+    await settle(rt.host);
+    const first = await call(rt.store, 'draftGet');
+    assert.equal(first.body, text);
+
+    const line = edit.lines.find(l => l.text === '一行正文内容');
+    assert.ok(line, 'editor renders body lines');
+    const index = edit.lines.indexOf(line);
+    edit.pickLine(index, {globalX: line.x + 5});
+    assert.equal(edit.cursor, line.start);
+    rt.host.clock.advance(700);
+    await settle(rt.host);
+    const picked = await call(rt.store, 'draftGet');
+    assert.equal(picked.cursor, line.start);
+    assert.equal(picked.body, text);
+
+    const before = edit.anchor;
+    edit.turn(-1);
+    assert.ok(edit.anchor < before, 'turning back moves the view anchor');
+    rt.host.clock.advance(700);
+    await settle(rt.host);
+    const turned = await call(rt.store, 'draftGet');
+    assert.equal(turned.viewAnchor, edit.anchor);
+    assert.equal(turned.cursor, line.start);
+  } finally { await shutdown(rt); }
+});

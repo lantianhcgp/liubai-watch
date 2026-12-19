@@ -1058,3 +1058,38 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支及列表页空态/错误态细节。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 第 33 轮（2026-12-19）
+
+### 本轮目标
+修复编辑页保存失败后最新编辑快照未重新排入草稿写盘（切后台/重载可能丢失快照）、点正文改光标与翻屏改阅读锚点不进入草稿持久化，以及取消进入退出菜单时遗留草稿计时器可能在放弃草稿后重新写回的问题；补单元与真实 store 集成回归。
+
+### 本轮完成项
+- 实际复现：
+  - `save()` 失败路径只设置“没存上”提示并 `saving=false`，此前已清除 700ms 草稿计时器且不再排程；此时 `onHide` 因无待触发计时器不冲刷草稿，防抖窗口内输入的最新正文/光标不会落盘为草稿。
+  - `pickLine()`（点正文改光标）与 `turn()`（翻屏改阅读锚点）仅更新 `session`，不排草稿；重载草稿会恢复旧光标/旧锚点。
+  - `cancel()` 进入退出菜单时保留待触发草稿计时器；若在退出菜单选择放弃，旧编辑页迟到的计时器仍会写回草稿（集成测试复现：`draftGet` 在放弃后仍返回 `keep1` 改动快照）。
+- `pages/edit/edit.js`：
+  - `save()` 失败分支在设置失败提示后调用 `queueDraft()`，通过真实 `store.draftPut` 防抖路径保留最新编辑快照，`onHide` 时立即冲刷；不合成成功。
+  - `pickLine()`、`turn()` 在 `session.set` 后调用 `queueDraft()`，光标与 `viewAnchor` 进入草稿快照。
+  - `cancel()` 在存在待触发草稿计时器时清除并立即 `flushDraft()` 后再导航到退出菜单，避免迟到计时器在放弃草稿后写回；随后放弃走真实 `store.draftClear`。
+- 测试：
+  - `tests/edit-runtime.test.mjs` 新增 2 个用例（13/13）：保存失败后重新排程草稿、隐藏时冲刷含最新正文/光标；点正文行后按防抖写入新光标快照。mock 键盘 `setCursor` 按真实键盘语义触发 `onChange`。
+  - `tests/pages-integration.test.mjs` 新增 2 个用例（37/37）：真实隔离磁盘下保存失败后草稿防抖写盘保留最新正文/光标且旧持久正文未被覆盖；点正文行与翻屏后草稿中的 `cursor` / `viewAnchor` 与编辑页一致。原有“退出菜单放弃后无草稿”集成用例在修复后稳定通过。
+  - `tests/editor-touch.test.mjs` 的最小 vm 上下文补齐 `setTimeout`/`clearTimeout` 以匹配 `pickLine` 的草稿排程。
+
+### 验证结果（真实记录）
+- `node --test tests/edit-runtime.test.mjs`：exit 0，`tests=13 pass=13 fail=0`。
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=37 pass=37 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=222 pass=221 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 509, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及编辑页折叠/展开键盘下空行与行距排版一致性。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
