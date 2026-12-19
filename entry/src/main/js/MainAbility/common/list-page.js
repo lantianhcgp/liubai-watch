@@ -49,6 +49,6 @@ function open(p,row){if(!p.alive||!p.allowed||p.loading||p.busy||!row||!row.id)r
 function month(p,delta){if(!p.alive||!p.allowed||p.loading||p.busy)return;var next;try{next=shiftMonth(p.month,delta);}catch(e){p.message='\u65e5\u671f\u8d85\u51fa\u8303\u56f4';return;}p.month=next;p.monthLabel=monthLabel(p.month);p.offset=0;p.rows=[];p.days=[];p.hasMore=false;p.hasPrev=false;p.empty=false;monthFetch(p);}
 function destroy(p){p.alive=false;p.allowed=false;p.hidden=true;p.pendingNav=null;p.listGen=(p.listGen||0)+1;p.rows=[];p.days=[];p.loading=false;p.busy=false;p.retryOffset=null;if(shell.cancel)shell.cancel(p);else shell.clear(p);}
 function hide(p){p.hidden=true;}
-function show(p){if(!p.alive)return;p.hidden=false;var d=p.pendingNav;p.pendingNav=null;if(typeof d==='function')d();}
+function show(p){if(!p.alive)return true;p.hidden=false;var d=p.pendingNav;p.pendingNav=null;if(typeof d==='function'){d();return true;}return false;}
 function swipe(p,e){var d=e&&e.direction;if(d==='up')next(p);else if(d==='down')prev(p);}
 export default {init:init,geometry:geometry,refresh:refresh,next:next,prev:prev,toggle:toggle,open:open,month:month,destroy:destroy,hide:hide,show:show,swipe:swipe,validDay:validDay,validMonth:validMonth,shiftMonth:shiftMonth};
