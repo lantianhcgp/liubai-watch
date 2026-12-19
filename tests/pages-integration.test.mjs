@@ -2186,3 +2186,53 @@ test('save completing while the editor is hidden defers navigation until onShow'
     assert.equal(rec.body, '后台保存正文');
   } finally { await shutdown(rt); }
 });
+
+test('reinitializing a list page with an invalid date clears stale geometry and ignores late device success', async () => {
+  const rt = await boot();
+  try {
+    await call(rt.store, 'save', { id: 'reinit1', body: '复用重试正文', created: new Date(2024, 1, 29, 12, 0, 0).getTime() });
+    await settle(rt.host);
+    const params = { day: '2024-02-29', month: '2024-02' };
+    const day = await rt.page('day', params);
+    day.onInit();
+    await until(() => day.ready && !day.loading && day.rows.length === 1);
+    assert.equal(day.w, 412);
+    assert.equal(day.h, 484);
+    assert.equal(day.rows[0].id, 'reinit1');
+
+    rt.device.mode = 'pending';
+    day.onInit();
+    assert.equal(rt.device.pending.length, 1);
+    const stale = rt.device.pending.at(-1);
+    rt.app.setLiubaiParams({ day: '2023-02-29', month: '2023-02' });
+    const callsBefore = rt.device.calls.length;
+    day.onInit();
+    assert.equal(day.alive, true);
+    assert.equal(day.ready, false);
+    assert.equal(day.w, 0);
+    assert.equal(day.h, 0);
+    assert.equal(day.hx, 0);
+    assert.equal(day.hy, 0);
+    assert.equal(day.hw, 0);
+    assert.equal(day.hit, 46);
+    assert.equal(day.allowed, false);
+    assert.equal(day.rows.length, 0);
+    assert.equal(day.day, '');
+    assert.equal(day.headerTitle, '');
+    assert.match(day.message, /日期参数无效/);
+    assert.equal(rt.device.calls.length, callsBefore, 'invalid date must not query device');
+    stale.success({ windowWidth: 412, windowHeight: 484, screenShape: 'rect' });
+    assert.equal(day.ready, false, 'late device success after reinit must be ignored');
+    assert.equal(day.w, 0);
+    assert.equal(day.rows.length, 0);
+
+    rt.device.mode = 'ok';
+    rt.app.setLiubaiParams({ day: '2024-02-29', month: '2024-02' });
+    day.retry();
+    await until(() => day.ready && !day.loading && day.rows.length === 1);
+    assert.equal(day.w, 412);
+    assert.equal(day.h, 484);
+    assert.equal(day.message, '');
+    assert.equal(day.rows[0].id, 'reinit1');
+  } finally { await shutdown(rt); }
+});
