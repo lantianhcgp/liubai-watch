@@ -227,6 +227,9 @@ jobs:
                {"selector": ".dock-control"}),
               ("history", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400}],
                {"selector": ".head-title"}),
+              ("trash", [{"selector": ".header .hit", "waitMs": 1400},
+                         {"selector": ".menu-row", "text": "回收站", "waitMs": 1400}],
+               {"selector": ".head-title"}),
           ]
           results = []
           try:
