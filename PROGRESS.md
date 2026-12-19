@@ -1517,6 +1517,35 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3109, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮，第 46 轮回填）**：`build.yml` run #114（head `13526ff`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50480084818`）`conclusion=success`，artifact `liubai-unsigned-114`（id `17307315249`，`size_in_bytes=909610`）；自动触发 `sim-preview.yml` run #34（head `13526ff`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50480249312`）`conclusion=success`，artifact `sim-preview`（id `17306274104`，`size_in_bytes=317122`）已下载核对：`frames/web/pages-manifest.json` 20/20 `ok=true`、`frames/web/manifest.json` 6/6 `ok=true`。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+## 第 46 轮（2026-12-19）
+
+### 本轮目标
+补齐阅读页「内容版本 + 正文锚点/字号记忆」与设置读取失败边界的可自动断言缺口，并修复阅读页在设置读取失败时仍回写默认设置、可能覆盖已保存字号/位置的真实缺陷。
+
+### 本轮完成项
+- `entry/src/main/js/MainAbility/pages/read/read.js`：
+  - `onInit` 重置 `settingReady=false`；`store.settingGet` 回调仅在无错误时置 `settingReady=true`（成功返回 null 也算已读）。
+  - `remember()` 增加 `!this.settingReady` 早退：设置读取失败时正文仍按默认/路由参数正常显示，但翻页/返回/隐藏不再把默认 `normal`/`anchor=0` 写回覆盖磁盘上已保存的阅读设置。
+- `tests/pages-integration.test.mjs` 新增 1 个用例（43/43，真实 store/device/file host/reader/layout）：
+  - `read ignores stale-revision settings, restores current revision tiers and never clobbers settings after read failure`：
+    - rev1 下翻页并写入 `{revision:1,font:'large',anchor>0}`；经真实 `store.save` 更新正文得到 rev2 后重开阅读页，旧 revision 的 `large` 与旧锚点均不生效（`font='normal'`、首页起始）；
+    - 当前 revision 下三档字号 `compact`/`normal`/`large` 均可加载；
+    - 翻页后 `settingGet` 为 `{revision:2,font:'normal',anchor:anchor2}`；
+    - 注入设置文件 `readText` 失败后重开阅读页：正文仍正常加载（默认字号、首页起始），翻页并 `onHide` 后磁盘设置仍保持 `{revision:2,font:'normal',anchor:anchor2}` 未被默认值覆盖。
+
+### 验证结果（真实记录）
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=43 pass=43 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，19 个测试文件，`TOTAL tests=259 pass=258 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：exit 1，`risk_count=1`，命中历史 blob 中已移除的 `.tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js` 示例私钥模式（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
 - **CI 核对（本轮）**：待推送后补充。
 
 ### 阻塞项
@@ -1526,8 +1555,4 @@
 
 ### 下一阶段
 - 核对本轮 push 后 build 与 sim-preview 结果。
-- 继续对照 `docs/acceptance.md` 与 `docs/ui-restoration.md` 检查剩余可自动化缺口（如阅读页设置读取失败/重开恢复边界、编辑页隐藏期间保存回调不误导航），并保持逐页 hmlwsim 截图对照。
-
-### 下一阶段
-- 核对本轮 push 后 build 与 sim-preview 结果，确认新的 `marker.changed` 断言在真实 hmlwsim 驱动下通过并核对新截图。
-- 继续对照 `docs/acceptance.md` 补可自动断言缺口（如编辑页折叠/展开后正文/拼音/光标不丢失的显式集成用例、日页/历史页剩余负向分支），并逐页对照 hmlwsim 截图检查视觉细节。
+- 继续对照 `docs/acceptance.md` 检查剩余可自动化缺口（如编辑页隐藏期间保存回调不误导航、日页/历史页负向分支），并保持逐页 hmlwsim 截图对照。

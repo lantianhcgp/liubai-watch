@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T11:03:24.495Z",
+  "generatedAt": "2026-12-19T11:15:32.717Z",
   "node": "v22.23.4",
   "totals": {
     "files": 19,
-    "tests": 258,
-    "pass": 257,
+    "tests": 259,
+    "pass": 258,
     "fail": 0,
     "skipped": 1
   },
@@ -124,8 +124,8 @@
     {
       "file": "pages-integration.test.mjs",
       "exitCode": 0,
-      "tests": 42,
-      "pass": 42,
+      "tests": 43,
+      "pass": 43,
       "fail": 0,
       "skipped": 0,
       "failed": [],

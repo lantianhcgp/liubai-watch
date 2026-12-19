@@ -2096,3 +2096,68 @@ test('trash keeps deleted records across reloads with no automatic permanent del
     else await shutdown(rt);
   }
 });
+
+test('read ignores stale-revision settings, restores current revision tiers and never clobbers settings after read failure', async () => {
+  const rt = await boot();
+  try {
+    const body1 = '第一段正文。\n\n' + '这是一段用于分页的完整正文内容，不能摘要。\n'.repeat(30);
+    const saved = await call(rt.store, 'save', { id: 'revread', body: body1, created: 1700000000000 });
+    assert.equal(saved.revision, 1);
+    const read = await rt.page('read', { id: 'revread' });
+    read.onInit();
+    await until(() => read.loaded || read.message);
+    assert.equal(read.loaded, true, read.message);
+    read.turn(1);
+    await settle(rt.host);
+    const anchor1 = read.anchor;
+    assert.ok(anchor1 > 0);
+    await call(rt.store, 'settingPut', 'read-revread', { revision: 1, font: 'large', anchor: anchor1 });
+
+    const body2 = body1 + '\n' + '编辑后新增的段落内容。\n'.repeat(12);
+    const updated = await call(rt.store, 'save', { id: 'revread', body: body2, created: 1700000000000 });
+    assert.equal(updated.revision, 2);
+
+    await navGap();
+    const fresh = await rt.page('read', { id: 'revread' });
+    fresh.onInit();
+    await until(() => fresh.loaded || fresh.message);
+    assert.equal(fresh.loaded, true, fresh.message);
+    assert.equal(fresh.revision, 2);
+    assert.equal(fresh.font, 'normal', 'stale revision font must not apply');
+    assert.equal(fresh.page.start, 0, 'stale revision anchor must not apply');
+    assert.equal(fresh.text, body2);
+
+    for (const font of ['compact', 'normal', 'large']) {
+      await navGap();
+      const tier = await rt.page('read', { id: 'revread', font });
+      tier.onInit();
+      await until(() => tier.loaded || tier.message);
+      assert.equal(tier.loaded, true, tier.message);
+      assert.equal(tier.font, font);
+      tier.onDestroy();
+    }
+
+    fresh.turn(1);
+    await settle(rt.host);
+    const anchor2 = fresh.anchor;
+    assert.ok(anchor2 > 0);
+    const st2 = await call(rt.store, 'settingGet', 'read-revread');
+    assert.deepEqual(JSON.parse(JSON.stringify(st2)), { revision: 2, font: 'normal', anchor: anchor2 });
+
+    await navGap();
+    rt.host.inject('readText', /s_read-revread[01]\.json/, 'fail', 2);
+    const degraded = await rt.page('read', { id: 'revread' });
+    degraded.onInit();
+    await until(() => degraded.loaded || degraded.message);
+    assert.equal(degraded.loaded, true, degraded.message);
+    assert.equal(degraded.font, 'normal');
+    assert.equal(degraded.page.start, 0);
+    degraded.turn(1);
+    await settle(rt.host);
+    degraded.onHide();
+    await settle(rt.host);
+    const st3 = await call(rt.store, 'settingGet', 'read-revread');
+    assert.deepEqual(JSON.parse(JSON.stringify(st3)), { revision: 2, font: 'normal', anchor: anchor2 });
+    degraded.onDestroy();
+  } finally { await shutdown(rt); }
+});
