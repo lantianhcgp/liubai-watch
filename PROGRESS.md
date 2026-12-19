@@ -1320,3 +1320,37 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 第 41 轮（2026-12-19）
+
+### 本轮目标
+修复页面生命周期中两处异步竞态：菜单页 `onShow` 重读设备期间被 `onHide` 中断后，迟到的设备成功/失败/超时回调仍会改写已恢复的页面状态，且真实设备失败后隐藏会错误恢复旧可用态；列表页在回收站恢复挂起（`busy`）期间触发 `retry/refresh` 会作废恢复回调并使页面永久卡在 `busy`。补回归测试。
+
+### 本轮完成项
+- `common/shell.js`：
+  - 设备读取开始重置 `deviceFailed=false`；设备失败、超时、尺寸无效分支置 `deviceFailed=true`，成功有效分支置 `deviceFailed=false`，供页面区分“重测被中断”与“重测已真实失败”。
+- `pages/menu/menu.js`：
+  - `onHide()` 在存在未完成重测时调用 `shell.cancel(this)`（存在时）取消在途设备请求与计时器，迟到设备回调不再改写隐藏页面的 `ready/w/h/info/message`。
+  - 仅当 `!this.deviceFailed` 时恢复 `showPrev` 快照；真实设备失败/超时后隐藏保留诚实失败态（`ready=false`、`allowed=false`、错误提示），直到 `retry()` 重新初始化。
+- `common/list-page.js`：
+  - `refresh()` 增加 `p.busy` 栅栏；回收站恢复挂起期间 `retry()` 不再发起列表刷新、不作废恢复代次，恢复完成后 `busy` 正常复位并可继续分页。
+- 测试：
+  - `tests/list-menu.test.mjs` 新增 1 个用例（62/62）：`trash restore pending blocks retry refresh so busy never freezes`。
+  - `tests/pages-integration.test.mjs` 新增 1 个用例（40/40，真实 shell/device/file host）：`menu onHide cancels pending device refresh and never restores over a real failure`，覆盖迟到设备成功不改写隐藏页、取消后的 6s 超时不再触发、真实设备失败后 `onHide` 不恢复旧状态、`retry()` 恢复可用。
+
+### 验证结果（真实记录）
+- `node --test tests/list-menu.test.mjs`：exit 0，`tests=62 pass=62 fail=0`。
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=40 pass=40 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=243 pass=242 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 585, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（经本地代理 `127.0.0.1:7897`，`0a2bfe1..6bb19f2`）；GitHub Actions `build.yml` run #82（head `6bb19f2`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50440413129`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-82` 已产出（`size_in_bytes=910073`，未过期）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支、列表页空态/错误态细节，以及阅读页设置读取/锚点持久化边界。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
