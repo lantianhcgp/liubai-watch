@@ -1437,3 +1437,34 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 与 `docs/ui-restoration.md`，基于 hmlwsim 多页截图（edit / menu / history / trash 已可抓取）逐页核对视觉与交互，并补可自动断言缺口（如阅读页、日页、编辑页键盘收起/展开状态的截图驱动与断言）。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 第 43 轮（2026-12-19）
+
+### 本轮目标
+扩展 hmlwsim 多页面点击截图覆盖到此前未抓取的无记录可达状态（首页置顶过滤空态、编辑页收起键盘态、键盘工具菜单、剪切板空态），并补一条静态契约测试，确保工作流里的 Shadow DOM class 选择器与页面 HML 不漂移。
+
+### 本轮完成项
+- `.github/workflows/sim-preview.yml` 的 hmlwsim 多页截图 `shots` 由 4 个扩展到 8 个（fit3 与 rect336x480 两档，共 16 张）：
+  - 新增 `index_pinned`（点 `.filter` 置顶过滤 → `.notice` 空态提示）；
+  - 新增 `edit_folded`（写一则 → 点 `.arrow` 收起键盘 → `.folded-bar`）；
+  - 新增 `menu_tool`（写一则 → 点 `.middle .icon` 第 2 个三点工具 → `.editor-tools`）；
+  - 新增 `menu_clipboard`（工具菜单 → 点 `.tool-hit` 第 3 个粘贴 → `.empty-title` 空剪切板态）。
+  - 未新增 `menu_exit`：新建空记录未修改时点取消走 `discard()` 直接回首页，无法到达退出菜单；需输入内容后才能触发，hmlwsim 键位是图集触摸区，本轮不强行合成。
+- 新增 `tests/sim-preview-pages.test.mjs`：解析 sim-preview.yml `shots` 块内全部 `"selector"`，断言每个选择器 token 均为 class 且对应 class 存在于 `pages/*/*.hml`，并断言 8 个截图页标识齐全。
+
+### 验证结果（真实记录）
+- `node --test tests/sim-preview-pages.test.mjs`：exit 0，`tests=1 pass=1 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，19 个测试文件，`TOTAL tests=256 pass=255 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：**exit 1，risk_count=1**，命中历史 blob 中已移除的 `.tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js` 示例私钥模式（非本轮引入，延续登记）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 核对本轮 push 后 build 与 sim-preview 结果，下载 artifact 查看新增的 index_pinned / edit_folded / menu_tool / menu_clipboard 截图，逐页对照 ui-restoration.md 检查视觉与交互。
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口（阅读页/日页等无记录不可达状态的可测路径，或相关负向分支）。

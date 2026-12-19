@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T10:00:28.875Z",
+  "generatedAt": "2026-12-19T10:13:06.579Z",
   "node": "v22.23.4",
   "totals": {
-    "files": 18,
-    "tests": 255,
-    "pass": 254,
+    "files": 19,
+    "tests": 256,
+    "pass": 255,
     "fail": 0,
     "skipped": 1
   },
@@ -166,6 +166,16 @@
       "exitCode": 0,
       "tests": 14,
       "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "failed": [],
+      "skippedTests": []
+    },
+    {
+      "file": "sim-preview-pages.test.mjs",
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
       "fail": 0,
       "skipped": 0,
       "failed": [],

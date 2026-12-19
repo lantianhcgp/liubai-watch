@@ -221,10 +221,22 @@ jobs:
           # hmlwsim 渲染的节点只有 class 与原生事件监听，没有 data-* 动作属性；
           # 选择器按应用 HML 的 class 结构取（shadowRoot 内 querySelectorAll）。
           shots = [
+              ("index_pinned", [{"selector": ".filter", "waitMs": 1400}],
+               {"selector": ".notice"}),
               ("edit", [{"selector": ".new-note", "waitMs": 1400}],
                {"selector": ".body-hit"}),
+              ("edit_folded", [{"selector": ".new-note", "waitMs": 1400},
+                               {"selector": ".arrow", "waitMs": 1200}],
+               {"selector": ".folded-bar"}),
               ("menu_app", [{"selector": ".header .hit", "waitMs": 1400}],
                {"selector": ".dock-control"}),
+              ("menu_tool", [{"selector": ".new-note", "waitMs": 1400},
+                             {"selector": ".middle .icon", "nth": 1, "waitMs": 1400}],
+               {"selector": ".editor-tools"}),
+              ("menu_clipboard", [{"selector": ".new-note", "waitMs": 1400},
+                                  {"selector": ".middle .icon", "nth": 1, "waitMs": 1400},
+                                  {"selector": ".tool-hit", "nth": 2, "waitMs": 1400}],
+               {"selector": ".empty-title"}),
               ("history", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400}],
                {"selector": ".head-title"}),
               ("trash", [{"selector": ".header .hit", "waitMs": 1400},
