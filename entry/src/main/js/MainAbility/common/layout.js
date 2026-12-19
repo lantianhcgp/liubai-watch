@@ -26,10 +26,11 @@ function shapeBand(w, h, round, y0, y1, pad) {
   var x = inset + pad;
   return { x: x, width: Math.max(0, w - 2 * x) };
 }
+function headTop(h, round) { return round ? h * .079 : Math.max(20, h * .044); }
 function home(info) {
   valid(info);
   var w = info.windowWidth, h = info.windowHeight, round = info.screenShape === 'circle';
-  var hit = Math.max(46, w * .106), hy = round ? h * .079 : Math.max(20, h * .048);
+  var hit = Math.max(46, w * .106), hy = headTop(h, round);
   var head = shapeBand(w, h, round, hy, hy + hit, 8);
   var dockY = h * (round ? .908 : .838) - hit;
   var dock = shapeBand(w, h, round, dockY, dockY + hit, 12);
@@ -48,7 +49,7 @@ function reader(info, fontKey) {
   if (fontKey === undefined) fontKey = 'normal';
   if (fontKey !== 'compact' && fontKey !== 'normal' && fontKey !== 'large') throw new Error('Invalid font key');
   var w = info.windowWidth, h = info.windowHeight, round = info.screenShape === 'circle';
-  var hit = Math.max(46, w * .106), hy = round ? h * .079 : Math.max(20, h * .044);
+  var hit = Math.max(46, w * .106), hy = headTop(h, round);
   var head = shapeBand(w, h, round, hy, hy + hit, 8), top = hy + hit + 7;
   var footerY = h * .918, bottom = footerY - 6;
   var font = fontKey === 'compact' ? Math.max(20, Math.min(24, 22 * w / 412)) :
@@ -61,7 +62,7 @@ function editor(info, open) {
   valid(info);
   if (typeof open !== 'boolean') throw new Error('Invalid keyboard state');
   var w = info.windowWidth, h = info.windowHeight, round = info.screenShape === 'circle';
-  var hit = 46, hy = round ? h * .079 : Math.max(20, h * .044);
+  var hit = 46, hy = headTop(h, round);
   var head = shapeBand(w, h, round, hy, hy + hit, 8);
   var footerBottom = h * (open ? (round ? .906 : .847) : (round ? .89 : .838));
   var footY = footerBottom - 44, keysY = footY - 4 - 141;

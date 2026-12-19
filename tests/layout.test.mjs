@@ -62,6 +62,12 @@ test('reader fonts and entire line rectangles stay in contour',()=>{
     for(let y=g.top;y+g.lineHeight<=g.bottom;y+=g.lineHeight){const b=layout.shapeBand(g.w,g.h,g.round,y,y+g.lineHeight,g.pad);safe(g,b.x,y,b.width,g.lineHeight);}
   }
 });
+test('navigation header top position is identical across home, reader and editor',()=>{
+  for(const info of windows){
+    const h=layout.home(info), r=layout.reader(info,'normal'), eo=layout.editor(info,true), ec=layout.editor(info,false);
+    for(const g of [r,eo,ec]) assert.equal(g.hy,h.hy,'header top differs');
+  }
+});
 test('impossible geometry and reversed/outside bands throw instead of shrinking keys',()=>{
   assert.throws(()=>layout.editor({windowWidth:180,windowHeight:200,screenShape:'circle'},true));
   for(const args of [[0,484,false,1,3,10],[412,484,false,30,20,10],[412,484,false,-1,20,10],[412,484,false,20,500,10]]) assert.throws(()=>layout.shapeBand(...args));

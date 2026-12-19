@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T15:06:03.838Z",
+  "generatedAt": "2026-12-19T15:32:26.621Z",
   "node": "v22.23.4",
   "totals": {
     "files": 21,
-    "tests": 274,
-    "pass": 273,
+    "tests": 275,
+    "pass": 274,
     "fail": 0,
     "skipped": 1
   },
@@ -94,8 +94,8 @@
     {
       "file": "layout.test.mjs",
       "exitCode": 0,
-      "tests": 6,
-      "pass": 6,
+      "tests": 7,
+      "pass": 7,
       "fail": 0,
       "skipped": 0,
       "failed": [],
