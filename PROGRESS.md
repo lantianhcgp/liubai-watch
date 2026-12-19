@@ -1546,7 +1546,7 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：exit 1，`risk_count=1`，命中历史 blob 中已移除的 `.tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js` 示例私钥模式（历史遗留，非本轮引入）。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
-- **CI 核对（本轮）**：待推送后补充。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`13526ff..f33cad1`）；`build.yml` run #115（head `f33cad1`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50481075312`）`status=completed`、`conclusion=success`，artifact `liubai-unsigned-115`（id `17306838140`，`size_in_bytes=909662`）；自动触发 `sim-preview.yml` run #35（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50481235075`）`conclusion=success`，artifact `sim-preview`（id `17307126945`，`size_in_bytes=317138`）已下载核对：`frames/web/pages-manifest.json` 20/20 `ok=true`、`frames/web/manifest.json` 6/6 `ok=true`。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
@@ -1554,5 +1554,5 @@
 - **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
 
 ### 下一阶段
-- 核对本轮 push 后 build 与 sim-preview 结果。
+- 继续对照 `docs/acceptance.md` 检查剩余可自动化缺口（如编辑页隐藏期间保存回调不误导航、日页/历史页负向分支），并保持逐页 hmlwsim 截图对照。
 - 继续对照 `docs/acceptance.md` 检查剩余可自动化缺口（如编辑页隐藏期间保存回调不误导航、日页/历史页负向分支），并保持逐页 hmlwsim 截图对照。
