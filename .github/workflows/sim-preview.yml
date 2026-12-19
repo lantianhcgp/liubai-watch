@@ -117,28 +117,38 @@ jobs:
               process.exit(1);
             }
             await new Promise((r) => setTimeout(r, 400));
-            const findSel = (sel) => `(() => {
+            try { await evalJs("typeof DeviceFeatureTouch !== 'undefined' && DeviceFeatureTouch.enable()"); } catch {}
+            const findSel = (sel, nth, text) => `(() => {
               const host = document.getElementById('watch-content');
               const root = host && host.shadowRoot ? host.shadowRoot : document;
-              const el = root.querySelector(${JSON.stringify(sel)});
+              let els = Array.from(root.querySelectorAll(${JSON.stringify(sel)}));
+              const wantText = ${JSON.stringify(text || null)};
+              if (wantText) els = els.filter((e) => (e.textContent || '').includes(wantText));
+              const el = els[${Number(nth) || 0}];
               if (!el) return null;
               const r = el.getBoundingClientRect();
               return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, tag: el.tagName };
             })()`;
-            const waitFor = async (sel, ms) => {
+            const waitFor = async (sel, nth, text, ms) => {
               const end = Date.now() + ms;
               while (Date.now() < end) {
-                const hit = await evalJs(findSel(sel)).catch(() => null);
+                const hit = await evalJs(findSel(sel, nth, text)).catch(() => null);
                 if (hit && hit.w > 0 && hit.h > 0) return hit;
                 await new Promise((r) => setTimeout(r, 150));
               }
               return null;
             };
+            const snap = async () => {
+              const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } });
+              const { writeFileSync } = await import('fs');
+              writeFileSync(out, Buffer.from(shot.data, 'base64'));
+            };
             const logs = [];
             for (const act of actions) {
-              const hit = await waitFor(act.selector, 8000);
+              const hit = await waitFor(act.selector, act.nth, act.text, 8000);
               if (!hit) {
-                console.log(`PAGES_ERR click target missing ${act.selector}`);
+                console.log(`PAGES_ERR click target missing ${act.selector} nth=${act.nth || 0}`);
+                await snap().catch(() => {});
                 try { ws.close(); } catch {}
                 process.exit(1);
               }
@@ -151,17 +161,16 @@ jobs:
               await new Promise((r) => setTimeout(r, act.waitMs || 900));
             }
             if (marker) {
-              const m = await waitFor(marker, 8000);
+              const m = await waitFor(marker.selector, marker.nth, marker.text, 8000);
               if (!m) {
-                console.log(`PAGES_ERR marker missing ${marker} clicks=${logs.join('|')}`);
+                console.log(`PAGES_ERR marker missing ${marker.selector} clicks=${logs.join('|')}`);
+                await snap().catch(() => {});
                 try { ws.close(); } catch {}
                 process.exit(1);
               }
             }
             await new Promise((r) => setTimeout(r, 300));
-            const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } });
-            const { writeFileSync } = await import('fs');
-            writeFileSync(out, Buffer.from(shot.data, 'base64'));
+            await snap();
             console.log(`PAGES_OK ${title} clicks=${logs.join('|')}`);
             try { ws.close(); } catch {}
             process.exit(0);
@@ -208,10 +217,15 @@ jobs:
               chrome.kill(); print("ERROR: chrome debug port not ready"); sys.exit(1)
 
           profiles = [("fit3", "rect", 412, 484), ("rect336x480", "rect", 336, 480)]
+          # hmlwsim 渲染的节点只有 class 与原生事件监听，没有 data-* 动作属性；
+          # 选择器按应用 HML 的 class 结构取（shadowRoot 内 querySelectorAll）。
           shots = [
-              ("edit", [{"selector": '[data-event-click="newNote"]', "waitMs": 1200}], '[data-event-click="save"]'),
-              ("menu_app", [{"selector": '[data-event-click="appMenu"]', "waitMs": 1200}], '[data-event-click="activate"]'),
-              ("history", [{"selector": '[data-event-click="history"]', "waitMs": 1200}], '[data-event-click="monthPrev"]'),
+              ("edit", [{"selector": ".new-note", "waitMs": 1400}],
+               {"selector": ".folded-bar"}),
+              ("menu_app", [{"selector": ".header .hit", "waitMs": 1400}],
+               {"selector": ".dock-control"}),
+              ("history", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400}],
+               {"selector": ".head-title"}),
           ]
           results = []
           try:
