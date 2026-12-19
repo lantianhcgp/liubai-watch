@@ -31,3 +31,6 @@ __pycache__/
 # loop 运行日志/哨兵(不入库)
 loop-run.log
 *.sentinel
+
+# 模拟器预览产物（本地查看用，不入库）
+sim-preview-out/
