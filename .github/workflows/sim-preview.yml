@@ -67,10 +67,11 @@ jobs:
         working-directory: _sim
         run: |
           cat > pages-drive.js <<'JS'
-          const [pageUrl, out, wStr, hStr, portArg, actionsArg, marker, tmoArg] = process.argv.slice(2);
+          const [pageUrl, out, wStr, hStr, portArg, actionsArg, markerArg, tmoArg] = process.argv.slice(2);
           const PORT = parseInt(portArg, 10), TIMEOUT = parseInt(tmoArg || '45000', 10);
           const W = parseInt(wStr, 10), H = parseInt(hStr, 10);
           const actions = JSON.parse(actionsArg || '[]');
+          const marker = markerArg ? JSON.parse(markerArg) : null;
           async function main() {
             try {
               const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
@@ -238,7 +239,7 @@ jobs:
                       try:
                           r = subprocess.run(
                               ["node", "pages-drive.js", url, out, str(w), str(h), str(dport),
-                               json.dumps(actions), marker, "45000"],
+                               json.dumps(actions), json.dumps(marker), "45000"],
                               capture_output=True, text=True, timeout=90)
                           stdout = (r.stdout or "").strip()
                           stderr = (r.stderr or "").strip()
