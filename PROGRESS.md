@@ -1118,6 +1118,7 @@
 - `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 521, "risk_count": 0, "risks": []}`。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
 - **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`44a0378..5c0715b`）；GitHub Actions `build.yml` run #66（head `5c0715b`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50422227171`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-66` 已产出（`size_in_bytes=908209`，未过期）。
+- **CI 核对（PROGRESS 记录提交 `e08b557`）**：push 成功（`5c0715b..e08b557`），触发 run #67（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50422465173`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-67` 已产出（`size_in_bytes=908318`，未过期）。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
