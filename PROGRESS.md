@@ -1195,3 +1195,35 @@
 ### 下一阶段
 - 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支及列表页空态/错误态细节。
 - 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
+## 第 37 轮（2026-12-19）
+
+### 本轮目标
+修复菜单页 `onShow` 重测设备期间的隐藏/重入竞态：迟到的设备回调会把已隐藏页面重新置为可用并请求焦点，或页面在重测中被隐藏/再次触发 `onShow` 后永久停留在 `allowed=false` 不可操作状态；补回归测试。
+
+### 本轮完成项
+- 实际复现：
+  - `onShow()` 先将 `allowed=false` 再调用 `shell.init`，若页面在设备回调前 `onHide()`，迟到回调仍执行 `measure`/`paint` 并调用 `shell.focus`（隐藏页被重新激活并排程焦点），且隐藏期间 `allowed` 保持 `false`，下次 `onShow()` 直接早退只聚焦，页面卡在加载态。
+  - 重测未完成时再次触发 `onShow()`：因 `allowed` 已被首次重测置为 `false`，第二次 `onShow()` 直接早退，第一次的迟到回调若被丢弃则页面永久不可用。
+- `pages/menu/menu.js`：
+  - 新增 `showGen` 重测代次与 `showPending`/`showPrev` 快照；`onShow` 每次递增 `showGen`，仅在 `!allowed && !showPending` 时保持原有聚焦早退；重测开始前保存当前 `ready/w/h/info/message` 快照，回调须匹配 `alive/gen/showGen` 才应用测量结果。
+  - `onHide` 递增 `showGen` 使在途重测回调失效；若存在未完成重测则恢复快照状态（`allowed=true`），避免隐藏/重入后卡在不可用态。
+  - `onInit`/`onDestroy` 清理 `showPending`/`showPrev`，销毁时递增 `showGen`。
+- 测试：`tests/list-menu.test.mjs` 新增 2 个用例（60/60）：
+  - `menu onShow measurement discarded after hide restores prior usable state`：隐藏后恢复可用状态与消息，迟到回调不再触发聚焦或改状态，再次 `onShow` 使用新几何。
+  - `menu repeated onShow while measuring ignores stale callback and applies latest geometry`：重入 `onShow` 忽略旧回调、应用最新设备几何且不会卡在 `allowed=false`。
+
+### 验证结果（真实记录）
+- `node --test tests/list-menu.test.mjs`：exit 0，`tests=60 pass=60 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=233 pass=232 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 552, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支及列表页空态/错误态细节。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
