@@ -65,4 +65,8 @@ for (const page of ['index_pinned', 'edit', 'edit_type', 'edit_folded', 'menu_ap
   assert.ok(block.includes(`("${page}",`), `missing hmlwsim screenshot page "${page}"`);
 }
 
+for (const profile of ['("fit3", "rect", 412, 484)', '("rect336x480", "rect", 336, 480)', '("circle454", "circle", 454, 454)', '("circle390", "circle", 390, 390)']) {
+  assert.ok(yml.includes(profile), `missing hmlwsim resolution profile ${profile}`);
+}
+
 console.log('PASS hmlwsim pages shots selectors match page HML classes');

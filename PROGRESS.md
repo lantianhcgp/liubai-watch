@@ -1646,7 +1646,7 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3196, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
-- **CI 核对（本轮）**：待推送后补充。
+- **CI 核对（本轮，第 50 轮回填）**：`build.yml` run #133（head `571fae9`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50515163721`）`status=completed`、`conclusion=success`，artifact `liubai-unsigned-133`（id `17320382580`，`size_in_bytes=911587`）；自动触发 `sim-preview.yml` run #53（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50515395828`）`status=completed`、`conclusion=success`，artifact `sim-preview`（id `17320642740`，`size_in_bytes=317153`）已下载核对：`frames/web/pages-manifest.json` 20/20 `ok=true`、`frames/web/manifest.json` 6/6 `ok=true`。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
@@ -1655,3 +1655,29 @@
 
 ### 下一阶段
 - 推送后核对本轮 CI（build + sim-preview）并回填；继续对照 `docs/acceptance.md` 与 hmlwsim 多页截图检查剩余可自动化缺口与视觉一致性。
+
+## 第 50 轮（2026-12-20）
+
+### 本轮目标
+把 hmlwsim 逐页截图从 2 档方屏扩展到验收要求的全部 4 档分辨率（新增 circle454 与 circle390 圆形屏），补齐圆形遮罩下的逐页视觉证据，并强化 `sim-preview.yml` 契约测试；同时回填第 49 轮 CI 结果。
+
+### 本轮完成项
+- `.github/workflows/sim-preview.yml` 的 pages-drive profiles 新增 `("circle454", "circle", 454, 454)` 与 `("circle390", "circle", 390, 390)`；逐页截图计划由 10 页 × 2 档扩展为 10 页 × 4 档（40 张，`pages-manifest.json` 40 条），圆形页文件名带 `_circle454` / `_circle390` 后缀，仍按同一套真实指针点击动作与 marker 状态断言执行。
+- `tests/sim-preview-pages.test.mjs`：新增断言，要求 `sim-preview.yml` 同时包含 `fit3 412×484`、`rect336x480`、`circle454`、`circle390` 四档 profile（与 `docs/ui-restoration.md` / `docs/acceptance.md` 的四档验收分辨率一致）。
+- 回填第 49 轮 CI 核对结果（build run #133 成功并产出 `liubai-unsigned-133`；sim-preview run #53 成功，20/20 多页截图 `ok=true`、6/6 首页 `ok=true`）。
+
+### 验证结果（真实记录）
+- `node --test tests/sim-preview-pages.test.mjs`：exit 0，`tests=1 pass=1 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，21 个测试文件，`TOTAL tests=277 pass=276 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3201, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 推送后核对本轮 CI（build + sim-preview 40 张多页截图）并回填；抽查圆形屏逐页截图对照 `docs/ui-restoration.md`，继续对照 `docs/acceptance.md` 检查剩余可自动化缺口。

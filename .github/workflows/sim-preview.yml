@@ -229,7 +229,8 @@ jobs:
           else:
               chrome.kill(); print("ERROR: chrome debug port not ready"); sys.exit(1)
 
-          profiles = [("fit3", "rect", 412, 484), ("rect336x480", "rect", 336, 480)]
+          profiles = [("fit3", "rect", 412, 484), ("rect336x480", "rect", 336, 480),
+                      ("circle454", "circle", 454, 454), ("circle390", "circle", 390, 390)]
           # hmlwsim 渲染的节点只有 class 与原生事件监听，没有 data-* 动作属性；
           # 选择器按应用 HML 的 class 结构取（shadowRoot 内 querySelectorAll）。
           # marker 除定位元素外再核对界面文案；changed=true 还要求最后一次点击确实改变了该元素 DOM，
