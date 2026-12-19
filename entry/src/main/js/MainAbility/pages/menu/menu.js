@@ -8,7 +8,7 @@ function control(a,t,icon,emphasis){return {action:a,label:t,icon:icon||'',empha
 function anchorOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.floor(v)):0;}
 function revisionOf(v){return typeof v==='number'&&isFinite(v)?Math.max(0,Math.floor(v)):0;}
 function isObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
-function afterOp(p,gen,fn){if(!p.alive||p.gen!==gen)return;if(p.showPending){p.deferred=fn;return;}if(!p.ready||!p.allowed)return;fn();}
+function afterOp(p,gen,fn){if(!p.alive||p.gen!==gen)return;if(p.showPending||p.hidden){p.deferred=fn;return;}if(!p.ready||!p.allowed)return;fn();}
 function sessionOk(s,id){return isObj(s)&&typeof s.id==='string'&&s.id===id&&typeof s.text==='string';}
 function draftOk(d){if(!isObj(d))return false;if(d.body!==undefined&&typeof d.body!=='string')return false;if(d.text!==undefined&&typeof d.text!=='string')return false;if(typeof d.body!=='string'&&typeof d.text!=='string')return false;if(typeof d.body==='string'&&typeof d.text==='string'&&d.body!==d.text)return false;return (typeof d.text==='string'&&d.text.length>0)||(typeof d.body==='string'&&d.body.length>0)||(typeof d.pinyin==='string'&&d.pinyin.length>0);}
 export default {
@@ -16,7 +16,7 @@ export default {
  onInit:function(){
   var p=this;this.alive=true;this.gen=(this.gen||0)+1;var gen=this.gen;
   this.params=shell.params(this);this.mode=this.params.mode||'app';
-  this.ready=false;this.allowed=false;this.busy=false;this.message='';this.loading=true;this.showPending=false;this.showPrev=null;this.deferred=null;
+  this.ready=false;this.allowed=false;this.busy=false;this.message='';this.loading=true;this.showPending=false;this.showPrev=null;this.deferred=null;this.hidden=false;
   this.w=0;this.h=0;this.info=null;
   this.rows=[];this.displayRows=[];this.visibleRows=[];this.fonts=[];this.dock=[];this.offset=0;this.hint='';this.quiet=false;this.empty=false;
   if(['app','read','record','tool','confirm','exit','clipboard'].indexOf(this.mode)<0){this.loading=false;this.message='Invalid menu mode';return;}
@@ -143,8 +143,8 @@ export default {
  },
  back:function(){if(!this.allowed||!this.ready||this.busy)return;if(this.mode==='read')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='record'||this.mode==='confirm')shell.nav(this,'read',{id:this.id,anchor:this.anchor,font:this.font});else if(this.mode==='tool'||this.mode==='exit'||this.mode==='clipboard')shell.nav(this,'edit',{id:this.id});else shell.nav(this,'index',{});},
  retry:function(){this.onInit();},
- onShow:function(){var p=this,gen=this.gen,show=(this.showGen=(this.showGen||0)+1);if(!this.alive)return;if(!this.allowed&&!this.showPending){shell.focus(this);return;}if(!this.showPending)this.showPrev={ready:this.ready,w:this.w,h:this.h,info:this.info,message:this.message};this.showPending=true;this.allowed=false;shell.init(this,function(info){if(!p.alive||p.gen!==gen||p.showGen!==show)return;p.showPending=false;p.showPrev=null;try{p.measure(info);}catch(e){p.deferred=null;p.ready=false;p.w=0;p.h=0;p.info=null;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.allowed=true;p.paint();var d=p.deferred;p.deferred=null;if(d)d();});},
- onHide:function(){this.showGen=(this.showGen||0)+1;this.deferred=null;if(this.showPending){this.showPending=false;if(shell.cancel)shell.cancel(this);var s=this.showPrev;this.showPrev=null;if(s&&!this.deviceFailed){this.ready=s.ready;this.w=s.w;this.h=s.h;this.info=s.info;this.message=s.message;this.allowed=true;}}shell.clear(this);},
- onDestroy:function(){this.alive=false;this.gen++;this.showGen=(this.showGen||0)+1;this.showPending=false;this.showPrev=null;this.deferred=null;this.allowed=false;this.busy=false;this.ready=false;this.info=null;this.rows=[];this.visibleRows=[];this.displayRows=[];this.fonts=[];this.toolControls=[];this.dock=[];if(shell.cancel)shell.cancel(this);else shell.clear(this);},
+ onShow:function(){var p=this,gen=this.gen,show=(this.showGen=(this.showGen||0)+1);if(!this.alive)return;this.hidden=false;if(!this.allowed&&!this.showPending){shell.focus(this);return;}if(!this.showPending)this.showPrev={ready:this.ready,w:this.w,h:this.h,info:this.info,message:this.message};this.showPending=true;this.allowed=false;shell.init(this,function(info){if(!p.alive||p.gen!==gen||p.showGen!==show)return;p.showPending=false;p.showPrev=null;try{p.measure(info);}catch(e){p.deferred=null;p.ready=false;p.w=0;p.h=0;p.info=null;p.allowed=false;p.message='\u8bbe\u5907\u5c3a\u5bf8\u4e0d\u53ef\u7528\uff0c\u70b9\u6309\u91cd\u8bd5';return;}p.allowed=true;p.paint();var d=p.deferred;p.deferred=null;if(d)d();});},
+ onHide:function(){this.hidden=true;this.showGen=(this.showGen||0)+1;this.deferred=null;if(this.showPending){this.showPending=false;if(shell.cancel)shell.cancel(this);var s=this.showPrev;this.showPrev=null;if(s&&!this.deviceFailed){this.ready=s.ready;this.w=s.w;this.h=s.h;this.info=s.info;this.message=s.message;this.allowed=true;}}shell.clear(this);},
+ onDestroy:function(){this.alive=false;this.hidden=true;this.gen++;this.showGen=(this.showGen||0)+1;this.showPending=false;this.showPrev=null;this.deferred=null;this.allowed=false;this.busy=false;this.ready=false;this.info=null;this.rows=[];this.visibleRows=[];this.displayRows=[];this.fonts=[];this.toolControls=[];this.dock=[];if(shell.cancel)shell.cancel(this);else shell.clear(this);},
  onBackPress:function(){this.back();return true;}
 };
