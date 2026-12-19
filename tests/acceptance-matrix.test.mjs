@@ -90,3 +90,13 @@ test('verified rows do not reference skipped external-reference test', () => {
       `row ${row.n}: skipped external-reference test must not back a 已验证 row`);
   }
 });
+
+test('CI build workflow runs the node regression gate before compile and uploads results', () => {
+  const build = fs.readFileSync(path.join(root, '.github/workflows/build.yml'), 'utf8');
+  const gate = build.indexOf('run: node scripts/run-tests.mjs');
+  const compile = build.indexOf('run: bash scripts/build.sh');
+  assert.ok(gate > -1, 'build.yml must run node scripts/run-tests.mjs');
+  assert.ok(compile > -1, 'build.yml must still run bash scripts/build.sh');
+  assert.ok(gate < compile, 'regression gate must run before compile so failures block the build');
+  assert.ok(build.includes('liubai-test-logs-${{ github.run_number }}'), 'build.yml must upload test-logs results');
+});

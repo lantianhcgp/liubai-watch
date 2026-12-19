@@ -1681,3 +1681,37 @@
 
 ### 下一阶段
 - 推送后核对本轮 CI（build + sim-preview 40 张多页截图）并回填；抽查圆形屏逐页截图对照 `docs/ui-restoration.md`，继续对照 `docs/acceptance.md` 检查剩余可自动化缺口。
+
+## 第 51 轮（2026-12-20）
+
+### 本轮目标
+把完整 node 回归套件（含验收矩阵自动核验）接入 CI `build.yml` 构建链，使每次 push 在编译前真实执行测试并上传 `test-logs/results.json`，补齐对应契约测试；并核对/补记此前 loop round 9-16 自动 checkpoint 的内容与 CI 结果。
+
+### 此前 checkpoint 核对（`5bfb7af..65b3414`，loop round 9-16）
+- round 9-12：刷新 `test-logs/results.json`/`results.log`；round 12（`1f9f4dc`）调整 `.github/workflows/sim-preview.yml` 与 `tests/sim-preview-pages.test.mjs`。
+- round 13（`092dd1f`）：新增 `tests/acceptance-matrix.test.mjs`（核对 50 项矩阵与 `docs/acceptance.md` 逐项一致、状态/证据格式、测试引用真实存在、skip 用例不支撑「已验证」）；新增 `docs/acceptance-matrix.md` 逐项验收矩阵。
+- round 14（`90e53fc`）：`scripts/verify-source.py` 加入图片解码预算校验（单图/单页/总预算），新增 `tests/image-budget.test.mjs`（3 用例）并接入 CI 构建链。
+- round 15（`446cfc5`）：新增 `tests/secret-worktree.test.mjs`（3 用例），校验工作树无密钥/证书/真实正文类文件。
+- round 16（`65b3414`）：`scripts/run-tests.mjs` 增加验收矩阵引用核验（输出 `ACCEPTANCE_MATRIX_OK verified_rows=34 test_refs=86`，引用文件失败/用例未通过/被 skip 时退出非零）；`docs/acceptance-matrix.md` 更新 CI 证据（build run 139、sim-preview run 59 的 13 态 × 4 档 52/52 ok）。
+- checkpoint 核对时当前 head `65b3414` CI：`build.yml` run #140（`50526689212`）`conclusion=success`；`sim-preview.yml` run #60（`50526888150`）当时 `in_progress`，待完成后回填。
+
+### 本轮完成项
+- `.github/workflows/build.yml`：在 compile 之前新增 `Node regression tests`（`node scripts/run-tests.mjs`）与 `Upload test logs`（`if: always()` 上传 `test-logs/results.json` 为 artifact `liubai-test-logs-<run_number>`）；回归测试失败即阻断后续编译与 `.app` 上传。
+- `tests/acceptance-matrix.test.mjs` 新增 1 个用例（5/5）：`CI build workflow runs the node regression gate before compile and uploads results` —— 断言 build.yml 在 `bash scripts/build.sh` 之前执行 `node scripts/run-tests.mjs` 且上传 `liubai-test-logs-<run>`。
+- `docs/acceptance-matrix.md` 第 33 行证据补充 CI 回归门禁说明与新测试引用。
+
+### 验证结果（真实记录）
+- `node --test tests/acceptance-matrix.test.mjs`：exit 0，`tests=5 pass=5 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，24 个测试文件，`TOTAL tests=288 pass=287 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对），`ACCEPTANCE_MATRIX_OK verified_rows=34 test_refs=86`；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings, image decode budget max=533520 page=menu:195760 total=2407080`。
+- `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3227, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 推送后核对 CI build 是否在编译前真实跑通 node 回归并上传 `liubai-test-logs-<run>`，回填结果；继续对照 `docs/acceptance.md` 与 hmlwsim 截图检查剩余缺口。

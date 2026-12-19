@@ -10,6 +10,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Node regression tests
+        run: node scripts/run-tests.mjs
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liubai-test-logs-${{ github.run_number }}
+          path: test-logs/results.json
+          if-no-files-found: ignore
       - name: System dependencies
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev
       - name: Download actual HarmonyOS compiler
