@@ -15,6 +15,7 @@
 - 构建验证以 CI 为准：`liubai-watch` 的 `.github/workflows/build.yml` 在 push 时云端装 CLT 6.1.1.280 并跑 `scripts/build.sh`，产物 artifact `liubai-unsigned-<run>`；本机无 SDK 属正常，不算阻塞。每轮 push 后核对 CI 结果（成功/失败、artifact 是否产出），写入 PROGRESS.md，不得伪造。
 - 铁律：不得伪造测试/构建结果；未真实验证的项不得勾选；token/密码/证书/真实正文不得写入任何文件；真机/AGC 签名等本机无法完成的项记为阻塞并继续其它可做部分。
 - 设计以 ui-restoration.md + acceptance.md 为唯一依据，不自行发挥。
+- ★绝对禁止：不要修改 `loop-driver.sh`、`loop.prompt.txt`、`TASK.md` 或任何 loop 控制/提示文件。驱动器脚本已从工作目录移出到 `C:/Users/Administrator/liubai-loop-driver.sh`，上一轮就是因为改了驱动器脚本导致 loop 崩溃。若发现 push 命令或代理参数有问题，只在你的回复里说明，不要去改驱动器文件。本轮只改应用源码、测试与 PROGRESS.md。
 
 完成判定：
 - 只有当全部阶段完成且验收门禁逐项核过（可自动化的均已验证通过，不可自动化的已明确登记为阻塞）时，在 PROGRESS.md 末尾写入确切一行：TASK_COMPLETE
