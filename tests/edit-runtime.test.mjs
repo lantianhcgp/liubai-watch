@@ -477,6 +477,29 @@ test('unchanged save reports draft clear failure and retry completes navigation'
   assert.equal(state.session, null);
 });
 
+test('editor tools navigation is fenced while save is pending and resumes after failure', () => {
+  const saveQueue = [];
+  const { page: p, calls, state } = loadEdit({ params: { action: 'new' }, saveQueue });
+  p.onInit();
+  p.text = 'hello body';
+  p.kb.setText('hello body');
+  p.changed(p.kb.snapshot());
+  p.save();
+  assert.equal(p.saving, true);
+  const navsBefore = calls.filter(c => c[0] === 'nav').length;
+  p.tools();
+  assert.equal(calls.filter(c => c[0] === 'nav').length, navsBefore, 'tools must not leave while save is pending');
+  assert.equal(state.session && state.session.text, 'hello body');
+  saveQueue.shift()(new Error('disk full'));
+  assert.equal(p.saving, false);
+  assert.match(p.message, /没存上/);
+  p.tools();
+  assert.equal(calls.at(-1)[0], 'nav');
+  assert.equal(calls.at(-1)[1], 'menu');
+  assert.equal(calls.at(-1)[2].mode, 'tool');
+  assert.equal(state.session.text, 'hello body');
+});
+
 test('non-string route id is discarded instead of loading an invalid record', () => {
   for (const id of [7, {}, [], true]) {
     const { page: p, calls } = loadEdit({ params: { id } });
