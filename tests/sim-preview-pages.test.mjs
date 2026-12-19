@@ -11,20 +11,37 @@ const block = yml.slice(start, end);
 
 const pagesDir = path.join(root, 'entry/src/main/js/MainAbility/pages');
 const classTokens = new Set();
+const uiSources = [];
+function decodeUi(text) {
+  return text
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(parseInt(d, 10)));
+}
 for (const page of fs.readdirSync(pagesDir)) {
   const dir = path.join(pagesDir, page);
   if (!fs.statSync(dir).isDirectory()) continue;
   for (const file of fs.readdirSync(dir)) {
+    const full = path.join(dir, file);
+    if (file.endsWith('.js')) uiSources.push(decodeUi(fs.readFileSync(full, 'utf8')));
     if (!file.endsWith('.hml')) continue;
-    const hml = fs.readFileSync(path.join(dir, file), 'utf8');
+    const hml = fs.readFileSync(full, 'utf8');
+    uiSources.push(decodeUi(hml));
     for (const m of hml.matchAll(/class="([^"]*)"/g)) {
       for (const token of m[1].trim().split(/\s+/)) if (token) classTokens.add(token);
     }
   }
 }
+const uiText = uiSources.join('\n');
+const commonDir = path.join(root, 'entry/src/main/js/MainAbility/common');
+const commonText = fs.readdirSync(commonDir)
+  .filter((f) => f.endsWith('.js'))
+  .map((f) => decodeUi(fs.readFileSync(path.join(commonDir, f), 'utf8')))
+  .join('\n');
+const allUiText = uiText + '\n' + commonText;
 
 const selectors = [...block.matchAll(/"selector":\s*"([^"]+)"/g)].map((m) => m[1]);
-assert.ok(selectors.length >= 16, 'expected selector targets for both actions and markers across pages');
+assert.ok(selectors.length >= 20, 'expected selector targets for both actions and markers across pages');
 for (const sel of selectors) {
   for (const part of sel.trim().split(/\s+/)) {
     assert.ok(part.startsWith('.'), `selector token must be class-based: ${sel}`);
@@ -33,7 +50,13 @@ for (const sel of selectors) {
   }
 }
 
-for (const page of ['index_pinned', 'edit', 'edit_folded', 'menu_app', 'menu_tool', 'menu_clipboard', 'history', 'trash']) {
+const texts = [...block.matchAll(/"text":\s*"([^"]+)"/g)].map((m) => m[1]);
+assert.ok(texts.length >= 8, 'expected marker/action text assertions across hmlwsim pages');
+for (const text of texts) {
+  assert.ok(allUiText.includes(text), `hmlwsim text assertion "${text}" is missing from page JS/HML copy`);
+}
+
+for (const page of ['index_pinned', 'edit', 'edit_type', 'edit_folded', 'menu_app', 'menu_tool', 'menu_clipboard', 'history', 'history_prev', 'trash']) {
   assert.ok(block.includes(`("${page}",`), `missing hmlwsim screenshot page "${page}"`);
 }
 

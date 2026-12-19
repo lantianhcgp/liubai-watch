@@ -220,28 +220,35 @@ jobs:
           profiles = [("fit3", "rect", 412, 484), ("rect336x480", "rect", 336, 480)]
           # hmlwsim 渲染的节点只有 class 与原生事件监听，没有 data-* 动作属性；
           # 选择器按应用 HML 的 class 结构取（shadowRoot 内 querySelectorAll）。
+          # marker 除定位元素外再核对界面文案，确保截图确实处于预期状态而非仅元素存在。
           shots = [
               ("index_pinned", [{"selector": ".filter", "waitMs": 1400}],
-               {"selector": ".notice"}),
+               {"selector": ".notice", "text": "还没有置顶的记录"}),
               ("edit", [{"selector": ".new-note", "waitMs": 1400}],
                {"selector": ".body-hit"}),
+              ("edit_type", [{"selector": ".new-note", "waitMs": 1400},
+                             {"selector": ".key-mode", "waitMs": 1400}],
+               {"selector": ".key-mode"}),
               ("edit_folded", [{"selector": ".new-note", "waitMs": 1400},
                                {"selector": ".arrow", "waitMs": 1200}],
-               {"selector": ".folded-bar"}),
+               {"selector": ".folded-bar", "text": "展开键盘"}),
               ("menu_app", [{"selector": ".header .hit", "waitMs": 1400}],
-               {"selector": ".dock-control"}),
+               {"selector": ".dock-control", "text": "返回随记"}),
               ("menu_tool", [{"selector": ".new-note", "waitMs": 1400},
                              {"selector": ".middle .icon", "nth": 1, "waitMs": 1400}],
-               {"selector": ".editor-tools"}),
+               {"selector": ".editor-tools", "text": "前移"}),
               ("menu_clipboard", [{"selector": ".new-note", "waitMs": 1400},
                                   {"selector": ".middle .icon", "nth": 1, "waitMs": 1400},
                                   {"selector": ".tool-hit", "nth": 2, "waitMs": 1400}],
-               {"selector": ".empty-title"}),
+               {"selector": ".empty-title", "text": "这里还没有内容"}),
               ("history", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400}],
-               {"selector": ".head-title"}),
+               {"selector": ".head-title", "text": "按日回看"}),
+              ("history_prev", [{"selector": ".dock .nav", "nth": 1, "waitMs": 1400},
+                                {"selector": ".section .hit", "waitMs": 1400}],
+               {"selector": ".section"}),
               ("trash", [{"selector": ".header .hit", "waitMs": 1400},
                          {"selector": ".menu-row", "text": "回收站", "waitMs": 1400}],
-               {"selector": ".head-title"}),
+               {"selector": ".head-title", "text": "回收站"}),
           ]
           results = []
           try:
