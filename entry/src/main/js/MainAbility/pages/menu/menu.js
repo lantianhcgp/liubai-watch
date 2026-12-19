@@ -131,7 +131,7 @@ export default {
   }else if(a==='pin'){
    this.busy=true;store.flag(this.id,{pinned:!this.pinned},function(e){if(!live()||failed(e))return;shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
   }else if(a==='copy'){
-   this.busy=true;store.load(this.id,function(e,n){if(!live()||failed(e))return;if(!session.clipboardPut(n&&n.body)){p.busy=false;p.message='\u590d\u5236\u8d85\u51fa\u5e94\u7528\u5185\u4e0a\u9650';return;}p.message='\u5df2\u590d\u5236\u5230\u5e94\u7528\u5185';shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
+   this.busy=true;store.load(this.id,function(e,n){if(!live()||failed(e))return;if(!isObj(n)||n.id!==p.id||typeof n.body!=='string'||!n.body){p.busy=false;p.message='\u8bb0\u5f55\u6570\u636e\u635f\u574f';return;}if(!session.clipboardPut(n.body)){p.busy=false;p.message='\u590d\u5236\u8d85\u51fa\u5e94\u7528\u5185\u4e0a\u9650';return;}p.message='\u5df2\u590d\u5236\u5230\u5e94\u7528\u5185';shell.nav(p,'read',{id:p.id,anchor:p.anchor,font:p.font});});
   }else if(a==='trash')shell.nav(this,'trash',{});
   else if(a==='draft'){
    this.busy=true;store.draftGet(function(e,d){if(!live()||failed(e))return;if(!draftOk(d)){p.busy=false;p.message='\u6ca1\u6709\u8349\u7a3f';return;}shell.nav(p,'edit',{id:typeof d.id==='string'?d.id:'',draft:true});});

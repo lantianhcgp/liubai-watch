@@ -173,10 +173,10 @@ test('edit retry invalidates stale record loads and clears old message', () => {
   p.retry();
   const second = loads.shift();
   assert.equal(loads.length, 0);
-  first.cb(null, { body: 'stale body', created: 1, revision: 1 });
+  first.cb(null, { id: 'a', body: 'stale body', created: 1, revision: 1 });
   assert.equal(p.text, '');
   assert.equal(p.kb, null);
-  second.cb(null, { body: 'fresh body', created: 1, revision: 2 });
+  second.cb(null, { id: 'a', body: 'fresh body', created: 1, revision: 2 });
   assert.equal(p.text, 'fresh body');
   assert.ok(p.kb);
   assert.equal(sessionValue.id, 'a');
@@ -234,7 +234,7 @@ test('edit retry releases old keyboard, resets saving, and ignores late keyboard
   };
   const p = loadPage('edit', mocks);
   p.onInit();
-  loads.shift().cb(null, { body: 'first body', created: 1, revision: 1 });
+  loads.shift().cb(null, { id: 'a', body: 'first body', created: 1, revision: 1 });
   assert.equal(p.text, 'first body');
   assert.equal(keyboards.length, 1);
   const oldKb = keyboards[0];
@@ -249,7 +249,7 @@ test('edit retry releases old keyboard, resets saving, and ignores late keyboard
   assert.equal(p.text, '');
   oldKb.opts.onError(new Error('late error'));
   assert.equal(p.message, '');
-  loads.shift().cb(null, { body: 'second body', created: 1, revision: 2 });
+  loads.shift().cb(null, { id: 'a', body: 'second body', created: 1, revision: 2 });
   assert.equal(p.text, 'second body');
   assert.equal(keyboards.length, 2);
 });
@@ -453,7 +453,7 @@ test('edit discard is blocked during save and stale draft clears are ignored', (
     '../../common/utf8': utf8
   });
   p.onInit();
-  loads.shift()(null, { body: 'one', created: 1, revision: 1 });
+  loads.shift()(null, { id: 'a', body: 'one', created: 1, revision: 1 });
   p.saving = true;
   p.discard();
   assert.equal(clears.length, 0);
@@ -649,7 +649,7 @@ test('edit load, readiness and draft failures enter honest retryable loading sta
   assert.equal(a.p.w, 0); assert.equal(a.p.h, 0);
   assert.match(a.p.message, /Record not found/);
   a.p.retry();
-  loads.shift()(null, { body: 'ok', created: 1, revision: 1 });
+  loads.shift()(null, { id: 'x', body: 'ok', created: 1, revision: 1 });
   assert.equal(a.p.ready, true);
   assert.equal(a.p.text, 'ok');
   assert.ok(a.p.kb);

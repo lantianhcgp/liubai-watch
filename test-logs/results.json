@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T02:28:35.317Z",
+  "generatedAt": "2026-12-19T02:40:26.189Z",
   "node": "v22.23.4",
   "totals": {
     "files": 18,
-    "tests": 233,
-    "pass": 232,
+    "tests": 236,
+    "pass": 235,
     "fail": 0,
     "skipped": 1
   },
@@ -12,8 +12,8 @@
     {
       "file": "edit-runtime.test.mjs",
       "exitCode": 0,
-      "tests": 15,
-      "pass": 15,
+      "tests": 17,
+      "pass": 17,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -104,8 +104,8 @@
     {
       "file": "list-menu.test.mjs",
       "exitCode": 0,
-      "tests": 60,
-      "pass": 60,
+      "tests": 61,
+      "pass": 61,
       "fail": 0,
       "skipped": 0,
       "failed": [],

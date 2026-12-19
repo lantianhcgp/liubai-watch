@@ -679,3 +679,14 @@ test('list empty states use distinct copy and clear stale errors',()=>{
  assert.equal(recovered.p.empty,true);
  assert.equal(recovered.p.emptyText,'\u6ca1\u6709\u5220\u6389\u7684\u8bb0\u5f55');
 });
+test('record copy rejects malformed loaded records without touching clipboard or navigating', () => {
+  for (const bad of [null, {}, { id: 'other', body: 'secret' }, { id: 'a' }, { id: 'a', body: 5 }, { id: 'a', body: '' }]) {
+    const f = fixture('menu', { mode: 'record', id: 'a' });
+    f.store.load = (id, cb) => cb(null, bad);
+    f.p.choose('copy');
+    assert.equal(f.p.busy, false);
+    assert.equal(f.session.clipboardValues().length, 0);
+    assert.equal(f.calls.filter(x => x[0] === 'nav').length, 0);
+    assert.match(f.p.message, /记录数据损坏/);
+  }
+});

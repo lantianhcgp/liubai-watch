@@ -65,11 +65,11 @@ function loadEdit(options = {}) {
   };
   const drafts = [];
   const store = {
-    load(id, cb) { calls.push(['load', id]); cb(null, { body: 'loaded body', created: 1, revision: 3 }); },
+    load(id, cb) { calls.push(['load', id]); if (options.loadQueue) { options.loadQueue.push(cb); return; } cb(null, { id, body: 'loaded body', created: 1, revision: 3 }); },
     draftGet(cb) { calls.push(['draftGet']); cb(null, options.draft || null); },
     draftPut(d, cb) { drafts.push(d); calls.push(['draftPut', d]); if (state.draftFail) cb(new Error('disk full')); else cb(null); },
     draftClear(cb) { calls.push(['draftClear']); if (state.draftClearFail) cb(new Error('draft clear failed')); else cb(null); },
-    save(r, cb) { calls.push(['save', r]); if (state.saveFail) cb(new Error('disk full')); else cb(null, { id: r.id || 'new' }); }
+    save(r, cb) { calls.push(['save', r]); if (options.saveQueue) { options.saveQueue.push(cb); return; } if (state.saveFail) cb(new Error('disk full')); else cb(null, { id: r.id || 'new' }); }
   };
   const utf8 = { bytes(s) { return Buffer.byteLength(s, 'utf8'); } };
   const mocks = {
@@ -432,5 +432,61 @@ test('non-string route id is discarded instead of loading an invalid record', ()
     assert.equal(p.id, '');
     assert.equal(p.title, '写一条');
     assert.equal(calls.filter(c => c[0] === 'load').length, 0);
+  }
+});
+
+test('editor rejects malformed stored records honestly and recovers on retry', () => {
+  const bads = [null, {}, { id: 'other', body: 'x', created: 1, revision: 1 }, { id: 'rec1', body: 5, created: 1, revision: 1 }, { id: 'rec1', body: 'x', created: 'bad', revision: 1 }, { id: 'rec1', body: 'x', created: 1, revision: 0 }, { id: 'rec1', body: 'x', created: 1, revision: 1.5 }, { id: 'rec1', body: 'x', created: 1 }];
+  for (const bad of bads) {
+    const queue = [];
+    const { page: p, keyboards, calls } = loadEdit({ params: { id: 'rec1' }, loadQueue: queue });
+    p.onInit();
+    assert.equal(queue.length, 1);
+    assert.doesNotThrow(() => queue[0](null, bad), 'malformed record must not throw: ' + JSON.stringify(bad));
+    assert.equal(p.ready, false);
+    assert.equal(p.kb, null);
+    assert.equal(p.info, null);
+    assert.equal(p.w, 0);
+    assert.equal(p.h, 0);
+    assert.equal(p.text, '');
+    assert.match(p.message, /记录数据损坏/);
+    assert.equal(keyboards.length, 0);
+    assert.equal(calls.filter(c => c[0] === 'nav').length, 0);
+    p.retry();
+    assert.equal(queue.length, 2);
+    queue[1](null, { id: 'rec1', body: 'fresh body', created: 1, revision: 1 });
+    assert.equal(p.ready, true);
+    assert.equal(p.text, 'fresh body');
+    assert.ok(p.kb);
+    assert.equal(p.message, '');
+  }
+});
+
+test('editor rejects malformed save results honestly and retry completes navigation', () => {
+  const bads = [null, {}, { id: '' }, { id: 7 }, { id: 'ok', created: 'bad' }];
+  for (const bad of bads) {
+    const queue = [];
+    const { page: p, state, calls } = loadEdit({ saveQueue: queue });
+    p.onInit();
+    p.text = 'keep this text';
+    p.save();
+    assert.equal(queue.length, 1);
+    assert.doesNotThrow(() => queue[0](null, bad), 'malformed save result must not throw: ' + JSON.stringify(bad));
+    assert.equal(p.saving, false);
+    assert.equal(p.text, 'keep this text');
+    assert.equal(p.id, '');
+    assert.match(p.message, /保存结果无效/);
+    assert.equal(calls.filter(c => c[0] === 'nav').length, 0);
+    assert.equal(state.session && state.session.id, '');
+    p.save();
+    assert.equal(queue.length, 2);
+    queue[1](null, { id: 'saved-id', created: 42 });
+    assert.equal(p.saving, false);
+    assert.equal(p.id, 'saved-id');
+    assert.equal(p.created, 42);
+    assert.equal(calls.at(-1)[0], 'nav');
+    assert.equal(calls.at(-1)[1], 'read');
+    assert.equal(calls.at(-1)[2].id, 'saved-id');
+    assert.equal(state.session, null);
   }
 });
