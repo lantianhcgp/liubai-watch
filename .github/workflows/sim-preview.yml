@@ -14,13 +14,13 @@ on:
   workflow_run:
     workflows: [build]
     types: [completed]
+    branches: [feat/liubai-v1]
 
 jobs:
   sim:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'feat/liubai-v1')
+    # 不做 job 级 if 判断：workflow_dispatch 下 workflow_run 上下文为空，
+    # 之前写死的复合条件会让 GitHub 在 1 秒内取消 job（0 steps）。
+    # 分支/结论判断放到 workflow 级 on.workflow_run.branches，由 GitHub 自己过滤。
     runs-on: macos-14
     timeout-minutes: 30
     steps:
