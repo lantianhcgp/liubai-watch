@@ -1491,12 +1491,42 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 3103, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（head `e1a743d`）；GitHub Actions `build.yml` run #50478846103 `status=completed`、`conclusion=success`；自动触发的 `sim-preview.yml` run #50478981050 `conclusion=success`，artifact `sim-preview`（id `17306242240`，`size_in_bytes=317120`）已下载核对：`frames/web/pages-manifest.json` 20/20 条 `ok=true`（10 页 × fit3/rect336x480，含 `marker.changed` 状态断言通过），`frames/web/manifest.json` 6/6 条 `ok=true`（`DRIVE_OK AUTO_READY`）；`edit_type` 与 `edit`、`history_prev` 与 `history` 截图内容确有差异。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+## 第 45 轮（2026-12-19）
+
+### 本轮目标
+补齐「现有记录编辑默认收起键盘、点正文定位展开、收起与展开不丢正文/拼音/光标」的端到端集成用例，并核对上一轮 CI 与 hmlwsim `marker.changed` 断言及新截图结果。
+
+### 本轮完成项
+- `tests/pages-integration.test.mjs` 新增 1 个用例（42/42，真实 shell/device/file host/store/dictionary）：`existing record edit starts collapsed, tap expands at tapped glyph and toggling keeps body, pinyin and cursor`：
+  - 已有记录打开编辑页 `open=false`、正文完整、收起状态仍渲染正文行；
+  - 以真实 HML 事件形态（单参数 `globalY/globalX`）点正文第 2 行 → 键盘展开且光标落在被点字形内、正文未变、光标可见；
+  - 真实键位输入 `nih` 得到候选，拼音未提交前不改正文与光标；
+  - `toggle()` 收起后正文/拼音/候选/光标保持，收起态翻页不改光标，再展开后全部保持。
+- 核对上一轮（commit `e1a743d`）CI：build 与 sim-preview 均成功，`marker.changed` 断言在真实 hmlwsim 驱动下通过，20/20 多页截图 `ok=true`，新增截图已目视对照 `docs/ui-restoration.md`（镜像按宿主差异反向理解）。
+
+### 验证结果（真实记录）
+- `node --experimental-vm-modules --test tests/pages-integration.test.mjs`：exit 0，`tests=42 pass=42 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，19 个测试文件，`TOTAL tests=258 pass=257 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：exit 1，`{"unique_history_blobs": 3109, "risk_count": 1, "risks": [{"where": "history", "file": ".tmp-starter/lite-watch-starter-master/tools/sign/sign-app-to-hap.js"}]}`（历史遗留，非本轮引入）。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
 - **CI 核对（本轮）**：待推送后补充。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
 - **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
 - **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 核对本轮 push 后 build 与 sim-preview 结果。
+- 继续对照 `docs/acceptance.md` 与 `docs/ui-restoration.md` 检查剩余可自动化缺口（如阅读页设置读取失败/重开恢复边界、编辑页隐藏期间保存回调不误导航），并保持逐页 hmlwsim 截图对照。
 
 ### 下一阶段
 - 核对本轮 push 后 build 与 sim-preview 结果，确认新的 `marker.changed` 断言在真实 hmlwsim 驱动下通过并核对新截图。

@@ -1952,6 +1952,57 @@ test('editor blank paragraph rows shrink when unselected and keep caret height w
   } finally { await shutdown(rt); }
 });
 
+test('existing record edit starts collapsed, tap expands at tapped glyph and toggling keeps body, pinyin and cursor', async () => {
+  const rt = await boot();
+  try {
+    const text = Array.from({length: 16}, (_, i) => '第' + i + '行正文').join('\n');
+    await call(rt.store, 'save', {id: 'fold1', body: text, created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'fold1'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === text);
+    assert.equal(edit.open, false, 'existing record opens with keyboard collapsed');
+    assert.equal(edit.cursor, 0);
+    assert.ok(edit.lines.length >= 3, 'collapsed editor still renders body lines');
+    const line = edit.lines[1];
+    assert.equal(line.text, '第1行正文');
+    edit.pickLine({globalY: line.y + 2, globalX: line.x + 15});
+    await until(() => edit.open === true);
+    assert.equal(edit.text, text, 'tapping body does not change text');
+    assert.ok(edit.cursor > line.start && edit.cursor <= line.end, 'cursor lands inside the tapped glyph');
+    assert.equal(edit.caretShow, true);
+    const pickedCursor = edit.cursor;
+
+    await navGap();
+    for (const ch of 'nih') tapLetter(edit, ch);
+    await until(() => edit.pinyin === 'nih');
+    await until(() => edit.candidates.length > 0);
+    assert.equal(edit.text, text, 'uncommitted pinyin never edits body');
+    assert.equal(edit.cursor, pickedCursor, 'uncommitted pinyin keeps cursor');
+
+    edit.toggle();
+    await until(() => edit.open === false);
+    assert.equal(edit.text, text, 'collapsing keeps body');
+    assert.equal(edit.pinyin, 'nih', 'collapsing keeps uncommitted pinyin');
+    assert.equal(edit.cursor, pickedCursor, 'collapsing keeps cursor');
+    assert.ok(edit.candidates.length > 0, 'collapsing keeps candidates');
+    assert.equal(edit.hasPinyin, true);
+    edit.next();
+    assert.equal(edit.cursor, pickedCursor, 'paging body while collapsed never moves cursor');
+    edit.prev();
+    assert.equal(edit.cursor, pickedCursor);
+    assert.equal(edit.anchor, 0);
+
+    edit.toggle();
+    await until(() => edit.open === true);
+    assert.equal(edit.text, text, 'expanding keeps body');
+    assert.equal(edit.pinyin, 'nih', 'expanding keeps uncommitted pinyin');
+    assert.equal(edit.cursor, pickedCursor, 'expanding keeps cursor');
+    assert.ok(edit.candidates.length > 0);
+    edit.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});
+
 test('editor restores a saved view anchor of zero from session and draft on real store', async () => {
   const rt = await boot();
   try {
