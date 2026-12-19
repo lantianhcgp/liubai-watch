@@ -53,7 +53,7 @@ function shellFixture(options = {}) {
     './layout': layoutFor()
   };
   const loaded = loadModule('common/shell.js', mocks, options.extra);
-  return { shell: loaded.mod, timers: loaded.timers, deviceCalls, routerCalls, store, session };
+  return { shell: loaded.mod, timers: loaded.timers, deviceCalls, routerCalls, store, session, device };
 }
 
 test('shell.init succeeds with valid device and clears timeout', () => {
@@ -98,6 +98,32 @@ test('shell.init failure and synchronous device exception remain honest and retr
     assert.match(p.message, /设备信息失败/);
     assert.equal(timers.size, 0);
   }
+});
+
+test('missing Device.getInfo API fails honestly and recovers after API returns', () => {
+  const fixture = shellFixture();
+  const original = fixture.device.getInfo;
+  fixture.device.getInfo = undefined;
+  const p = { message: '' };
+  let called = false;
+  fixture.shell.init(p, () => { called = true; });
+  assert.equal(p.ready, false);
+  assert.equal(p.w, 0);
+  assert.equal(p.h, 0);
+  assert.equal(p.info, null);
+  assert.equal(p.deviceFailed, true);
+  assert.equal(called, false);
+  assert.match(p.message, /设备信息失败/);
+  assert.equal(fixture.timers.size, 0, 'failed init must clear the device timeout');
+  fixture.device.getInfo = original;
+  let ok = null;
+  fixture.shell.init(p, info => { ok = info; });
+  assert.equal(p.ready, true);
+  assert.equal(p.w, 412);
+  assert.equal(p.h, 484);
+  assert.equal(p.deviceFailed, false);
+  assert.equal(p.message, '');
+  assert.ok(ok);
 });
 
 test('shell.init timeout clears stale geometry and sets retry hint; late success ignored', () => {

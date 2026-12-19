@@ -1181,6 +1181,62 @@ test('page-level device failure leaves honest state and retries through the real
   } finally { await shutdown(rt); }
 });
 
+test('missing simulator file API fails honestly on pages and recovers after API returns', async () => {
+  const rt = await createRuntime();
+  try {
+    const saved = {
+      readText: rt.host.readText, writeText: rt.host.writeText,
+      get: rt.host.get, mkdir: rt.host.mkdir, delete: rt.host.delete, list: rt.host.list
+    };
+    rt.host.readText = undefined;
+    rt.host.writeText = undefined;
+    rt.host.get = undefined;
+    rt.host.mkdir = undefined;
+    rt.host.delete = undefined;
+    rt.host.list = undefined;
+    rt.app.onCreate();
+    await until(() => rt.app.getLiubaiStoreState() === 'failed');
+    let direct = null;
+    rt.app.getStore().list({}, e => { direct = e; });
+    assert.ok(direct instanceof Error && /not initialized/i.test(direct.message),
+      'raw store calls refuse honestly while initialization is failed');
+
+    const index = await rt.page('index', {});
+    index.onInit();
+    index.onShow();
+    await until(() => index.ready && index.loading === false && /没读到/.test(index.message));
+    assert.equal(index.rows.length, 0, 'no fabricated rows when the file API is missing');
+    assert.equal(index.empty, false, 'missing API is an error, not an empty list');
+    assert.equal(index.hasMore, false);
+    assert.equal(index.offset, 0);
+    assert.equal(rt.navs.length, 0);
+
+    const history = await rt.page('history', { month: '2024-02' });
+    history.onInit();
+    await until(() => history.ready && history.loading === false && /没读到/.test(history.message));
+    assert.equal(history.days.length, 0);
+
+    const edit = await rt.page('edit', { action: 'new' });
+    edit.onInit();
+    await until(() => edit.message !== '');
+    assert.equal(edit.ready, false);
+    assert.equal(edit.kb, null, 'editor must not start without a real store');
+    assert.equal(rt.navs.length, 0);
+
+    Object.assign(rt.host, saved);
+    index.retry();
+    await until(() => rt.app.getLiubaiStoreState() === 'ready');
+    await until(() => index.ready && index.loading === false && index.message === '' && index.empty === true);
+    assert.equal(index.rows.length, 0);
+    history.retry();
+    await until(() => history.ready && history.loading === false && history.message === '' && history.empty === true);
+    assert.equal(history.days.length, 0);
+    edit.retry();
+    await until(() => edit.ready && edit.kb && edit.text === '');
+    assert.equal(edit.message, '');
+  } finally { await shutdown(rt); }
+});
+
 test('page device timeout ignores late success, retries with fresh generations and cancels on destroy', async () => {
   const rt = await boot(undefined, {device: 'pending'});
   try {
