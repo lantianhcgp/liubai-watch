@@ -16,6 +16,7 @@ function loadEdit(options = {}) {
     .replace(/^import (\w+) from ['"]([^'"]+)['"];?$/gm, (_, n, p) => 'var ' + n + '=mocks[' + JSON.stringify(p) + '];')
     .replace('export default', 'result =');
   const calls = [];
+  const focuses = [];
   const state = { failInit: false, throwLayout: false, draftFail: false, draftClearFail: false, saveFail: false, session: null };
   const shell = {
     init(p, cb) {
@@ -25,7 +26,7 @@ function loadEdit(options = {}) {
     },
     ensure(p, cb) { cb(null); },
     params() { return options.params || { action: 'new' }; },
-    focus() {}, clear() {}, nav(p, n, q) { calls.push(['nav', n, q]); }
+    focus() { focuses.push(1); }, clear() {}, nav(p, n, q) { calls.push(['nav', n, q]); }
   };
   const layout = {
     editor(i, open) {
@@ -85,7 +86,7 @@ function loadEdit(options = {}) {
   vm.runInNewContext(code, ctx);
   const page = ctx.result;
   Object.assign(page, JSON.parse(JSON.stringify(page.data)));
-  return { page, state, calls, timers, drafts, keyboards };
+  return { page, state, calls, timers, drafts, keyboards, focuses };
 }
 
 test('editor keeps device info and paints body lines, caret and counter after init', () => {
@@ -601,4 +602,19 @@ test('editor defers async navigation while hidden and drops it after destroy', (
   c.page.onDestroy();
   c.page.onShow();
   assert.equal(c.calls.filter(c => c[0] === 'nav').length, 0, 'destroyed page drops pending navigation');
+});
+
+test('hidden editor ignores late record load focus until shown again', () => {
+  const queue = [];
+  const r = loadEdit({ params: { id: 'rec1' }, loadQueue: queue });
+  const p = r.page;
+  p.onInit();
+  assert.equal(queue.length, 1);
+  p.onHide();
+  queue.shift()(null, { id: 'rec1', body: 'late load', created: 1, revision: 3 });
+  assert.equal(p.ready, true);
+  assert.equal(p.text, 'late load');
+  assert.equal(r.focuses.length, 0, 'hidden editor must not schedule crown focus');
+  p.onShow();
+  assert.equal(r.focuses.length, 1);
 });

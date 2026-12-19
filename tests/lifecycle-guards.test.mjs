@@ -782,3 +782,16 @@ test('malformed read records fail honestly without settings writes or navigation
   assert.equal(p.message, '');
   assert.equal(p.page.start, 0);
 });
+
+test('hidden read page ignores late load focus until shown again', () => {
+  const f = readFixture();
+  const p = f.p;
+  p.onInit();
+  p.onHide();
+  f.loads.shift()(null, { id: 'a', body: '01234567', date: '2026-11-01', time: '10:00', revision: 1, pinned: false });
+  f.settings.shift()(null, null);
+  assert.equal(p.loaded, true);
+  assert.equal(f.focuses.length, 0, 'hidden read page must not schedule crown focus');
+  p.onShow();
+  assert.equal(f.focuses.length, 1);
+});

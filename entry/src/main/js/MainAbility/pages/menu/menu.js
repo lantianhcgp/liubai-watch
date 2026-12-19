@@ -102,7 +102,7 @@ export default {
     this.displayRows[i].textH=this.displayRows[i].height-20*u;
    }
   }else for(var k=0;k<this.displayRows.length;k++){this.displayRows[k].height=this.rowH;this.displayRows[k].textH=this.rowTextH;}
-  shell.focus(this);
+  if(!this.hidden)shell.focus(this);
  },
  activate:function(a){
   if(!this.allowed||!this.ready||this.busy)return;

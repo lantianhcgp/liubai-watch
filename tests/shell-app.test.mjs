@@ -334,3 +334,18 @@ test('store-page rejects binding of non-objects and reports missing methods thro
   api.save({ body: 'x' }, e => { err = e; });
   assert.match(String(err), /method unavailable/i);
 });
+
+test('hidden pages never schedule crown focus timers; clear cancels pending focus', () => {
+  const { shell, timers } = shellFixture();
+  const p = { hidden: true };
+  shell.focus(p);
+  assert.equal(timers.size, 0, 'hidden page must not schedule focus');
+  p.hidden = false;
+  shell.focus(p);
+  assert.equal(timers.size, 1);
+  assert.equal([...timers.values()][0].ms, 70);
+  shell.focus(p);
+  assert.equal(timers.size, 1);
+  shell.clear(p);
+  assert.equal(timers.size, 0);
+});

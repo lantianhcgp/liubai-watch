@@ -975,3 +975,12 @@ test('hidden menu error surfaces after onShow and show without readiness drops d
  assert.equal(g.p.deferred,null);
  assert.equal(g.calls.filter(x=>x[0]==='nav').length,0,'unready page drops deferred navigation');
 });
+test('hidden list page paints late results without stealing crown focus',()=>{
+ const f=fixture();const cb=f.pending.shift();let focuses=0;f.shell.focus=()=>{focuses++;};
+ f.p.onHide();
+ cb(null,{items:[meta('a')],hasMore:false});
+ assert.equal(f.p.rows[0].id,'a');
+ assert.equal(focuses,0,'hidden page must not schedule crown focus');
+ f.p.onShow();
+ assert.equal(focuses,1);
+});

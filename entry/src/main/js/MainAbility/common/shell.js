@@ -20,7 +20,7 @@ function init(p,cb){
   });
  }catch(e){failed('\u8bbe\u5907\u4fe1\u606f\u5931\u8d25\uff0c\u70b9\u6309\u91cd\u8bd5');}
 }
-function focus(p){clearTimeout(p.focusTimer);p.focusTimer=setTimeout(function(){try{var r=p.$refs&&p.$refs.crown;if(r&&r.rotation)r.rotation({focus:true});}catch(e){}},70);}
+function focus(p){if(p&&p.hidden)return;clearTimeout(p.focusTimer);p.focusTimer=setTimeout(function(){try{var r=p.$refs&&p.$refs.crown;if(r&&r.rotation)r.rotation({focus:true});}catch(e){}},70);}
 function clear(p){clearTimeout(p.focusTimer);try{if(p.$refs&&p.$refs.crown&&p.$refs.crown.rotation)p.$refs.crown.rotation({focus:false});}catch(e){}}
 function cancel(p){p.deviceGen=(p.deviceGen||0)+1;clearTimeout(p.deviceTimer);clear(p);}
 function ensure(p,cb){var a=app(p);if(a&&typeof a.whenLiubaiReady==='function'){if(typeof a.getStore==='function')sharedStore.bind(a.getStore());if(typeof a.getSession==='function')sharedSession.bind(a.getSession());a.whenLiubaiReady(cb);}else cb(new Error('App store readiness unavailable'));}

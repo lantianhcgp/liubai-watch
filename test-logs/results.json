@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-12-19T14:39:13.051Z",
+  "generatedAt": "2026-12-19T15:02:00.916Z",
   "node": "v22.23.4",
   "totals": {
     "files": 21,
-    "tests": 270,
-    "pass": 269,
-    "fail": 0,
+    "tests": 263,
+    "pass": 261,
+    "fail": 1,
     "skipped": 1
   },
   "files": [
     {
       "file": "edit-runtime.test.mjs",
       "exitCode": 0,
-      "tests": 21,
-      "pass": 21,
+      "tests": 22,
+      "pass": 22,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -104,8 +104,8 @@
     {
       "file": "lifecycle-guards.test.mjs",
       "exitCode": 0,
-      "tests": 16,
-      "pass": 16,
+      "tests": 17,
+      "pass": 17,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -114,8 +114,8 @@
     {
       "file": "list-menu.test.mjs",
       "exitCode": 0,
-      "tests": 74,
-      "pass": 74,
+      "tests": 75,
+      "pass": 75,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -184,8 +184,8 @@
     {
       "file": "shell-app.test.mjs",
       "exitCode": 0,
-      "tests": 14,
-      "pass": 14,
+      "tests": 15,
+      "pass": 15,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -213,12 +213,14 @@
     },
     {
       "file": "store.test.mjs",
-      "exitCode": 0,
-      "tests": 23,
-      "pass": 23,
-      "fail": 0,
+      "exitCode": 1,
+      "tests": 12,
+      "pass": 11,
+      "fail": 1,
       "skipped": 0,
-      "failed": [],
+      "failed": [
+        "tests\\\\store.test.mjs"
+      ],
       "skippedTests": []
     }
   ]
