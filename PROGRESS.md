@@ -1155,6 +1155,38 @@
 - **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（`f593653..3610107`）；GitHub Actions `build.yml` run #69（head `3610107`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50426006252`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-69` 已产出（`size_in_bytes=907367`，未过期）。
 - **CI 核对（PROGRESS 记录提交 `fd088c1`）**：push 成功（`3610107..fd088c1`），触发 run #70（`https://github.com/lantianhcgp/liubai-watch/actions/runs/50426242497`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-70` 已产出（`size_in_bytes=907324`，未过期）。
 
+## 第 36 轮（2026-12-19）
+
+### 本轮目标
+修复编辑页保存成功但清除草稿失败时仅 `console.log` 后仍导航离开、遗留陈旧草稿且对用户静默的问题；同时核对并记录上一自动检查点（`45abee2`）中未写入本文件的列表错误态/阅读记录校验改动与测试，重跑全套验证。
+
+### 本轮完成项
+- `pages/edit/edit.js` `save()`：
+  - 保存成功后的 `store.draftClear` 回调先校验页面存活/代次并复位 `saving`；正文未再改动时若清理草稿失败，保持在编辑页并显示“草稿未清除：<错误>”，不导航、不提前清空 `session`。
+  - 仅当草稿清理成功后才 `session.clear()` 并导航阅读页；用户可再次点保存重试清理。正文在清理期间又被改动时仍走原有“保留新改动 + 重新排程草稿”分支。
+- 测试：
+  - `tests/editor-page.test.mjs` 新增 `save success reports draft clear failure and retry navigates`（15/15）：清理失败后 `saving=false`、提示含“草稿未清除”与真实错误、不导航、保留会话；重试保存并清理成功后导航阅读页且清空会话。
+  - `tests/edit-runtime.test.mjs` 新增 `unchanged save reports draft clear failure and retry completes navigation`（15/15）：真实编辑页初始化后以 mock `draftClear` 失败验证同一路径与重试成功。
+- 自动检查点核对（`45abee2`，上一循环自动提交、此前未写入本文件）：
+  - `common/list-page.js` 在 `paint`/`fetch`/`monthFetch`/`refresh`/`init` 清除 `errorDetail`；`pages/read/read.js` 增加 `loadOk`/`dayOk`/`timeOk` 校验与负数路由锚点不作为有效锚点。
+  - 对应新增测试 4 个（列表错误重试清旧文本、列表空态文案、阅读负数锚点、畸形阅读记录），本轮全套回归再次真实通过。
+
+### 验证结果（真实记录）
+- `node --test tests/editor-page.test.mjs tests/edit-runtime.test.mjs tests/lifecycle-guards.test.mjs`：exit 0，`tests=32 pass=32 fail=0`。
+- `node tests/editor-page.test.mjs`：`{"passed":15,"failed":0}`。
+- `node scripts/run-tests.mjs`：exit 0，18 个测试文件，`TOTAL tests=231 pass=230 fail=0 skipped=1`（skip 仍为外部 `crabKeyboard` 参考检出缺失的资产逐字节比对）；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
+- `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 543, "risk_count": 0, "risks": []}`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+
+### 下一阶段
+- 继续对照 `docs/acceptance.md` 补可自动断言缺口：编辑页折叠/展开键盘下空行与行距排版一致性、菜单只读模式 `onShow` 刷新后的会话/几何边界、历史/日页剩余负向分支及列表页空态/错误态细节。
+- 保持每轮真实跑 `run-tests.mjs` + `verify-source.py` + `secret-audit.py` 后自动提交、推送并核对 CI。
+
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
 - **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。

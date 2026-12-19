@@ -16,7 +16,7 @@ function loadEdit(options = {}) {
     .replace(/^import (\w+) from ['"]([^'"]+)['"];?$/gm, (_, n, p) => 'var ' + n + '=mocks[' + JSON.stringify(p) + '];')
     .replace('export default', 'result =');
   const calls = [];
-  const state = { failInit: false, throwLayout: false, draftFail: false, saveFail: false, session: null };
+  const state = { failInit: false, throwLayout: false, draftFail: false, draftClearFail: false, saveFail: false, session: null };
   const shell = {
     init(p, cb) {
       p.ready = false;
@@ -68,7 +68,7 @@ function loadEdit(options = {}) {
     load(id, cb) { calls.push(['load', id]); cb(null, { body: 'loaded body', created: 1, revision: 3 }); },
     draftGet(cb) { calls.push(['draftGet']); cb(null, options.draft || null); },
     draftPut(d, cb) { drafts.push(d); calls.push(['draftPut', d]); if (state.draftFail) cb(new Error('disk full')); else cb(null); },
-    draftClear(cb) { calls.push(['draftClear']); cb(null); },
+    draftClear(cb) { calls.push(['draftClear']); if (state.draftClearFail) cb(new Error('draft clear failed')); else cb(null); },
     save(r, cb) { calls.push(['save', r]); if (state.saveFail) cb(new Error('disk full')); else cb(null, { id: r.id || 'new' }); }
   };
   const utf8 = { bytes(s) { return Buffer.byteLength(s, 'utf8'); } };
@@ -403,6 +403,26 @@ test('editor restores zero view anchor instead of falling back to the cursor pag
   missing.state.session = { id: '', text: 'cached body', cursor: 7, type: 0, pinyin: '', open: true };
   missing.page.onInit();
   assert.equal(missing.page.anchor, 0, 'missing view anchor follows the cursor page from real layout');
+});
+
+test('unchanged save reports draft clear failure and retry completes navigation', () => {
+  const { page: p, state, calls } = loadEdit({ params: { id: 'rec1' } });
+  p.onInit();
+  assert.equal(p.text, 'loaded body');
+  state.draftClearFail = true;
+  p.save();
+  assert.equal(p.saving, false);
+  assert.match(p.message, /草稿未清除.*draft clear failed/);
+  assert.equal(calls.filter(c => c[0] === 'nav').length, 0);
+  assert.equal(p.id, 'rec1');
+  assert.equal(state.session && state.session.id, 'rec1', 'failed clear keeps the editing session available');
+  state.draftClearFail = false;
+  p.save();
+  assert.equal(p.saving, false);
+  assert.equal(calls.at(-1)[0], 'nav');
+  assert.equal(calls.at(-1)[1], 'read');
+  assert.equal(calls.at(-1)[2].id, 'rec1');
+  assert.equal(state.session, null);
 });
 
 test('non-string route id is discarded instead of loading an invalid record', () => {

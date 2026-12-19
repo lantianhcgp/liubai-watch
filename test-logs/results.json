@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T01:30:13.348Z",
+  "generatedAt": "2026-12-19T02:02:39.403Z",
   "node": "v22.23.4",
   "totals": {
     "files": 18,
-    "tests": 226,
-    "pass": 225,
+    "tests": 231,
+    "pass": 230,
     "fail": 0,
     "skipped": 1
   },
@@ -12,8 +12,8 @@
     {
       "file": "edit-runtime.test.mjs",
       "exitCode": 0,
-      "tests": 14,
-      "pass": 14,
+      "tests": 15,
+      "pass": 15,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -94,8 +94,8 @@
     {
       "file": "lifecycle-guards.test.mjs",
       "exitCode": 0,
-      "tests": 14,
-      "pass": 14,
+      "tests": 16,
+      "pass": 16,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -104,8 +104,8 @@
     {
       "file": "list-menu.test.mjs",
       "exitCode": 0,
-      "tests": 56,
-      "pass": 56,
+      "tests": 58,
+      "pass": 58,
       "fail": 0,
       "skipped": 0,
       "failed": [],
