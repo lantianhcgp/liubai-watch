@@ -1219,6 +1219,7 @@
 - `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings`。
 - `python3 scripts/secret-audit.py`：`{"unique_history_blobs": 552, "risk_count": 0, "risks": []}`。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：`git push origin feat/liubai-v1` 成功（经本地代理 `127.0.0.1:7897`，`9dd15ef..2d623c3`）；GitHub Actions `build.yml` run #72（head `2d623c3`，`https://github.com/lantianhcgp/liubai-watch/actions/runs/50432199085`）`status=completed`、`conclusion=success`；artifact `liubai-unsigned-72` 已产出（`size_in_bytes=908649`，未过期）。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞。
