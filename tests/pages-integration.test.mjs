@@ -1847,3 +1847,48 @@ test('picking a body line and paging the editor persist cursor and view anchor i
     assert.equal(turned.cursor, line.start);
   } finally { await shutdown(rt); }
 });
+
+test('editor restores a saved view anchor of zero from session and draft on real store', async () => {
+  const rt = await boot();
+  try {
+    const text = Array(40).fill('一行正文内容').join('\n');
+    await call(rt.store, 'save', {id: 'va0', body: text, created: 1700000000000});
+    const edit = await rt.page('edit', {id: 'va0'});
+    edit.onInit();
+    await until(() => edit.kb && edit.ready && edit.text === text);
+    assert.equal(edit.anchor, 0);
+    edit.kb.setCursor(text.length);
+    await until(() => edit.cursor === text.length && edit.anchor > 0);
+    let guard = 0;
+    while (edit.anchor > 0 && guard++ < 60) edit.turn(-1);
+    assert.equal(edit.anchor, 0);
+    assert.equal(edit.cursor, text.length);
+    edit.tools();
+    rt.host.clock.advance(700);
+    await settle(rt.host);
+    const draft = await call(rt.store, 'draftGet');
+    assert.equal(draft.viewAnchor, 0);
+    assert.equal(draft.cursor, text.length);
+
+    const resumed = await rt.page('edit', {id: 'va0'});
+    resumed.onInit();
+    await until(() => resumed.kb && resumed.ready);
+    assert.equal(resumed.anchor, 0);
+    assert.equal(resumed.cursor, text.length);
+    assert.equal(resumed.lines[0].start, 0);
+    assert.equal(resumed.lines[0].text, '一行正文内容');
+    resumed.onDestroy();
+    edit.onDestroy();
+    await settle(rt.host);
+
+    const restored = await rt.page('edit', {draft: true});
+    restored.onInit();
+    await until(() => restored.kb && restored.ready);
+    assert.equal(restored.anchor, 0);
+    assert.equal(restored.cursor, text.length);
+    assert.equal(restored.lines[0].start, 0);
+    assert.equal(restored.lines[0].text, '一行正文内容');
+    restored.onDestroy();
+    await settle(rt.host);
+  } finally { await shutdown(rt); }
+});

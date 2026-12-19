@@ -40,7 +40,7 @@ function loadEdit(options = {}) {
     count() { return 1; },
     measure(s) { return s.length * 10; },
     hit(s, x) { return Math.min(s.length, Math.floor(x / 10)); },
-    page(text) { return { start: 0, end: text.length, lines: [line(text)] }; }
+    page(text, anchor) { const s = typeof anchor === 'number' && isFinite(anchor) ? Math.max(0, Math.min(text.length, Math.floor(anchor))) : 0; const t = text.slice(s); return { start: s, end: text.length, lines: [line(t)] }; }
   };
   const keyboards = [];
   const keyboard = {
@@ -383,6 +383,26 @@ test('picking a body line re-queues the draft with the new cursor', () => {
   [...timers.values()][0].fn();
   assert.equal(drafts.at(-1).cursor, 3);
   assert.equal(drafts.at(-1).body, 'hello world');
+});
+
+test('editor restores zero view anchor instead of falling back to the cursor page', () => {
+  const draft = loadEdit({ params: { draft: true }, draft: { id: 'd1', body: 'long body', cursor: 5, viewAnchor: 0, open: false } });
+  draft.page.onInit();
+  assert.equal(draft.page.ready, true);
+  assert.equal(draft.page.cursor, 5);
+  assert.equal(draft.page.anchor, 0);
+
+  const cached = loadEdit({ params: { id: 'rec1' } });
+  cached.state.session = { id: 'rec1', text: 'cached body', cursor: 7, type: 0, pinyin: '', open: false, viewAnchor: 0 };
+  cached.page.onInit();
+  assert.equal(cached.page.ready, true);
+  assert.equal(cached.page.cursor, 7);
+  assert.equal(cached.page.anchor, 0);
+
+  const missing = loadEdit();
+  missing.state.session = { id: '', text: 'cached body', cursor: 7, type: 0, pinyin: '', open: true };
+  missing.page.onInit();
+  assert.equal(missing.page.anchor, 0, 'missing view anchor follows the cursor page from real layout');
 });
 
 test('non-string route id is discarded instead of loading an invalid record', () => {

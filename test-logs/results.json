@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T00:38:53.433Z",
+  "generatedAt": "2026-12-19T00:57:49.342Z",
   "node": "v22.23.4",
   "totals": {
     "files": 18,
-    "tests": 222,
-    "pass": 221,
+    "tests": 224,
+    "pass": 223,
     "fail": 0,
     "skipped": 1
   },
@@ -12,8 +12,8 @@
     {
       "file": "edit-runtime.test.mjs",
       "exitCode": 0,
-      "tests": 13,
-      "pass": 13,
+      "tests": 14,
+      "pass": 14,
       "fail": 0,
       "skipped": 0,
       "failed": [],
@@ -124,8 +124,8 @@
     {
       "file": "pages-integration.test.mjs",
       "exitCode": 0,
-      "tests": 37,
-      "pass": 37,
+      "tests": 38,
+      "pass": 38,
       "fail": 0,
       "skipped": 0,
       "failed": [],
