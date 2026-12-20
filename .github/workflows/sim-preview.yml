@@ -141,6 +141,41 @@ jobs:
               }
               return null;
             };
+            // hmlwsim 的 --preview-scale 在 CI 下为负值（镜像显示），触摸事件上报的 globalX/globalY
+            // 与 DOM 视觉坐标相反。按页面几何（keyX/keyW/keysY）与视觉包围盒求交集，把上报坐标
+            // 落在字母键 row0 col0（'q'）的真实键位内，再映射回视觉坐标派发触摸。
+            const keyPoint = async (sel) => {
+              const expr = `(() => {
+                const host = document.getElementById('watch-content');
+                const root = host && host.shadowRoot ? host.shadowRoot : document;
+                const el = root.querySelector(${JSON.stringify(sel)});
+                if (!el) return null;
+                const page = window.__hmlwsim && window.__hmlwsim.page;
+                const d = page && page._data;
+                if (!d || !(d.keyW > 0) || typeof d.keyX !== 'number' || typeof d.keysY !== 'number') return null;
+                const W = ${W}, H = ${H};
+                const sr = host.getBoundingClientRect();
+                const kr = el.getBoundingClientRect();
+                if (!(sr.width > 0) || !(sr.height > 0) || !(kr.width > 0) || !(kr.height > 0)) return null;
+                const rep = (cx, cy) => ({ x: (cx - sr.left) * W / sr.width, y: (cy - sr.top) * H / sr.height });
+                const a = rep(kr.left, kr.top), b = rep(kr.right, kr.bottom);
+                const vx0 = Math.min(a.x, b.x), vx1 = Math.max(a.x, b.x);
+                const vy0 = Math.min(a.y, b.y), vy1 = Math.max(a.y, b.y);
+                const SCALE = 141 / 180;
+                const ix0 = Math.max(d.keyX + 2, vx0 + 1), ix1 = Math.min(d.keyX + 57 * SCALE - 2, vx1 - 1);
+                const iy0 = Math.max(d.keysY + 2, vy0 + 1), iy1 = Math.min(d.keysY + 60 * SCALE - 2, vy1 - 1);
+                if (!(ix1 > ix0) || !(iy1 > iy0)) return null;
+                const gx = (ix0 + ix1) / 2, gy = (iy0 + iy1) / 2;
+                return { x: sr.left + gx * sr.width / W, y: sr.top + gy * sr.height / H };
+              })()`;
+              const end = Date.now() + 8000;
+              while (Date.now() < end) {
+                const p = await evalJs(expr).catch(() => null);
+                if (p && p.x > 0 && p.y > 0) return p;
+                await new Promise((r) => setTimeout(r, 150));
+              }
+              return null;
+            };
             const snap = async () => {
               const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } });
               const { writeFileSync } = await import('fs');
@@ -160,20 +195,33 @@ jobs:
                 }
                 markerBefore = pre.html;
               }
-              const hit = await waitFor(act.selector, act.nth, act.text, 8000);
-              if (!hit) {
-                console.log(`PAGES_ERR click target missing ${act.selector} nth=${act.nth || 0}`);
-                await snap().catch(() => {});
-                try { ws.close(); } catch {}
-                process.exit(1);
+              let x, y;
+              const touchMode = act.touch || act.key;
+              if (act.key) {
+                const p = await keyPoint(act.selector);
+                if (!p) {
+                  console.log(`PAGES_ERR key point missing ${act.selector}`);
+                  await snap().catch(() => {});
+                  try { ws.close(); } catch {}
+                  process.exit(1);
+                }
+                x = Math.round(p.x); y = Math.round(p.y);
+              } else {
+                const hit = await waitFor(act.selector, act.nth, act.text, 8000);
+                if (!hit) {
+                  console.log(`PAGES_ERR click target missing ${act.selector} nth=${act.nth || 0}`);
+                  await snap().catch(() => {});
+                  try { ws.close(); } catch {}
+                  process.exit(1);
+                }
+                // hmlwsim 侧预览变换可能是负 scale（180° 旋转的宿主显示差异），
+                // 绝对偏移会落到相反方向；统一点元素中心，旋转/缩放下位置不变。
+                x = Math.round(hit.x); y = Math.round(hit.y);
               }
-              // hmlwsim 侧预览变换可能是负 scale（180° 旋转的宿主显示差异），
-              // 绝对偏移会落到相反方向；统一点元素中心，旋转/缩放下位置不变。
-              const x = Math.round(hit.x), y = Math.round(hit.y);
               await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
               await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
               await new Promise((r) => setTimeout(r, 60));
-              if (act.touch) {
+              if (touchMode) {
                 // hmlwsim 静止按下不派发 touch 生命周期，移动超过 3px 才补发 touchstart/touchend；
                 // 4px 在最小预览缩放下仍大于 3px 应用像素，同时小于 18px 的按键横向滑动阈值。
                 const tx = x + 4, ty = y;
@@ -183,7 +231,7 @@ jobs:
               } else {
                 await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
               }
-              logs.push(`${act.selector}${act.touch ? ':touch' : ''}@${x},${y}`);
+              logs.push(`${act.selector}${act.key ? ':key' : (act.touch ? ':touch' : '')}@${x},${y}`);
               await new Promise((r) => setTimeout(r, act.waitMs || 900));
             }
             if (marker) {
@@ -292,17 +340,16 @@ jobs:
                               {"selector": ".menu-row", "text": "回收站", "waitMs": 1400},
                               {"selector": ".dock .nav", "waitMs": 1400}],
                {"selector": ".brand", "text": "留白"}),
-              # 阅读页：新建 → 切英文小写 → 触摸键盘中心键位输入一个字母 → 完成保存自动进入阅读页。
-              # 点元素中心不受 hmlwsim 预览旋转/缩放影响；不同分辨率中心落在不同字母键上，
-              # 故用正则核对阅读页确实渲染了刚输入的单个小写字母。
+              # 阅读页：新建 → 切英文小写 → 按应用几何定位 'q' 键位触摸输入 → 完成保存自动进入阅读页。
+              # hmlwsim 负 scale 预览下元素中心上报坐标会落到键盘外，key 动作按真实键位求交集定位。
               ("read", [{"selector": ".new-note", "waitMs": 1400},
                         {"selector": ".key-mode", "waitMs": 1000},
-                        {"selector": ".key-viewport", "touch": True, "waitMs": 900},
+                        {"selector": ".key-viewport", "key": True, "waitMs": 900},
                         {"selector": ".done", "waitMs": 1800}],
                {"selector": ".reading-line", "regex": "^[a-z]$"}),
               ("read_menu", [{"selector": ".new-note", "waitMs": 1400},
                              {"selector": ".key-mode", "waitMs": 1000},
-                             {"selector": ".key-viewport", "touch": True, "waitMs": 900},
+                             {"selector": ".key-viewport", "key": True, "waitMs": 900},
                              {"selector": ".done", "waitMs": 1800},
                              {"selector": ".header .icon", "nth": 1, "waitMs": 1400}],
                {"selector": ".font-heading", "text": "字号"}),

@@ -1836,3 +1836,36 @@
 - 禁止 `git add -A` 兜底，显式 `git add <具体文件>`；提交前 `git status --short` 确认暂存区干净。
 - 官方道黑屏已结案；真机/AGC 签名由用户自行处理，不再作为你的待办。
 - 不要修改任何 loop 控制/提示文件（loop-driver.sh、loop.prompt.txt、TASK.md、本清单所在驱动器）。
+
+## 第 55 轮（2026-12-20）
+
+### 本轮目标
+按 WorkBuddy 定向清单 A：修复 `read` / `read_menu` 在 CI sim-preview 中 8/8 失败，使逐页截图达到 15 态 × 4 档 = 60/60。
+
+### 根因（本地 4 档实测复现确认）
+- hmlwsim 在 CI/本机的 `--preview-scale` 实际为负值（本地 4 档约 -0.449 ~ -0.461，镜像显示）。`DeviceFeatureTouch.coordinates()` 用 `(clientX - screen.left) * windowWidth / screen.width` 计算 `globalX/globalY`，未考虑负 scale，导致事件上报的坐标与真实应用坐标在纵向镜像（`reportedY ≈ h - appY`）。
+- 点击 `.key-viewport` 容器视觉中心时，上报 `gy≈192`（fit3），小于应用 `keysY≈220.9`，键盘 `start()` 边界检查直接拒绝，无字符输入；`.done` 保存被「内容不能为空」拦下，进不了阅读页。上一轮本地复现能输入 `f` 是因为当时坐标路径不同，CI 4 档全部失败。
+- 键盘是一整张 `key-sheet` 图，无单独键位 DOM 节点；WorkBuddy 建议的「定位字母键元素」不可行，改为按页面几何与视觉包围盒求交集定位。
+
+### 本轮完成项
+- `.github/workflows/sim-preview.yml` 的 `pages-drive.js`：
+  - 新增动作类型 `"key": True`：通过 `window.__hmlwsim.page._data` 读取 `keyX/keyW/keysY`，读取 `#watch-content` 与 `.key-viewport` 的 `getBoundingClientRect()`，把视觉包围盒映射为 hmlwsim 上报坐标范围，与字母键 row0 col0（'q'）的应用坐标范围 `[keyX, keyX+57*SCALE] × [keysY, keysY+60*SCALE]` 求交集，取交集中心再反算回视觉 client 坐标派发触摸。该算法对正/负 scale 均成立。
+  - `read` / `read_menu` 状态改用 `{"selector": ".key-viewport", "key": True}`；日志标记 `:key`。
+- `tests/sim-preview-pages.test.mjs`：契约断言改为 `"key": True` ≥2、驱动含 `act.key` / `keyPoint` / `d.keyX` / `d.keysY`，保留 touch 拖动阈值与阅读页正则 marker 断言。
+
+### 验证结果（真实记录）
+- 本地 hmlwsim 4 档分辨率（fit3 / rect336x480 / circle454 / circle390，使用 `.tmp-r55/hml` 与 `.tmp-ci/app148.app` 真实 `.app`）实测：`key` 动作触摸后页面 `text="q"`，点 `.done` 后阅读页 `.reading-line` 为 `["q"]`，点阅读页三点后 `.font-heading` 文案 `字号 · 不改变正文内容`；4/4 全部通过。
+- `node --check` 校验 workflow 内嵌 `pages-drive.js`：通过（`JS_SYNTAX_OK`）。
+- `node --test tests/sim-preview-pages.test.mjs`：exit 0，`tests=1 pass=1 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，24 个测试文件，`TOTAL tests=291 pass=290 fail=0 skipped=1`，`ACCEPTANCE_MATRIX_OK verified_rows=35 test_refs=89`；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings, image decode budget max=533520 page=menu:195760 total=2407080`。
+- `git diff --check`：通过（仅 test-logs LF/CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`，不作为本轮待办。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 推送后核对 CI sim-preview 是否 60/60（`pages-manifest.json` 全 `ok=true`）并检查 `read`/`read_menu` 4 档截图真实渲染阅读页与字号菜单；若达标，更新 `docs/acceptance-matrix.md` 的 hmlwsim 证据，评估写入 `TASK_COMPLETE`。
