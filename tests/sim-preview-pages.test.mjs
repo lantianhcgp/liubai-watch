@@ -69,9 +69,13 @@ assert.ok([...block.matchAll(/\("\w+", \[/g)].length >= 15, 'expected at least 1
 
 const touchActions = [...block.matchAll(/"touch":\s*True/g)];
 assert.ok(touchActions.length >= 2, 'expected keyboard touch actions to type real text before read capture');
-assert.ok(yml.includes('act.touch') && yml.includes('act.at'), 'pages-drive must support touch gesture and element-relative offsets');
-assert.ok(yml.includes('tx = x + 6'), 'pages-drive touch must drag past hmlwsim move threshold');
+assert.ok(yml.includes('act.touch'), 'pages-drive must support touch gesture');
+assert.ok(yml.includes('tx = x + 4'), 'pages-drive touch must drag past hmlwsim move threshold without reaching key swipe threshold');
+assert.ok(!/"at":\s*\[/.test(block), 'shots must click element centers so rotated host previews stay aligned');
+assert.ok(yml.includes('marker.regex') && yml.includes('new RegExp'), 'pages-drive markers must support regex text matching');
 assert.ok(block.includes('("read", [') && block.includes('("read_menu", ['), 'both read page states must be captured');
+assert.ok(block.includes('"selector": ".key-viewport", "touch": True'), 'read states must touch the keyboard center');
+assert.ok(block.includes('"selector": ".reading-line", "regex": "^[a-z]$"'), 'read marker must verify the typed letter via regex');
 
 for (const profile of ['("fit3", "rect", 412, 484)', '("rect336x480", "rect", 336, 480)', '("circle454", "circle", 454, 454)', '("circle390", "circle", 390, 390)']) {
   assert.ok(yml.includes(profile), `missing hmlwsim resolution profile ${profile}`);

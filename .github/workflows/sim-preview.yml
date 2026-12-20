@@ -119,12 +119,14 @@ jobs:
             }
             await new Promise((r) => setTimeout(r, 400));
             try { await evalJs("typeof DeviceFeatureTouch !== 'undefined' && DeviceFeatureTouch.enable()"); } catch {}
-            const findSel = (sel, nth, text) => `(() => {
+            const findSel = (sel, nth, text, regex) => `(() => {
               const host = document.getElementById('watch-content');
               const root = host && host.shadowRoot ? host.shadowRoot : document;
               let els = Array.from(root.querySelectorAll(${JSON.stringify(sel)}));
               const wantText = ${JSON.stringify(text || null)};
               if (wantText) els = els.filter((e) => (e.textContent || '').includes(wantText));
+              const re = ${JSON.stringify(regex || null)} ? new RegExp(${JSON.stringify(regex || '')}) : null;
+              if (re) els = els.filter((e) => re.test((e.textContent || '').trim()));
               const el = els[${Number(nth) || 0}];
               if (!el) return null;
               const r = el.getBoundingClientRect();
@@ -149,7 +151,7 @@ jobs:
             for (let ai = 0; ai < actions.length; ai++) {
               const act = actions[ai];
               if (marker && marker.changed && ai === actions.length - 1) {
-                const pre = await evalJs(findSel(marker.selector, marker.nth, marker.text)).catch(() => null);
+                const pre = await evalJs(findSel(marker.selector, marker.nth, marker.text, marker.regex)).catch(() => null);
                 if (!pre || !(pre.w > 0) || !(pre.h > 0)) {
                   console.log(`PAGES_ERR marker missing before click ${marker.selector}`);
                   await snap().catch(() => {});
@@ -165,15 +167,16 @@ jobs:
                 try { ws.close(); } catch {}
                 process.exit(1);
               }
-              const at = Array.isArray(act.at) ? act.at : null;
-              const x = Math.round(at ? hit.x - hit.w / 2 + at[0] : hit.x);
-              const y = Math.round(at ? hit.y - hit.h / 2 + at[1] : hit.y);
+              // hmlwsim 侧预览变换可能是负 scale（180° 旋转的宿主显示差异），
+              // 绝对偏移会落到相反方向；统一点元素中心，旋转/缩放下位置不变。
+              const x = Math.round(hit.x), y = Math.round(hit.y);
               await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
               await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
               await new Promise((r) => setTimeout(r, 60));
               if (act.touch) {
-                // hmlwsim 静止按下不派发 touch 生命周期，移动超过 3px 才补发 touchstart/touchend。
-                const tx = x + 6, ty = y;
+                // hmlwsim 静止按下不派发 touch 生命周期，移动超过 3px 才补发 touchstart/touchend；
+                // 4px 在最小预览缩放下仍大于 3px 应用像素，同时小于 18px 的按键横向滑动阈值。
+                const tx = x + 4, ty = y;
                 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: tx, y: ty, button: 'left', buttons: 1 });
                 await new Promise((r) => setTimeout(r, 60));
                 await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tx, y: ty, button: 'left', buttons: 0, clickCount: 1 });
@@ -187,7 +190,7 @@ jobs:
               const mEnd = Date.now() + 8000;
               let m = null;
               while (Date.now() < mEnd) {
-                const hit = await evalJs(findSel(marker.selector, marker.nth, marker.text)).catch(() => null);
+                const hit = await evalJs(findSel(marker.selector, marker.nth, marker.text, marker.regex)).catch(() => null);
                 if (hit && hit.w > 0 && hit.h > 0 && (!marker.changed || hit.html !== markerBefore)) { m = hit; break; }
                 await new Promise((r) => setTimeout(r, 150));
               }
@@ -289,15 +292,17 @@ jobs:
                               {"selector": ".menu-row", "text": "回收站", "waitMs": 1400},
                               {"selector": ".dock .nav", "waitMs": 1400}],
                {"selector": ".brand", "text": "留白"}),
-              # 阅读页：新建 → 切英文小写 → 键盘顶行首键触摸输入 q → 完成保存自动进入阅读页
+              # 阅读页：新建 → 切英文小写 → 触摸键盘中心键位输入一个字母 → 完成保存自动进入阅读页。
+              # 点元素中心不受 hmlwsim 预览旋转/缩放影响；不同分辨率中心落在不同字母键上，
+              # 故用正则核对阅读页确实渲染了刚输入的单个小写字母。
               ("read", [{"selector": ".new-note", "waitMs": 1400},
                         {"selector": ".key-mode", "waitMs": 1000},
-                        {"selector": ".key-sheet", "at": [22, 24], "touch": True, "waitMs": 900},
+                        {"selector": ".key-viewport", "touch": True, "waitMs": 900},
                         {"selector": ".done", "waitMs": 1800}],
-               {"selector": ".reading-line", "text": "q"}),
+               {"selector": ".reading-line", "regex": "^[a-z]$"}),
               ("read_menu", [{"selector": ".new-note", "waitMs": 1400},
                              {"selector": ".key-mode", "waitMs": 1000},
-                             {"selector": ".key-sheet", "at": [22, 24], "touch": True, "waitMs": 900},
+                             {"selector": ".key-viewport", "touch": True, "waitMs": 900},
                              {"selector": ".done", "waitMs": 1800},
                              {"selector": ".header .icon", "nth": 1, "waitMs": 1400}],
                {"selector": ".font-heading", "text": "字号"}),

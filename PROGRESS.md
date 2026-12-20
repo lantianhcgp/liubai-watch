@@ -1771,7 +1771,7 @@
 - `python3 scripts/secret-audit.py`：见下方记录（历史遗留，非本轮引入）。
 - `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
 - 当前 head `3d1b079` 的 CI：`build.yml` run #145（`50534780393`）`success`；`sim-preview.yml` run #65（`50534972493`）`success`，artifact `sim-preview`（id `17328343233`，`size_in_bytes=761806`）已下载核对：`frames/web/manifest.json` 6/6 `ok=true`、`frames/web/pages-manifest.json` 52/52 `ok=true`（13 态 × 4 档，尚缺阅读页，即本轮补齐目标）。
-- **CI 核对（本轮）**：待推送后补充。
+- **CI 核对（本轮，第 54 轮回填）**：`build.yml` run #147（head `511884f`，`50537868842`）`success`、run #148（head `c4fd0eb`，`50539447526`）`success`，artifact `liubai-unsigned-148`（id `17329859405`，`size_in_bytes=911618`）、`liubai-test-logs-148`（id `17330506130`）；`sim-preview.yml` run #67（`50538045055`）/ #68（`50539612605`）`failure`——artifact `sim-preview`（id `17330198850`）的 `pages-manifest.json` 52/60 `ok=true`，新增 `read`/`read_menu` 在 4 档分辨率共 8 张全部 `PAGES_ERR marker missing .reading-line`（旧 13 态 52 张仍通过）；根因与修复见第 54 轮。
 
 ### 阻塞项
 - **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
@@ -1780,3 +1780,38 @@
 
 ### 下一阶段
 - 推送后核对本轮 CI（build 是否成功、sim-preview 是否 60/60 且新增阅读页截图可渲染）并回填；对照 `docs/ui-restoration.md` 检查阅读页 4 档截图与三档字号/全文/锚点表现。
+
+## 第 54 轮（2026-12-20）
+
+### 本轮目标
+修复第 53 轮新增阅读页截图状态（`read`/`read_menu`）在 CI sim-preview 中 8/8 失败的问题，使 hmlwsim 逐页截图恢复 15 态 × 4 档 = 60/60 全绿，并回填第 53 轮 CI 结果。
+
+### 根因（来自真实 CI 证据与本地 hmlwsim 复现）
+- CI sim-preview run #67/#68 的 `pages-manifest.json` 52/60 ok：`read`、`read_menu` × 4 档共 8 张全部 `PAGES_ERR marker missing .reading-line`，点击日志显示 `.key-sheet:touch@206,211`（fit3）；截图显示编辑页报「内容不能为空」，说明触摸没有在键盘上输入字符，保存被空内容拦下，未进入阅读页。
+- 本地用仓内已有 hmlwsim 副本 + CI build 148 的 `.app` 复现：hmlwsim 页面预览 `--preview-scale` 在 CI 的 auto.js CSS（隐藏 `#crown` 等）下为负值，等效 180° 旋转 + 约 0.46 缩放（宿主显示差异），导致元素视觉包围盒左上角对应应用坐标的右下角；驱动按 `left + 22, top + 24` 计算的绝对偏移落入键盘可视区域之外（应用坐标 x≈423 > keyX+keyW=388），`touchStart` 几何检查直接拒绝。
+- 同一复现验证：点击元素中心在任意旋转/缩放下都映射到应用中心；触摸键盘中心（`.key-viewport`）在英文小写态稳定插入一个字母（fit3 为 `f`），`.done` 保存后阅读页渲染该字母（`.reading-line` 文本 `f`）。
+
+### 本轮完成项
+- `.github/workflows/sim-preview.yml` 的 `pages-drive.js`：
+  - 移除 `at` 绝对偏移支持，统一点击元素视觉中心（`Math.round(hit.x), Math.round(hit.y)`），对 hmlwsim 负 scale 宿主预览不变式。
+  - 触摸横向拖动由 6px 改为 4px：在最小预览缩放下仍大于 hmlwsim `MOVE_THRESHOLD=3` 应用像素，同时小于键盘 18px 横向滑动阈值，避免误判为滑键。
+  - marker 匹配新增可选 `regex`（`findSel(sel, nth, text, regex)`，`new RegExp` 过滤 `textContent.trim()`）。
+  - `read`/`read_menu` 状态改为触摸 `.key-viewport` 中心输入字母，`read` marker 改为 `{"selector": ".reading-line", "regex": "^[a-z]$"}`（不同分辨率中心落在不同字母键上，正则核对已渲染单个小写字母）。
+- `tests/sim-preview-pages.test.mjs`：更新契约断言——shots 不含绝对 `"at": [..]`、`tx = x + 4`、驱动含 `marker.regex`/`new RegExp`、`read`/`read_menu` 触摸 `.key-viewport`、`read` marker 使用 `^[a-z]$`。
+- 回填第 53 轮 CI 结果（build #148 success；sim-preview #67/#68 failure 的 52/60 详情）。
+
+### 验证结果（真实记录）
+- 本地 hmlwsim 复现（Edge headless + 仓内 hmlwsim 副本 + CI build 148 `.app`，412×484）：`.key-mode` 后触摸 `.key-viewport` 中心 → `text="f"`，`.done` → 阅读页 `lines=["f"]`。
+- `node --test tests/sim-preview-pages.test.mjs`：exit 0，`tests=1 pass=1 fail=0`。
+- `node scripts/run-tests.mjs`：exit 0，24 个测试文件，`TOTAL tests=291 pass=290 fail=0 skipped=1`，`ACCEPTANCE_MATRIX_OK verified_rows=35 test_refs=89`；真实输出已更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings, image decode budget max=533520 page=menu:195760 total=2407080`。
+- `git diff --check`：通过（仅 CRLF 提示，无空白错误）。
+- **CI 核对（本轮）**：待推送后补充。
+
+### 阻塞项
+- **真机/签名阻塞（延续）**：AGC 401、无 p7b，真机安装与签名项维持阻塞（按用户 2026-12-19 指示，签名/装表由用户自行完成，交付终点为 CI 未签名 `.app`）。
+- **外部参考缺失（延续，仅影响 1 个 skip 用例）**：无 `crabKeyboard` 参考检出，键盘图集/词库逐字节比对用例显式 skip。
+- **历史遗留密钥模式（延续）**：`secret-audit.py` 命中旧提交中 `.tmp-starter/.../sign-app-to-hap.js` 的示例私钥模式；清理需改写历史并 force-push，未获授权前不做。
+
+### 下一阶段
+- 推送后核对 CI（build 与 sim-preview 是否 60/60、新增阅读页 4 档截图可渲染）并回填；更新 `docs/acceptance-matrix.md` 的 hmlwsim 证据到最新 15 态 × 4 档，并抽查阅读页截图对照 `docs/ui-restoration.md`。
