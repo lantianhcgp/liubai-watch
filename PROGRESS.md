@@ -1897,4 +1897,12 @@
 ### 下一阶段
 - 开发层可自动化验收门禁已全部通过，CI 已产出未签名 `.app`（`liubai-unsigned-153`）。任务完成。
 
-TASK_COMPLETE
+（历史完成标记：开发层达标于 2026-12-20 09:xx，原为独立一行 TASK_COMPLETE。此处改为说明文字，避免 err34 修复 loop 的哨兵检测重复误触发；err34 修复已另于 11:51 达标，产出 liubai-unsigned-156。）
+
+## err34 正则回归修复 · 达标记录（2026-12-20 11:51，WorkBuddy 独立核验）
+
+- 根因：包内 39 处 `.test(` 正则字面量触发 JerryScript 快照转换失败（Hermes 报告，WorkBuddy 独立复核属实）。
+- 修复：6 个源文件 17 处 `.test(` 改写为 charCode/indexOf/trim 等价写法；`verify-app.py` 新增全包 `.test(`=0 门禁；新增 `tests/regex-parity.test.mjs`（10 用例语义等价回归）。
+- 独立核验：本地 `node scripts/run-tests.mjs` = 301 tests / 300 pass / 0 fail / 1 skip；CI build #155（532ac34）、#156（e3c7c47）均 success；下载 #156 编译产物解包实测 8 个 JS 的 `.test(` 总数 = 0。
+- 交付：未签名包 `liubai-unsigned-156.app`（989821 字节）已放桌面；真机签名/装机由用户自行处理。
+- 说明：此前 11:34 停机系旧完成标记误触发（驱动器改为严格整行匹配后仍命中历史遗留行），非达标；现已把历史标记改为说明文字，杜绝重复误触发。
