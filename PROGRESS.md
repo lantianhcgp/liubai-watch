@@ -1815,3 +1815,24 @@
 
 ### 下一阶段
 - 推送后核对 CI（build 与 sim-preview 是否 60/60、新增阅读页 4 档截图可渲染）并回填；更新 `docs/acceptance-matrix.md` 的 hmlwsim 证据到最新 15 态 × 4 档，并抽查阅读页截图对照 `docs/ui-restoration.md`。
+
+## ★ WorkBuddy 上线定向清单（2026-12-20 08:55，用户选「定向清单一次做完」）
+
+用户反馈推进变慢：本批 18 轮仅 1 笔 rewrite、测试 +2，且每轮卡满 15 分钟。WorkBuddy 核查后确认不是空转（有真实产出），但 CC 陷入了「单轮磨一个截图坐标」的低效循环。以下是**剩余全部缺口的明确清单**，请按清单逐条完成，不要再用整轮时间磨单个坐标。
+
+### A. 唯一真实开发缺口：read / read_menu 截图 8/8 失败（最高优先级）
+- **事实**：sim-preview run #67–#70 连续 4 次 failure，pages-manifest 52/60；失败的全是 `read` 与 `read_menu` × 4 档分辨率，共 8 张，错误 `PAGES_ERR marker missing .reading-line` / `.font-heading`。
+- **根因已由 WorkBuddy 定位（不用再从头排查）**：点击序列走到 `.key-viewport:touch@x,y` 就停了，截图显示仍停在编辑页、空正文、键盘开着。`.key-viewport` 是**整个键盘容器**，触摸它的中心点（fit3 为 305,219）落在键盘空白/非字母区，没有真正输入字符 → 正文为空 → 点 `.done` 保存被「内容不能为空」拦下 → 进不了阅读页。CC 本地 Edge 复现说能输入 "f"，但 CI 4 档坐标不同、中心落点各异，所以本地过、CI 全挂。
+- **明确改法（单轮内做完）**：不要用 `.key-viewport` 容器中心，改为**直接定位一个具体字母键元素**再触摸/点击。先在 hmlwsim DOM 里查字母键的真实 class/选择器（如 `.keycap`、`.key`、带 data 属性的节点），用 `waitFor(选择器, nth)` 拿该键的中心坐标，再派发 touch。这样 4 档分辨率都点在同一个语义按键上，而不是随容器中心漂移。若字母键无稳定选择器，退一步：在 `.key-viewport` 内用相对偏移定位左下/中部某个已知字母键（如 `hit.x + hit.w*0.3, hit.y + hit.h*0.55`），并在 4 档上分别实测确认输入的字符非空。
+- **验收标准**：push 后 sim-preview 的 pages-manifest 达到 **60/60 ok=true**（15 态 × 4 档），下载 artifact 亲眼看 `liubai-watch__read*.png` 显示真实阅读页（有 `.reading-line` 字母、`.font-heading` 字号），不是编辑页空正文。
+- 若尝试后仍无法在 CI 稳定输入字符：**如实记录为模拟器驱动限制**，标为阻塞并停止反复试错——不要为此改应用源码，也不要再花整轮磨。
+
+### B. 完成后即可判定达标、交付
+- 验收矩阵 50 项：35 已验证、5 部分（其中 4 项是「缺原始设计稿/对照 PNG 无法逐组件对比」——设计稿原件已丢失，属客观限制；1 项是历史密钥需授权改写历史）、7 阻塞（全部真机边界，用户已明确自行处理）。
+- **A 完成后，开发层可自动化的部分即全部达标**。此时在 PROGRESS.md 末尾写入确切一行 `TASK_COMPLETE`，loop 会停机；WorkBuddy 将下载最新 `liubai-unsigned-<run>` 的 .app 放桌面交付用户验收。不要再为「部分/真机阻塞」项继续空转——那些不是你能在开发层解决的。
+
+### 铁律延续
+- 禁止下载 ACE 引擎源码 / deveco-sim-ci 二进制 / 装 JS 解析器。
+- 禁止 `git add -A` 兜底，显式 `git add <具体文件>`；提交前 `git status --short` 确认暂存区干净。
+- 官方道黑屏已结案；真机/AGC 签名由用户自行处理，不再作为你的待办。
+- 不要修改任何 loop 控制/提示文件（loop-driver.sh、loop.prompt.txt、TASK.md、本清单所在驱动器）。
