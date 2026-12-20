@@ -1869,3 +1869,32 @@
 
 ### 下一阶段
 - 推送后核对 CI sim-preview 是否 60/60（`pages-manifest.json` 全 `ok=true`）并检查 `read`/`read_menu` 4 档截图真实渲染阅读页与字号菜单；若达标，更新 `docs/acceptance-matrix.md` 的 hmlwsim 证据，评估写入 `TASK_COMPLETE`。
+
+## 第 56 轮（2026-12-20）
+
+### 本轮目标
+核对第 55 轮推送后的 CI 结果与 sim-preview 60/60 产物，确认阅读页截图真实渲染；更新验收证据并按 WorkBuddy 定向清单 B 完成交付判定。
+
+### 本轮完成项
+- 核对 GitHub Actions：`build.yml` run #152（head `f1b34b3`）与 run #153（head `71146ee`）均 `success`；`sim-preview.yml` run #72（head `f1b34b3`，`50565450171`）`success`，run #73（head `71146ee`）已排队（checkpoint 仅改文档与测试日志，不影响预览逻辑）。
+- 下载并解包 sim-preview run #72 artifact（id `17341431369`，`size_in_bytes=860064`）：`frames/web/manifest.json` 6/6 `ok=true`；`frames/web/pages-manifest.json` **60/60 `ok=true`**（15 态 × 4 档，`read` / `read_menu` 全部通过）。
+- 目视核对 `read_rect336x480.png`、`read_circle454.png`、`read_menu_rect336x480.png`、`read_menu_circle454.png`：阅读页显示单字母 `b` 正文与底部进度/翻页控件；阅读菜单显示「字号」等项；画面左右镜像为 hmlwsim 宿主显示差异，未改应用源码。
+- 确认 build run #153 产物：`liubai-unsigned-153`（id `17340944935`，`size_in_bytes=911552`）、`liubai-test-logs-153`（id `17341940768`）。
+- 更新 `docs/acceptance-matrix.md` #33/#34 的 CI 构建证据到 run #153；#35 与 #37–#40 已记录 run #72 的 60/60 / 15 态证据。
+- 验收矩阵最终统计：50 项 = 35 已验证 + 2 基线 + 1 不适用 + 5 部分（#5 历史密钥需改写历史授权，#37–#40 缺原始设计稿/对照 PNG 客观限制）+ 7 真机阻塞（#44–#50，用户明确自行处理）。
+
+### 验证结果（真实记录）
+- `node scripts/run-tests.mjs`：exit 0，24 个测试文件，`TOTAL tests=291 pass=290 fail=0 skipped=1`（唯一 skip 为缺外部 `crabKeyboard` 参考），`ACCEPTANCE_MATRIX_OK verified_rows=35 test_refs=89`；真实输出更新到 `test-logs/results.json` 与 `test-logs/results.log`。
+- `python3 scripts/verify-source.py`：通过，输出 `PASS source prerequisites: 7 page triples, identity/version, 48/32 PNG, FA CLT settings, image decode budget max=533520 page=menu:195760 total=2407080`。
+- CI（本轮 head 及推送后核对）：build.yml run #153 `success`，artifact `liubai-unsigned-153`；sim-preview.yml run #72 `success`，pages-manifest 60/60 ok。
+
+### 阻塞项
+- **真机/签名（用户自行处理）**：#44–#50，按用户 2026-12-19 指示签名与装表由用户完成，交付终点为 CI 未签名 `.app`。
+- **外部参考缺失**：唯一 skip 用例需 `crabKeyboard` 参考，不影响开发层门禁。
+- **历史遗留密钥模式**：旧提交 `.tmp-starter/.../sign-app-to-hap.js` 示例私钥模式，清理需改写历史并 force-push，未获授权前不做。
+- **原始设计稿缺失**：#37–#40 仅为「部分」，缺对照 PNG 无法逐组件像素比对，已按 `docs/ui-restoration.md` 人工核对。
+
+### 下一阶段
+- 开发层可自动化验收门禁已全部通过，CI 已产出未签名 `.app`（`liubai-unsigned-153`）。任务完成。
+
+TASK_COMPLETE
