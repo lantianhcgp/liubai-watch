@@ -55,6 +55,11 @@ def verify(data):
                 assert 'appEnvironments' not in cfg['app']
                 assert not {'compileSdkVersion', 'compileSdkType'} & set(cfg['app'].get('apiVersion', {}))
                 names = hap.namelist()
+                js_files = [n for n in names if n.startswith('assets/js/') and n.endswith('.js')]
+                assert js_files, 'No packaged assets/js sources'
+                for js_name in js_files:
+                    hits = hap.read(js_name).count(b'.test(')
+                    assert hits == 0, 'Packaged JS still contains regex .test( (%d): %s' % (hits, js_name)
                 pages = []
                 for p in EXPECTED:
                     matches = [n for n in names if n.endswith('/' + p + '.js') or n == p + '.js']
